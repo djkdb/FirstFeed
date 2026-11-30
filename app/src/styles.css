@@ -789,3 +789,4 @@ a.button.small { min-height: 32px; padding: 0 var(--s-3); font-size: 13px; borde
 .act-cand p { margin: 0; }
 .act-lookup-paste { display: flex; flex-direction: column; gap: var(--s-2); }
 .act-form .act-quote .badge { margin-right: 4px; }
+.act-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }

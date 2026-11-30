@@ -37,7 +37,7 @@ export const activityBody = (d: ActivityDraft) => ({
 });
 
 type Quotes = FillDraft['quotes'];
-/** 채운 칸 아래 원문 조각 — 사람이 대조해 보라고 그대로 */
+/** 채운 칸 아래 원문 조각 — 사람이 대조해 보라고 그대로. label 밖에 둔다(안에 두면 입력 칸의 이름이 원문까지 길어져 화면 읽기 프로그램이 그대로 읽는다) */
 const Src = ({ q }: { q: string | null | undefined }) =>
   q ? (
     <span className="act-quote">
@@ -74,16 +74,20 @@ export function ActivityForm({ initial, colors, onSave, onCancel }: { initial: A
       }}
     >
       <div className="ins-form-row">
-        <label>
-          활동 이름
-          <input required maxLength={80} value={d.name} onChange={(e) => set({ name: e.target.value })} placeholder="예: ○○ 서포터즈 3기" />
+        <div className="act-field">
+          <label>
+            활동 이름
+            <input required maxLength={80} value={d.name} onChange={(e) => set({ name: e.target.value })} placeholder="예: ○○ 서포터즈 3기" />
+          </label>
           <Src q={quotes?.name} />
-        </label>
-        <label>
-          기관 · 브랜드
-          <input maxLength={80} value={d.org} onChange={(e) => set({ org: e.target.value })} />
+        </div>
+        <div className="act-field">
+          <label>
+            기관 · 브랜드
+            <input maxLength={80} value={d.org} onChange={(e) => set({ org: e.target.value })} />
+          </label>
           <Src q={quotes?.org} />
-        </label>
+        </div>
       </div>
       <LookupPanel name={d.name} org={d.org} onDraft={apply} />
       <div className="ins-form-row">
@@ -95,19 +99,23 @@ export function ActivityForm({ initial, colors, onSave, onCancel }: { initial: A
           끝
           <input type="date" value={d.endsOn} onChange={(e) => set({ endsOn: e.target.value })} />
         </label>
-        <label>
-          담당 연락처
-          <input maxLength={200} value={d.contact} onChange={(e) => set({ contact: e.target.value })} placeholder="이름 · 이메일 · 단톡방" />
+        <div className="act-field">
+          <label>
+            담당 연락처
+            <input maxLength={200} value={d.contact} onChange={(e) => set({ contact: e.target.value })} placeholder="이름 · 이메일 · 단톡방" />
+          </label>
           <Src q={quotes?.contact} />
-        </label>
+        </div>
       </div>
       {quotes?.period && <Src q={quotes.period} />}
       {quotes && !quotes.period && <p className="muted small">공고에서 활동 기간(모집 기간 말고)을 찾지 못했어요 — 알면 직접 넣어 주세요.</p>}
-      <label>
-        필수 표기(한 줄에 하나 — 해시태그 · 협찬 문구 · 계정 태그)
-        <textarea rows={3} value={d.marks} onChange={(e) => set({ marks: e.target.value })} placeholder={'#○○서포터즈\n#광고'} />
+      <div className="act-field">
+        <label>
+          필수 표기(한 줄에 하나 — 해시태그 · 협찬 문구 · 계정 태그)
+          <textarea rows={3} value={d.marks} onChange={(e) => set({ marks: e.target.value })} placeholder={'#○○서포터즈\n#광고'} />
+        </label>
         <Src q={quotes?.marks.length ? [...new Set(quotes.marks)].join(' / ') : null} />
-      </label>
+      </div>
       {src && (
         <p className="small">
           출처:{' '}

@@ -410,7 +410,9 @@ export const DEFAULTS = {
     // 대외활동 할 일 뽑기(2026-11-30) — 첫 판. 실제 AI 로는 아직 재지 않았다
     task_extract: 'v1',
     notice_read: 'v1',
-    activity_search: 'v1',
+    // v1 → v2(2026-11-30): 같은 이름 3개 × 2회 실제 검색에서 v1 후보 13개 중 「모집 공고로 보임」 2 · 보도 · 기사 4 · 제목 없음 7,
+    // v2 는 9개 중 9개가 모집 공고로 보임(그중 LG 글로벌 챌린저는 2회 모두 후보 0 — 보도 자료를 넣지 않음). tests/results/2026-11-30-activities-search-v*.md
+    activity_search: 'v2',
     activity_fill: 'v1',
   } as Record<string, string>,
 };

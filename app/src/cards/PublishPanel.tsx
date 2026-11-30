@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { onChanged as onDataChanged } from '../changed.ts';
 import { api } from '../api.ts';
 import { useJob } from '../useJob.ts';
+import { MarksCheck } from './MarksCheck.tsx';
 import { PhoneShare } from './PhoneShare.tsx';
 import { StageLine } from '../StageLine.tsx';
 
@@ -181,6 +182,8 @@ export function PublishPanel({ setId, cardUnchecked, onChanged }: { setId: numbe
           </>
         )}
       </div>
+
+      <MarksCheck setId={setId} captionText={cap?.text ?? null} />
 
       <div className="pub-step">
         <strong>2. 소재에 없는 설명 확인</strong>{' '}

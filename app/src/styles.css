@@ -795,3 +795,10 @@ a.button.small { min-height: 32px; padding: 0 var(--s-3); font-size: 13px; borde
 .hl-thumb { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; border: 1px solid var(--line-strong); background: var(--surface-2); flex: none; }
 .hl-thumb.empty { display: inline-block; }
 img.ig-hl-circle { object-fit: cover; }
+/* 업로드 준비 — 대외활동 필수 표기 검사(FR-PB-3) */
+.marks-check { margin: var(--s-3) 0; padding: var(--s-3); border-radius: var(--r-md); background: var(--surface-2); }
+.marks-check p { margin: 0 0 var(--s-2); }
+.marks-list { list-style: none; margin: 0 0 var(--s-2); padding: 0; display: grid; gap: 2px; font-size: 14px; overflow-wrap: anywhere; }
+.marks-list li.miss b { color: var(--error); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.act-notice-ref { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 4px 0 0; max-height: 14em; overflow-y: auto; }

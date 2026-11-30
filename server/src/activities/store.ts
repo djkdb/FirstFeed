@@ -60,6 +60,8 @@ export interface Task {
   checkedAt: string | null;
   edited: boolean;
   doneAt: string | null;
+  /** 이 할 일로 만든 카드 세트(원고로 바로) — 없으면 null */
+  setId: number | null;
   createdAt: string;
 }
 
@@ -128,6 +130,7 @@ const toTask = (r: Row): Task => ({
   checkedAt: str(r.checked_at),
   edited: Number(r.edited) === 1,
   doneAt: str(r.done_at),
+  setId: r.set_id === null || r.set_id === undefined ? null : Number(r.set_id),
   createdAt: String(r.created_at),
 });
 
@@ -323,4 +326,17 @@ export function deleteNotice(db: Db, brandId: number, id: number): string | null
   const n = getNotice(db, brandId, id);
   db.prepare('DELETE FROM activity_notices WHERE id = ?').run(id);
   return n.imageFile;
+}
+
+/** 할 일로 만든 세트 잇기 · 끊기(null) — 세트가 이 브랜드의 것인지 확인한다 */
+export function linkTaskSet(db: Db, brandId: number, taskId: number, setId: number | null): void {
+  getTask(db, brandId, taskId);
+  if (setId !== null && !db.prepare('SELECT 1 FROM card_sets WHERE id = ? AND brand_id = ?').get(setId, brandId))
+    throw new FlowError('카드 세트를 찾지 못했어요.', '「만들기」에서 세트를 만든 뒤 다시 이으세요.');
+  db.prepare('UPDATE activity_tasks SET set_id = ? WHERE id = ?').run(setId, taskId);
+}
+
+/** 그 세트에 이은 할 일들 */
+export function tasksForSet(db: Db, brandId: number, setId: number): Task[] {
+  return (db.prepare('SELECT t.* FROM activity_tasks t JOIN activities a ON a.id = t.activity_id WHERE a.brand_id = ? AND t.set_id = ? ORDER BY t.id').all(brandId, setId) as Row[]).map(toTask);
 }

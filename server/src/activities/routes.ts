@@ -10,10 +10,11 @@ import { env, getSetting } from '../config.ts';
 import { FlowError } from '../identity/flow.ts';
 import { isYmd, localDate } from './dates.ts';
 import { readCapture } from './capture.ts';
+import { applyMissingMarks, requiredMarks } from './marks.ts';
 import { extractTasks } from './extract.ts';
 import { fetchAllowed, fillFromText, fillFromUrl, hostOf, searchActivity } from './lookup.ts';
 import { activitiesView, upcomingDeadlines } from './service.ts';
-import { addNotice, addTask, checkTask, confirmNotice, createActivity, deleteActivity, deleteNotice, deleteTask, getActivity, getNotice, setTaskDone, updateActivity, updateTask, type ActivityInput, type TaskInput } from './store.ts';
+import { addNotice, addTask, checkTask, confirmNotice, createActivity, deleteActivity, deleteNotice, deleteTask, getActivity, getNotice, linkTaskSet, setTaskDone, updateActivity, updateTask, type ActivityInput, type TaskInput } from './store.ts';
 
 const BRAND_ID = 1;
 const bad = (error: string) => ({ error });
@@ -196,5 +197,21 @@ export function activityRoutes(ai: AiService, jobs: JobStore, dataDir = env.data
         (c) => act(c, () => setTaskDone(db, BRAND_ID, id(c), c.req.valid('json').done)),
       )
       .delete('/tasks/:id', (c) => act(c, () => deleteTask(db, BRAND_ID, id(c))))
+      // ---------- 할 일 → 카드 세트(원고로 바로 FR-OP-6) · 업로드 준비 때 필수 표기 검사(FR-PB-3) ----------
+      .put(
+        '/tasks/:id/set',
+        validator('json', (v, c) => {
+          const b = z.object({ setId: z.number().int().nullable() }).safeParse(v);
+          return b.success ? b.data : c.json(bad('이을 세트를 다시 골라 주세요.'), 400);
+        }),
+        (c) => act(c, () => linkTaskSet(db, BRAND_ID, id(c), c.req.valid('json').setId)),
+      )
+      .get('/sets/:id/marks', (c) => c.json(requiredMarks(db, BRAND_ID, id(c))))
+      .post('/sets/:id/marks/apply', (c) =>
+        flow(c, () => {
+          const r = applyMissingMarks(db, BRAND_ID, id(c));
+          return c.json({ ...r, ...requiredMarks(db, BRAND_ID, id(c)) });
+        }),
+      )
   );
 }

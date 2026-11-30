@@ -190,6 +190,16 @@ export function TaskRow({ t, activity, colors, act }: { t: DashTask; activity: A
         <button type="button" className="small" disabled={!checked} title={checked ? undefined : '원문 인용을 보고 먼저 확인하세요'} onClick={() => void act('PUT', `/api/activities/tasks/${t.id}/done`, { done: !done })}>
           {done ? '완료 되돌리기' : '완료'}
         </button>
+        {/* 원고로 바로(FR-OP-6): 이 할 일의 공지를 소재로 카드 만들기 — 만든 세트는 이 할 일에 이어져 업로드 준비에서 필수 표기를 확인한다 */}
+        {!done && (t.setId ? (
+          <a className="button small" href={`#/make?set=${t.setId}`}>
+            만든 세트 보기
+          </a>
+        ) : (
+          <a className="button small" href={`#/make?task=${t.id}`}>
+            이 할 일로 카드 만들기
+          </a>
+        ))}
         <button type="button" className="small ghost" onClick={() => setEditing(true)}>
           고치기
         </button>

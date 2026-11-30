@@ -13,6 +13,7 @@ import { CoverPicker } from './CoverPicker.tsx';
 import { OverflowEditor } from './OverflowEditor.tsx';
 import { SetView } from './SetView.tsx';
 import { SetHistory } from './SetHistory.tsx';
+import { useActivityTask } from './useActivityTask.ts';
 
 type State = InferResponseType<typeof api.api.cards.$get>;
 
@@ -36,6 +37,8 @@ export function MakePage() {
   const [slotNotice, setSlotNotice] = useState<string | null>(null);
   const [body, setBody] = useState('');
   const [memo, setMemo] = useState('');
+  // 대외활동 할 일에서 왔을 때(#/make?task=N) — 메모에 할 일 칸을 넣고, 다 만들면 그 할 일에 잇는다
+  const task = useActivityTask((m) => setMemo((x) => (x.trim() ? x : m)));
   const [requested, setRequested] = useState<number | null>(null);
   const [coverJobId, setCoverJobId] = useState<string | null>(() => load(KEY.cover));
   const [bodyJobId, setBodyJobId] = useState<string | null>(() => load(KEY.body));
@@ -108,6 +111,7 @@ export function MakePage() {
       if (r.status === 'saved') {
         setViewSet(r.setId);
         linkToSlot(r.setId);
+        task.link(r.setId);
         void refresh();
       }
     } else {
@@ -213,6 +217,25 @@ export function MakePage() {
           </p>
         )}
         {slotNotice && <p className="status ok small">{slotNotice}</p>}
+        {task.info && (
+          <div className="note small">
+            <p style={{ margin: 0 }}>
+              대외활동 「{task.info.activity}」의 할 일 「{task.info.title}」로 만들어요{task.info.format ? ` — 형식: ${task.info.format}` : ''}. 공지 글은 무엇을 만들지 알려 주는 글이라 소재로 넣지 않았어요 — 카드에 담을 내용(안내문 · 내가 정리한 메모)을 아래에 붙여 넣으세요. 다 만들면 이 할 일에 이어요.{' '}
+              <button type="button" className="link" onClick={task.forget}>
+                할 일에 잇지 않기
+              </button>
+            </p>
+            {!task.info.checked && <p style={{ margin: '4px 0 0' }}>이 할 일은 아직 「확인 전」이에요 — 대외활동 탭에서 원문과 대조해 확인해 주세요.</p>}
+            {task.info.marks.length > 0 && <p style={{ margin: '4px 0 0' }}>필수 표기: {task.info.marks.join(' · ')} — 업로드 준비에서 캡션에 들어갔는지 확인해요.</p>}
+            {task.info.notice && (
+              <details style={{ marginTop: 4 }}>
+                <summary>공지 글 보기</summary>
+                <pre className="act-notice-ref">{task.info.notice}</pre>
+              </details>
+            )}
+          </div>
+        )}
+        {task.notice && <p className="status ok small">{task.notice}</p>}
         <label className="field">
           <span className="field-label">소재 원문</span>
           <span className="field-hint">휴대폰 메모 · 정리해 둔 글 · 공지처럼 이미 써 둔 글을 그대로 붙여 넣으세요. 숫자 · 이름은 여기 있는 것만 카드에 들어가요.</span>

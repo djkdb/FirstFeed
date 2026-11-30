@@ -733,3 +733,36 @@ a.button.small { min-height: 32px; padding: 0 var(--s-3); font-size: 13px; borde
   .ins-table .num, .ins-table .badge { white-space: normal; }
   .ins-table td:first-child { min-width: 5em; }
 }
+/* 대외활동(FR-OP-1·2·4·5 · 결정 2026-11-30) — 색은 브랜드 팔레트 점에만, 나머지는 앱 무채색 */
+.act-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px var(--line-strong); vertical-align: middle; }
+.act-dot.empty { background: transparent; }
+.act-tag { display: inline-flex; align-items: center; gap: 6px; }
+.act-colors { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.act-colors legend { margin-bottom: 6px; color: var(--muted-strong); }
+.act-list { list-style: none; margin: var(--s-3) 0 0; padding: 0; }
+.act-item { padding: var(--s-4) 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: var(--s-2); }
+.act-item:first-child { border-top: 0; }
+.act-item-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--s-3); }
+.act-notices summary { cursor: pointer; color: var(--muted-strong); }
+.act-notice { margin-top: var(--s-2); padding: var(--s-3); background: var(--surface-2); border-radius: var(--r-md); display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.act-notice pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; max-height: 14em; overflow-y: auto; width: 100%; }
+.act-filter { margin: var(--s-3) 0; }
+.act-bucket h3 { margin: var(--s-5) 0 var(--s-2); font-size: 15px; }
+.act-bucket.overdue h3 { color: var(--error); }
+.act-tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+.act-task { background: var(--surface-2); border-radius: var(--r-lg); padding: var(--s-4); display: flex; flex-direction: column; gap: var(--s-2); }
+.act-task.soon { box-shadow: inset 3px 0 0 var(--warn-ink); }
+.act-task.done { opacity: 0.6; }
+.act-task-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.act-task-title { margin: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.act-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px var(--s-3); margin: 0; }
+.act-facts dt { color: var(--muted); }
+.act-facts dd { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; overflow-wrap: anywhere; min-width: 0; }
+.act-quote { flex-basis: 100%; color: var(--muted-strong); font-size: 12.5px; overflow-wrap: anywhere; }
+.act-link a { overflow-wrap: anywhere; }
+.act-upcoming { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); text-decoration: none; color: inherit; padding-top: var(--s-3); padding-bottom: var(--s-3); }
+.act-upcoming:hover { background: var(--surface-2); }
+.act-upcoming-text { min-width: 0; overflow-wrap: anywhere; }
+.act-upcoming-go { margin-left: auto; color: var(--muted-strong); }
+@media (max-width: 560px) { .act-facts { grid-template-columns: 1fr; } .act-facts dt { margin-top: 4px; } }
+.act-warn { flex-basis: 100%; color: var(--warn-ink); background: var(--warn-soft); border-radius: var(--r-md); padding: 6px 10px; }

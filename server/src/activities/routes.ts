@@ -8,7 +8,7 @@ import { getSetting } from '../config.ts';
 import { FlowError } from '../identity/flow.ts';
 import { isYmd, localDate } from './dates.ts';
 import { extractTasks } from './extract.ts';
-import { activitiesView } from './service.ts';
+import { activitiesView, upcomingDeadlines } from './service.ts';
 import { addNotice, addTask, checkTask, createActivity, deleteActivity, deleteTask, getNotice, setTaskDone, updateActivity, updateTask, type ActivityInput, type TaskInput } from './store.ts';
 
 const BRAND_ID = 1;
@@ -65,6 +65,8 @@ export function activityRoutes(ai: AiService, jobs: JobStore, opts: { today?: ()
   return (
     new Hono()
       .get('/', (c) => view(c))
+      // 홈 「다가오는 마감」 한 줄 — 지난 마감(완료 안 함) + D-N 안
+      .get('/upcoming', (c) => c.json({ today: today(), dueSoonDays: getSetting(db, 'activities.dueSoonDays'), items: upcomingDeadlines(db, BRAND_ID, today()) }))
       // ---------- 활동 ----------
       .post('/', activityBody, (c) => act(c, () => createActivity(db, BRAND_ID, c.req.valid('json'))))
       .put('/:id', activityBody, (c) => act(c, () => updateActivity(db, BRAND_ID, id(c), c.req.valid('json'))))

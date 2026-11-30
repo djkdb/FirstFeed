@@ -13,6 +13,8 @@ import { PreviewPage } from './preview/PreviewPage.tsx';
 import { HomePage } from './home/HomePage.tsx';
 import { ReelsPage } from './reels/ReelsPage.tsx';
 import { InsightsPage } from './insights/InsightsPage.tsx';
+import { ActivitiesPage } from './activities/ActivitiesPage.tsx';
+import { DeadlineLine } from './home/DeadlineLine.tsx';
 import { ConsoleFab, ConsolePanel, type Feed } from './console/ConsolePanel.tsx';
 import { useTheme, type ThemeChoice } from './theme.ts';
 
@@ -24,8 +26,8 @@ const THEMES: Array<{ id: ThemeChoice; label: string }> = [
 
 type ServerState = { kind: 'checking' } | { kind: 'ok'; brandName: string | null } | { kind: 'error'; message: string };
 
-type Tab = 'home' | 'identity' | 'brand' | 'template' | 'make' | 'reels' | 'preview' | 'insights' | 'settings' | 'check';
-const TABS: Tab[] = ['home', 'identity', 'brand', 'template', 'make', 'reels', 'preview', 'insights', 'settings', 'check'];
+type Tab = 'home' | 'identity' | 'brand' | 'template' | 'make' | 'reels' | 'preview' | 'insights' | 'activities' | 'settings' | 'check';
+const TABS: Tab[] = ['home', 'identity', 'brand', 'template', 'make', 'reels', 'preview', 'insights', 'activities', 'settings', 'check'];
 // 「#/make?slot=3」처럼 뒤에 값이 붙어도 그 탭으로. 첫 화면은 「오늘 올릴 것」(설계서 1장 — 계획이 없으면 그 화면이 할 일을 안내)
 const tabFromHash = (): Tab => TABS.find((t) => window.location.hash.split('?')[0] === `#/${t}`) ?? 'home';
 
@@ -50,6 +52,7 @@ const NAV: Array<{
       { tab: 'reels', label: '릴스 만들기' },
       { tab: 'preview', label: '30일 뒤 미리보기' },
       { tab: 'insights', label: '성과' },
+      { tab: 'activities', label: '대외활동' },
     ],
   },
   { group: '설정', items: [{ tab: 'settings', label: '설정' }, { tab: 'check', label: '점검' }] },
@@ -157,7 +160,12 @@ export function App() {
             서버에 연결하지 못했습니다 ({server.message}). 터미널에서 <code>npm run dev</code> 가 실행 중인지 확인한 뒤 새로고침하세요.
           </p>
         )}
-        {tab === 'home' && <HomePage />}
+        {tab === 'home' && (
+          <>
+            <DeadlineLine />
+            <HomePage />
+          </>
+        )}
         {tab === 'identity' && <IdentityPage />}
         {tab === 'brand' && <BrandPage />}
         {tab === 'template' && <TemplatePage />}
@@ -165,6 +173,7 @@ export function App() {
         {tab === 'reels' && <ReelsPage />}
         {tab === 'preview' && <PreviewPage />}
         {tab === 'insights' && <InsightsPage />}
+        {tab === 'activities' && <ActivitiesPage />}
         {tab === 'settings' && <SettingsPage theme={theme} setTheme={setTheme} />}
         {tab === 'check' && (
           <>

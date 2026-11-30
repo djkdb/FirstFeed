@@ -57,6 +57,7 @@ const RESULT_HREF: Record<string, string> = {
   caption_min: '#/make',
   reel_motion: '#/reels',
   insight_suggest: '#/insights',
+  task_extract: '#/activities',
   smoke_extract: '#/check',
 };
 

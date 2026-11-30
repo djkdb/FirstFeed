@@ -7,6 +7,7 @@ import { FakeProvider, type FakeStep } from '../ai/testing/fake-provider.ts';
 import { closeBrowser } from '../render/browser.ts';
 import { generateBody, type BodyOutput } from './body.ts';
 import { applyChat, ChatError, discardChat, listChat, proposeChat, revertChat } from './chat.ts';
+import { staleCovers, wantedTone } from './recolor.ts';
 import { getSet, rendersDir } from './store.ts';
 import { addTestSource, seedBrand } from './testing/setup.ts';
 
@@ -87,6 +88,18 @@ describe('채팅으로 고치기 (FR-MK-3)', () => {
     expect(listChat(db, setId)[0]!.changes.map((c) => c.idx)).toEqual([2]);
     const codes = db.prepare("SELECT issues_json FROM ai_runs WHERE task = 'card_chat' AND kind = 'generate'").get() as { issues_json: string };
     expect(codes.issues_json).toContain('chat_out_of_scope');
+  }, 90_000);
+
+  it('표지를 고치면 다시 그린 표지도 지금 표지 색 규칙(바둑판)의 색 — 「표지 색 다시 맞추기」가 다시 잡지 않는다 (2026-11-30 바둑판 합치기)', async () => {
+    const coverChange = { where: 'cover', headline: '모아로 바뀐\n노트 정리', sub: null, title: null, text: null, evidence: null, glosses: [] };
+    const { ai, db, dataDir, setId } = await setup([{ structured: { changes: [coverChange], reply: '표지를 고쳤어요.' } }, noIssues]);
+    const r = await proposeChat(ai, 1, setId, '표지 제목을 바꿔 줘', null, undefined, dataDir);
+    expect(r.status).toBe('proposed');
+    applyChat(db, dataDir, setId, r.chatId);
+    const coverCard = getSet(db, setId)!.cards.find((c) => c.kind === 'cover')!;
+    // 채팅 경로가 축 번호만 넘기면 바둑판 순번이 빠져 원래 모양으로 그려지고 tone 도 남지 않았다
+    expect(coverCard.render.tone).toBe(wantedTone(db, dataDir, setId));
+    expect(staleCovers(db, dataDir, 1)).not.toContain(setId);
   }, 90_000);
 
   it('지시에 쓴 숫자는 통과(사용자가 직접 입력한 문장), 어디에도 없는 숫자는 끝까지 걸리면 제안을 만들지 않는다', async () => {

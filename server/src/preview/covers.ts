@@ -8,12 +8,12 @@ import type { DatabaseSync } from 'node:sqlite';
 import { activeProfile } from '../identity/store.ts';
 import { draftById } from '../templates/index.ts';
 import { resolveLook } from '../templates/look.ts';
-import { renderFrame, renderPhotoFrame } from '../templates/render-frame.ts';
+import { coverLook, renderFrame, renderPhotoFrame } from '../templates/render-frame.ts';
 import { assetPath, MIME, type ImageType } from '../brand/assets.ts';
 import { fixedTemplate } from '../templates/store.ts';
 import { latestPlan } from './plan.ts';
-import { getSetting } from '../config.ts';
-import { pillarIndexOf } from '../templates/variant.ts';
+import { pillarIndexOf, surfaceColor } from '../templates/variant.ts';
+import { postOrderOf } from './post-order.ts';
 
 export type PlanCover = { ok: true; file: string; cached: boolean } | { ok: false; reason: string; cached: boolean };
 
@@ -38,13 +38,16 @@ export async function planCover(db: DatabaseSync, dataDir: string, brandId: numb
   if (!fixed || !draft) return { ok: false, reason: '고정한 템플릿이 없어 표지로 그릴 수 없어요.', cached: false };
   const pillars = activeProfile(db, brandId)?.pillars ?? [];
   const chip = pillars.find((p) => p.id === slot.pillarId)?.name ?? null;
-  // 축 색 변형(2026-10-25): 실제 카드 표지와 같은 축 번호 · 같은 함수. 켜고 끔 · 번호가 바뀌면 다시 그린다
-  const pillarIndex = pillarIndexOf(pillars, slot.pillarId);
-  const variant = getSetting(db, 'render.pillarCoverVariant') ? pillarIndex : null;
+  // 표지 색 규칙(render.coverColorRule): 실제 카드 표지와 같은 자리(축 번호 · 게시 순번) · 같은 함수.
+  // 그릴 표지 바탕색을 열쇠에 넣는다 — 규칙을 바꾸거나 앞에 세트가 생겨 순번 홀짝이 바뀌면 다시 그린다
+  const place = { pillarIndex: pillarIndexOf(pillars, slot.pillarId), postIndex: postOrderOf(db, brandId).ofSlot(idx) };
+  const content = { kind: 'cover' as const, headline: slot.title, sub: null, chip };
+  const look = resolveLook(fixed.look, dataDir);
+  const tone = surfaceColor(draft.id, coverLook(db, draft, look, content, place));
   // 칸에 올린 그림: 시안 F(그림 바탕 표지)일 때만 바탕으로 깐다 — 카드 세트의 그림 바탕 표지와 같은 함수(글자 뒤 명암비를 재서 띠 진하기를 고른다)
   const imageFile = slot.image && draft.id === 'F' ? assetPath(dataDir, slot.image) : null;
   const image = imageFile && fs.existsSync(imageFile) ? imageFile : null;
-  const key = crypto.createHash('sha256').update(JSON.stringify([slot.title, chip, fixed.id, variant, image ? slot.image : null])).digest('hex').slice(0, 16);
+  const key = crypto.createHash('sha256').update(JSON.stringify([slot.title, chip, fixed.id, tone, image ? slot.image : null])).digest('hex').slice(0, 16);
   const dir = previewDir(dataDir);
   const png = path.join(dir, `plan-${key}.png`);
   const failed = path.join(dir, `plan-${key}.json`);
@@ -52,10 +55,8 @@ export async function planCover(db: DatabaseSync, dataDir: string, brandId: numb
   if (fs.existsSync(failed)) return { ok: false, reason: (JSON.parse(fs.readFileSync(failed, 'utf8')) as { reason: string }).reason, cached: true };
 
   return serial(async () => {
-    const content = { kind: 'cover' as const, headline: slot.title, sub: null, chip };
-    const look = resolveLook(fixed.look, dataDir);
     const dataUrl = image ? `data:${MIME[image.split('.').pop() as ImageType]};base64,${fs.readFileSync(image).toString('base64')}` : null;
-    const fr = dataUrl ? await renderPhotoFrame(db, draft, look, content, dataUrl, { pillarIndex }) : await renderFrame(db, draft, look, content, { pillarIndex });
+    const fr = dataUrl ? await renderPhotoFrame(db, draft, look, content, dataUrl, place) : await renderFrame(db, draft, look, content, place);
     fs.mkdirSync(dir, { recursive: true });
     if (fr.ok && fr.png) {
       fs.writeFileSync(png, fr.png);

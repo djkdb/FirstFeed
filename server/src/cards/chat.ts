@@ -24,10 +24,11 @@ import { getTemplateVersion } from '../templates/store.ts';
 import { resolveLook } from '../templates/look.ts';
 import type { BodyContent, ClosingContent, CoverContent, FrameContent } from '../templates/types.ts';
 import { pillarIndexOf } from '../templates/variant.ts';
+import { postOrderOf } from '../preview/post-order.ts';
 import { aiRules, fixedRules, frames, glossesStillIn, type BodyOutput, type ChosenCover } from './body.ts';
 import { cardContext, profileBlock, type CardContext } from './context.ts';
 import { countClaims } from './count.ts';
-import { getSet, rendersDir, type GlossMark } from './store.ts';
+import { getSet, rendersDir, type CardRender, type GlossMark } from './store.ts';
 
 const Gloss = z.object({ sentence: z.string().min(1).max(200), term: z.string().min(1).max(40) });
 export const ChatSchema = z.object({
@@ -156,7 +157,8 @@ export function chatRules(c: CardContext, cover: ChosenCover, body: BodyOutput, 
 
 /** 표지 그림(시안 F)이 있으면 그 그림을 바탕으로, 본문 사진 칸에 그림이 있으면 그 그림을 칸에 — 그림 올리기 때와 같은 함수 */
 async function renderOne(db: Db, c: CardContext, set: CardSet, cover: ChosenCover, content: FrameContent, dataDir: string, idx: number): Promise<FrameResult> {
-  const pillarIndex = pillarIndexOf(c.profile.pillars, cover.pillarId);
+  // 표지 색 규칙(render.coverColorRule)은 축 번호와 게시 순번을 함께 본다 — 다시 그린 표지가 「표지 색 다시 맞추기」와 같은 색이 되게(2026-11-30 바둑판 합치기)
+  const place = { pillarIndex: pillarIndexOf(c.profile.pillars, cover.pillarId), postIndex: postOrderOf(db, set.brandId).ofSet.get(set.id) ?? null };
   const tv = getTemplateVersion(db, set.templateVersionId);
   const draft = (tv && draftById(tv.draftId)) || c.template.draft;
   // 세트를 그린 판의 모양(고정 판이 그 뒤에 바뀌었어도 같은 세트는 같은 모양으로)
@@ -164,12 +166,12 @@ async function renderOne(db: Db, c: CardContext, set: CardSet, cover: ChosenCove
   const file = content.kind === 'cover' && set.coverImage && draft.id === 'F' ? assetPath(dataDir, set.coverImage) : null;
   if (file && fs.existsSync(file)) {
     const url = `data:${MIME[file.split('.').pop() as ImageType]};base64,${fs.readFileSync(file).toString('base64')}`;
-    return renderPhotoFrame(db, draft, look, content, url, { pillarIndex });
+    return renderPhotoFrame(db, draft, look, content, url, place);
   }
   const card = set.cards.find((x) => x.idx === idx) ?? null;
   const photo = content.kind === 'body' && card ? bodyPhotoUrl(dataDir, draft, card) : null;
-  if (photo) return renderPhotoFrame(db, draft, look, content, photo, { pillarIndex });
-  return renderFrame(db, draft, look, content, { pillarIndex });
+  if (photo) return renderPhotoFrame(db, draft, look, content, photo, place);
+  return renderFrame(db, draft, look, content, place);
 }
 
 export interface ChatChange {
@@ -180,7 +182,7 @@ export interface ChatChange {
   evidence: string | null;
   glosses: GlossMark[];
   pngFile: string;
-  render: { browser: string; reference: boolean; scale: number };
+  render: CardRender;
 }
 
 const baseKey = (set: CardSet) => crypto.createHash('sha256').update(JSON.stringify(set.cards.map((c) => [c.content, c.evidence, c.glosses]))).digest('hex').slice(0, 16);
@@ -287,7 +289,7 @@ export async function proposeChat(ai: AiService, brandId: number, setId: number,
       // 새 풀이 표시는 확인 전 상태로(결정 2026-10-18 — 확인하기 전엔 업로드 폴더를 만들 수 없다)
       glosses: card ? glossesStillIn(card).map((g) => ({ sentence: g.sentence, term: g.term, checkedAt: null })) : [],
       pngFile,
-      render: { browser: `${res.browser.kind} ${res.browser.version}`, reference: res.browser.reference, scale: res.scale },
+      render: { browser: `${res.browser.kind} ${res.browser.version}`, reference: res.browser.reference, scale: res.scale, ...(res.tone ? { tone: res.tone } : {}) },
     };
   });
   db.prepare('UPDATE card_chat SET changes_json = ? WHERE id = ?').run(JSON.stringify({ base: baseKey(set), cards: changes }), id);

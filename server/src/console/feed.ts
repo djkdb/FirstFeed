@@ -56,6 +56,8 @@ const RESULT_HREF: Record<string, string> = {
   card_chat: '#/make',
   caption_min: '#/make',
   reel_motion: '#/reels',
+  reel_hooks: '#/reels',
+  reel_script: '#/reels',
   insight_suggest: '#/insights',
   task_extract: '#/activities',
   notice_read: '#/activities',

@@ -16,6 +16,9 @@ import { cancelRender, remotionBrowser, renderJob, renderPath, startRender, type
 import { proposeMotion } from './motionPlan.ts';
 import { createReel, deleteReel, getReel, listReels, reelBrand, saveReel } from './store.ts';
 import { hasWhisper, transcribe } from './transcribe.ts';
+import { generateHooks, generateScript, HOOK_TYPES, scriptContext } from './script.ts';
+import { listSets } from '../cards/store.ts';
+import { FlowError } from '../identity/flow.ts';
 
 const BRAND_ID = 1;
 const bad = (error: string, hint?: string) => ({ error, hint: hint ?? null });
@@ -70,7 +73,43 @@ export function reelRoutes(ai: AiService, jobs: JobStore, dataDir = env.dataDir)
   const db: Db = ai.db;
   const id = (c: Context) => Number(c.req.param('id'));
   const guide = () => getSetting(db, 'render.safeArea').reel;
+  // 릴스 대본(FR-MK-4): 소재(붙여 넣기 또는 만든 카드 세트) — 짧거나 없는 세트는 AI 를 부르기 전에 거절한다
+  const ScriptInput = z.object({ source: z.string().max(20_000).nullable(), setId: z.number().int().nullable() });
+  const Hook = z.object({ type: z.enum(HOOK_TYPES), say: z.string().trim().min(1).max(80), on_screen: z.string().trim().min(1).max(40), first_scene: z.string().max(120) });
+  const startScriptJob = (c: Context, input: z.infer<typeof ScriptInput>, task: string, fn: Parameters<JobStore['start']>[1]) => {
+    try {
+      scriptContext(db, BRAND_ID, input);
+    } catch (err) {
+      if (err instanceof FlowError) return c.json({ error: `${err.message} ${err.hint}` }, 400);
+      throw err;
+    }
+    return c.json({ jobId: jobs.start(task, fn) });
+  };
   return new Hono()
+    // ---------- 대본(AI) — 편집 화면의 「대본(AI)」 ----------
+    .get('/script/sets', (c) => c.json({ sets: listSets(db, BRAND_ID).map((s) => ({ id: s.id, cover: String(s.cover || `세트 ${s.id}`).replace(/\*\*/g, '').replace(/\s*\n\s*/g, ' ') })) }))
+    .post(
+      '/script/hooks',
+      validator('json', (v, c) => {
+        const b = ScriptInput.safeParse(v);
+        return b.success ? b.data : c.json({ error: '소재를 붙여 넣거나 카드 세트를 고르세요.' }, 400);
+      }),
+      (c) => {
+        const b = c.req.valid('json');
+        return startScriptJob(c, b, 'reel_hooks', (job) => generateHooks(ai, BRAND_ID, b, job));
+      },
+    )
+    .post(
+      '/script/write',
+      validator('json', (v, c) => {
+        const b = ScriptInput.extend({ hook: Hook }).safeParse(v);
+        return b.success ? b.data : c.json({ error: '훅을 고른 뒤 다시 누르세요.' }, 400);
+      }),
+      (c) => {
+        const b = c.req.valid('json');
+        return startScriptJob(c, b, 'reel_script', (job) => generateScript(ai, BRAND_ID, b, job));
+      },
+    )
     .get('/', async (c) =>
       c.json({ reels: listReels(db, BRAND_ID), brand: reelBrand(db, BRAND_ID), guide: guide(), fonts: FONTS.map((f) => ({ id: f.id, name: f.name })), whisper: await hasWhisper(), browser: remotionBrowser() !== null, motionLimits: getSetting(db, 'reels.motion') }),
     )

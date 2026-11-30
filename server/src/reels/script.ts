@@ -1,0 +1,177 @@
+// 릴스 대본(FR-MK-4 · 2026-11-30, 계획 docs/service/릴스-계획.md 4장 · 10장 · 11장 1~3단계): 소재 → 훅 후보(원형 4) → 고른 훅으로 대본 → 편집 화면에 자막으로.
+// 훅: sonnet 1번 + 코드 규칙(자기 평가 없음 — 사람이 고른다). 대본: opus + 코드 규칙 + 자기 평가(사실 · 깨짐만 재작성).
+// 결과는 저장하지 않고 돌려준다 — 사용자가 「편집 화면에 넣기」를 누르면 릴스 문서(자막)에 들어가 그때 저장된다(반쯤 만든 결과를 남기지 않게)
+import { z } from 'zod';
+import type { AiService, JobContext } from '../ai/adapter.ts';
+import { generateChecked } from '../ai/loop.ts';
+import { loadPrompt } from '../ai/prompts.ts';
+import { getSet } from '../cards/store.ts';
+import { commonEnglishTerms, getSetting } from '../config.ts';
+import type { Db } from '../db/index.ts';
+import { formatProfileForPrompt, profileForGeneration, profileGroundingTexts } from '../identity/for-generation.ts';
+import { FlowError } from '../identity/flow.ts';
+import { findUngrounded, normalizeForQuote, numbersIn, type GroundingSources } from '../rules/grounding.ts';
+import type { Issue, Rule } from '../rules/types.ts';
+
+export const HOOK_TYPES = ['question', 'twist', 'result_first', 'number'] as const;
+export const HookSchema = z.object({
+  hooks: z
+    .array(z.object({ type: z.enum(HOOK_TYPES), say: z.string().min(1).max(80), on_screen: z.string().min(1).max(40), first_scene: z.string().min(1).max(120) }))
+    .min(1)
+    .max(4),
+});
+export type HookOut = z.infer<typeof HookSchema>;
+export type Hook = HookOut['hooks'][number];
+
+const Gloss = z.object({ sentence: z.string().min(1).max(200), term: z.string().min(1).max(40) });
+export const ScriptSchema = z.object({
+  sentences: z.array(z.object({ say: z.string().min(1).max(120), on_screen: z.string().max(40).nullable() })).min(1).max(20),
+  cover: z.string().min(1).max(60),
+  glosses: z.array(Gloss).max(5),
+});
+export type ScriptOut = z.infer<typeof ScriptSchema>;
+
+const issue = (where: string, code: string, message: string): Issue => ({ level: 'error', code, where, message, from: 'rule' });
+const chars = (s: string) => [...s].length;
+/** 소리 내 읽는 글자 수 — 공백 · 문장부호 · 기호(이모지 포함)는 세지 않는다 */
+export const spokenChars = (s: string) => [...normalizeForQuote(s)].length;
+
+export interface ScriptContext {
+  source: string;
+  grounding: GroundingSources;
+  commonTerms: string[];
+  profileText: string;
+}
+
+/** 소재: 붙여 넣은 글, 또는 만든 카드 세트의 소재 원문(+ 메모) */
+export function scriptContext(db: Db, brandId: number, input: { source: string | null; setId: number | null }): ScriptContext {
+  let source = input.source?.trim() ?? '';
+  let memo: string | null = null;
+  if (!source && input.setId !== null) {
+    const set = getSet(db, input.setId);
+    if (!set || set.brandId !== brandId) throw new FlowError('카드 세트를 찾지 못했어요.', '「만들기」에서 세트를 고른 뒤 다시 하세요.');
+    const row = db.prepare('SELECT body, memo FROM sources WHERE id = ?').get(set.sourceId) as { body: string; memo: string | null } | undefined;
+    source = row?.body ?? '';
+    memo = row?.memo ?? null;
+  }
+  if (source.length < 20) throw new FlowError('소재가 너무 짧아요.', '릴스로 말할 내용(메모 · 정리한 글)을 20자 이상 붙여 넣거나 만든 카드 세트를 고르세요.');
+  const profile = profileForGeneration(db, brandId);
+  return {
+    source: memo ? `${source}\n\n[메모] ${memo}` : source,
+    grounding: { source: [source], brand: profileGroundingTexts(profile), userInput: memo ? [memo] : [] },
+    commonTerms: commonEnglishTerms(db),
+    profileText: formatProfileForPrompt(profile),
+  };
+}
+
+const groundIssues = (c: ScriptContext, where: string, text: string): Issue[] =>
+  findUngrounded(text, c.grounding, c.commonTerms).map((u) => issue(where, u.kind === 'number' ? 'number_not_in_source' : 'english_not_in_source', `소재 · 프로필에 없는 ${u.kind === 'number' ? '숫자' : '영문 이름'} "${u.value}" 을(를) 썼습니다.`));
+
+export function hookRules(c: ScriptContext, s: Settings): Rule<HookOut>[] {
+  const hasNumber = numbersIn(c.source).length > 0;
+  return [
+    (d) =>
+      d.hooks.flatMap((h, i) => {
+        const w = `hooks.${i}`;
+        const out: Issue[] = [...groundIssues(c, `${w}.say`, h.say), ...groundIssues(c, `${w}.on_screen`, h.on_screen), ...groundIssues(c, `${w}.first_scene`, h.first_scene)];
+        if (h.type === 'number' && !hasNumber) out.push(issue(`${w}.type`, 'number_hook_without_number', '소재에 숫자가 없어 숫자 원형은 쓸 수 없습니다. 이 후보를 빼세요.'));
+        if (chars(h.say) > s.hookSayMax) out.push(issue(`${w}.say`, 'hook_too_long', `훅 말은 ${s.hookSayMax}자 안쪽으로(지금 ${chars(h.say)}자).`));
+        if (chars(h.on_screen) > s.screenMax) out.push(issue(`${w}.on_screen`, 'screen_too_long', `화면 글자는 ${s.screenMax}자 안쪽으로(지금 ${chars(h.on_screen)}자).`));
+        if (h.on_screen.includes('\n')) out.push(issue(`${w}.on_screen`, 'screen_multiline', '훅 화면 글자는 한 줄로 쓰세요.'));
+        return out;
+      }),
+    // 원형을 섞는다(교훈 2) — 같은 원형 둘은 하나를 빼게 한다
+    (d) => d.hooks.flatMap((h, i) => (d.hooks.findIndex((x) => x.type === h.type) < i ? [issue(`hooks.${i}.type`, 'hook_type_repeated', `원형 「${h.type}」 후보가 이미 있습니다. 다른 원형으로 쓰거나 빼세요.`)] : [])),
+  ];
+}
+
+export function scriptRules(c: ScriptContext, s: Settings, hook: Hook): Rule<ScriptOut>[] {
+  return [
+    (d) => {
+      const out: Issue[] = [];
+      d.sentences.forEach((x, i) => {
+        out.push(...groundIssues(c, `sentences.${i}.say`, x.say));
+        if (x.on_screen) out.push(...groundIssues(c, `sentences.${i}.on_screen`, x.on_screen));
+        if (chars(x.say) > s.sayMax) out.push(issue(`sentences.${i}.say`, 'sentence_too_long', `한 문장은 ${s.sayMax}자 안쪽으로 — 길면 두 장면으로 나누세요(지금 ${chars(x.say)}자).`));
+        if (x.on_screen && chars(x.on_screen) > s.screenMax) out.push(issue(`sentences.${i}.on_screen`, 'screen_too_long', `화면 글자는 ${s.screenMax}자 안쪽으로(지금 ${chars(x.on_screen)}자).`));
+      });
+      out.push(...groundIssues(c, 'cover', d.cover));
+      if (chars(d.cover.replace(/\n/g, '')) > s.coverMax || d.cover.split('\n').length > 3) out.push(issue('cover', 'cover_too_long', `표지 문구는 세 줄 · ${s.coverMax}자 안쪽으로.`));
+      // 고른 훅을 그대로 첫 문장으로(사용자가 고른 것) — 공백 · 문장부호 차이는 같은 것으로
+      if (normalizeForQuote(d.sentences[0]?.say ?? '') !== normalizeForQuote(hook.say)) out.push(issue('sentences.0.say', 'hook_changed', `첫 문장은 고른 훅 「${hook.say}」를 글자 그대로 쓰세요.`));
+      if (d.sentences.length < s.minSentences || d.sentences.length > s.maxSentences) out.push(issue('sentences', 'sentence_count', `문장은 ${s.minSentences}~${s.maxSentences}개로(지금 ${d.sentences.length}개).`));
+      const sec = estimateSeconds(d.sentences.map((x) => x.say), s.charsPerSec);
+      if (sec < s.minSeconds || sec > s.maxSeconds) out.push(issue('sentences', 'duration_out_of_range', `읽는 길이가 약 ${sec.toFixed(1)}초예요 — ${s.minSeconds}~${s.maxSeconds}초가 되게 ${sec < s.minSeconds ? '내용을 더하세요(소재에 있는 것만)' : '문장을 줄이세요'}.`));
+      const text = normalizeForQuote(d.sentences.map((x) => x.say).join('\n'));
+      const src = c.grounding.source.map(normalizeForQuote);
+      d.glosses.forEach((g, j) => {
+        if (!text.includes(normalizeForQuote(g.sentence))) out.push(issue(`glosses.${j}`, 'gloss_not_in_script', `표시한 풀이 문장이 대본에 없습니다: "${g.sentence.slice(0, 40)}".`));
+        if (!src.some((x) => x.includes(normalizeForQuote(g.term)))) out.push(issue(`glosses.${j}`, 'gloss_term_not_in_source', `풀이한 용어 "${g.term}" 이 소재 원문에 없습니다.`));
+      });
+      return out;
+    },
+  ];
+}
+
+export const estimateSeconds = (says: string[], charsPerSec: number) => says.reduce((n, x) => n + spokenChars(x), 0) / charsPerSec;
+
+type Settings = ReturnType<typeof scriptSettings>;
+export const scriptSettings = (db: Db) => getSetting(db, 'reels.script');
+
+export type HooksResult = { status: 'done'; hooks: Hook[]; calls: number; rewrites: number } | { status: 'failed'; errors: string[]; calls: number; rewrites: number };
+
+export async function generateHooks(ai: AiService, brandId: number, input: { source: string | null; setId: number | null }, job?: JobContext): Promise<HooksResult> {
+  const c = scriptContext(ai.db, brandId, input);
+  const s = scriptSettings(ai.db);
+  const prompt = loadPrompt(ai.db, 'reel_hooks', { source: c.source, profile: c.profileText, screen_max: String(s.screenMax) });
+  const r = await generateChecked(
+    ai,
+    {
+      task: 'reel_hooks',
+      prompt: prompt.text,
+      promptRef: prompt.ref,
+      schema: HookSchema,
+      rules: hookRules(c, s),
+      selfReview: false,
+      // 걸린 후보만 빼면 되면 다시 쓰지 않는다 — 남는 후보가 둘 이상일 때
+      acceptByDropping: (errors, d) => d.hooks.length - new Set(errors.map((e) => e.where?.split('.')[1])).size >= 2,
+      signal: job?.signal,
+    },
+    job,
+  );
+  if (!r.ok) return { status: 'failed', errors: r.errors.map((e) => e.message), calls: r.calls, rewrites: r.rewrites };
+  const bad = new Set(r.dropped.map((e) => e.where?.split('.')[1]));
+  return { status: 'done', hooks: r.data.hooks.filter((_, i) => !bad.has(String(i))), calls: r.calls, rewrites: r.rewrites };
+}
+
+export type ScriptResult =
+  | { status: 'done'; script: ScriptOut; seconds: number; calls: number; rewrites: number; warnings: string[] }
+  | { status: 'failed'; errors: string[]; calls: number; rewrites: number };
+
+export async function generateScript(ai: AiService, brandId: number, input: { source: string | null; setId: number | null; hook: Hook }, job?: JobContext): Promise<ScriptResult> {
+  const c = scriptContext(ai.db, brandId, input);
+  const s = scriptSettings(ai.db);
+  // 고른 훅도 근거 규칙을 다시 건다 — 화면에서 고친 훅이 들어올 수 있어서(사용자 글이면 허용 출처 4번)
+  const prompt = loadPrompt(ai.db, 'reel_script', {
+    hook_say: input.hook.say,
+    hook_screen: input.hook.on_screen,
+    min_sentences: String(s.minSentences),
+    max_sentences: String(s.maxSentences),
+    min_seconds: String(s.minSeconds),
+    max_seconds: String(s.maxSeconds),
+    chars_per_sec: String(s.charsPerSec),
+    say_max: String(s.sayMax),
+    screen_max: String(s.screenMax),
+    cover_max: String(s.coverMax),
+    source: c.source,
+    profile: c.profileText,
+  });
+  const ctx = { ...c, grounding: { ...c.grounding, userInput: [...(c.grounding.userInput ?? []), input.hook.say, input.hook.on_screen] } };
+  const r = await generateChecked(
+    ai,
+    { task: 'reel_script', prompt: prompt.text, promptRef: prompt.ref, schema: ScriptSchema, rules: scriptRules(ctx, s, input.hook), reviewCriteria: loadPrompt(ai.db, 'reel_script_review', {}).text, signal: job?.signal },
+    job,
+  );
+  if (!r.ok) return { status: 'failed', errors: r.errors.map((e) => e.message), calls: r.calls, rewrites: r.rewrites };
+  return { status: 'done', script: r.data, seconds: Math.round(estimateSeconds(r.data.sentences.map((x) => x.say), s.charsPerSec) * 10) / 10, calls: r.calls, rewrites: r.rewrites, warnings: r.warnings.map((w) => w.message) };
+}

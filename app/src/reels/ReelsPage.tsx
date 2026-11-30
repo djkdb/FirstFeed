@@ -12,6 +12,7 @@ import { outsideItems } from './outside.ts';
 import { BgTab } from './panels/BgTab.tsx';
 import { FilesTab } from './panels/FilesTab.tsx';
 import { ScenesTab } from './panels/ScenesTab.tsx';
+import { ScriptPanel } from './ScriptPanel.tsx';
 import { TextTab } from './panels/TextTab.tsx';
 import { Stage } from './Stage.tsx';
 import { useReelEditor } from './store.ts';
@@ -109,6 +110,8 @@ export function ReelsPage() {
   const [scope, setScope] = useState<'one' | 'all'>('one');
   const [guideOn, setGuideOn] = useState(true);
   const [motionOpen, setMotionOpen] = useState(false);
+  // 대본(AI) — FR-MK-4 · 2026-11-30
+  const [scriptOpen, setScriptOpen] = useState(false);
   const [measured] = useState(() => new Map<string, { sig: string; box: Box }>());
   const editRef = useRef<PlayerRef | null>(null);
   const outRef = useRef<PlayerRef | null>(null);
@@ -206,6 +209,9 @@ export function ReelsPage() {
               ⚠ 격자 밖 {outside.length}개
             </button>
           )}
+          <button className="small" onClick={() => setScriptOpen((v) => !v)} aria-expanded={scriptOpen}>
+            ✍️ 대본(AI)
+          </button>
           <button className="small" onClick={() => setMotionOpen((v) => !v)} aria-expanded={motionOpen}>
             ✨ 모션 제안(AI)
           </button>
@@ -214,6 +220,7 @@ export function ReelsPage() {
           </label>
           <RenderButton key={reelId} reelId={reelId} browser={page.browser} />
         </header>
+        {scriptOpen && <ScriptPanel key={`s${reelId}`} onClose={() => setScriptOpen(false)} />}
         {motionOpen && <MotionPanel key={reelId} onClose={() => setMotionOpen(false)} />}
         {!page.brand.ready && <p className="note">브랜딩 키트에서 색을 아직 고르지 않아 중립 색으로 보여요. 「브랜드」에서 팔레트 · 글꼴을 고르면 릴스 색 · 글꼴이 따라 바뀌어요.</p>}
         {!page.browser && <p className="note error">영상을 찍을 브라우저가 없어요. 터미널에서 <code>npx playwright install chromium</code> 을 실행한 뒤 다시 여세요(앱은 브라우저를 내려받지 않아요).</p>}

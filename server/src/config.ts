@@ -64,6 +64,8 @@ export const DEFAULTS = {
     // 카드뉴스 채팅으로 고치기(FR-MK-3) — 카드 글을 다시 쓰는 일이라 본문과 같은 모델
     card_chat: 'opus',
     reel_script: 'opus',
+    // 릴스 훅 후보(원형 4) — 짧고 사람이 고르므로 sonnet · 자기 평가 없음(2026-11-30)
+    reel_hooks: 'sonnet',
     // 릴스 모션그래픽(결정 2026-11-08) — 사용자가 「오퍼스 5.5로」라고 지정. 별칭 opus 가 지금 Opus 5.5 로 간다(11-04 토큰 측정의 실제 모델 이름)
     reel_motion: 'opus',
     caption_set: 'opus',
@@ -107,6 +109,7 @@ export const DEFAULTS = {
     insight_suggest: 240_000,
     // 긴 공지에서 할 일 여러 개를 인용과 함께 쓴다(sonnet)
     task_extract: 240_000,
+    reel_script: 300_000,
     activity_fill: 240_000,
   } as Record<string, number>,
   /** 웹 검색 호출 제한 시간(ms) — 검색은 1~3분 걸린다 (PRD 6-3) */
@@ -283,6 +286,11 @@ export const DEFAULTS = {
    */
   'reels.targetLufs': -14,
   /**
+   * 릴스 대본(FR-MK-4 · 2026-11-30). 길이 15~30초 · 문장 4~10개는 계획(docs/service/릴스-계획.md 4장 2). charsPerSec 6.5 는 감 —
+   * 한국어 낭독은 초당 5~7음절이라는 통념에서 가운데를 잡았다. 실제 TTS · 녹음 길이로 재서 바꾼다(검사 길이는 「추정」이라고 화면에 쓴다)
+   */
+  'reels.script': { minSentences: 4, maxSentences: 10, minSeconds: 15, maxSeconds: 30, charsPerSec: 6.5, sayMax: 60, hookSayMax: 40, screenMax: 16, coverMax: 24 },
+  /**
    * 릴스 모션 규칙(결정 2026-11-08). 단위는 프레임(30fps).
    * - minHoldFrames: 등장이 끝나고 퇴장이 시작되기 전, 글자가 다 보이는 시간의 최소 — 0.4초. 읽을 틈 없이 움직이기만 하면 모션이 글을 가린다
    * - subtitleMaxEnter · subtitleMaxExit: 자막은 말과 같이 가야 해서 등장 · 퇴장을 짧게(0.27초 · 0.2초)
@@ -421,6 +429,10 @@ export const DEFAULTS = {
     // v2 는 9개 중 9개가 모집 공고로 보임(그중 LG 글로벌 챌린저는 2회 모두 후보 0 — 보도 자료를 넣지 않음). tests/results/2026-11-30-activities-search-v*.md
     activity_search: 'v2',
     activity_fill: 'v1',
+    // 릴스 대본(2026-11-30) — 첫 판
+    reel_hooks: 'v1',
+    reel_script: 'v1',
+    reel_script_review: 'v1',
   } as Record<string, string>,
 };
 

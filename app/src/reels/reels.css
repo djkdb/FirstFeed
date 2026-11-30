@@ -150,3 +150,13 @@
 .reels .motion-issues { margin: 4px 0 0; padding-left: 16px; }
 .reels .motion-issues .error { color: var(--error); }
 .reels .motion-issues .warn { color: var(--warn-ink); }
+/* 대본(AI) — FR-MK-4 · 2026-11-30. 모션 제안 판과 같은 자리 · 모양 */
+.reels .script-panel .script-src { display: flex; flex-direction: column; gap: var(--s-2); }
+.reels .script-panel textarea { width: 100%; box-sizing: border-box; }
+.reels .script-panel .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.reels .script-panel .hooks { display: grid; gap: var(--s-2); }
+.reels .script-panel .hook { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; height: auto; padding: var(--s-2) var(--s-3); border: 1px solid var(--line); background: var(--surface-2); white-space: normal; }
+.reels .script-panel .hook.on { border-color: var(--accent-fill); box-shadow: inset 0 0 0 1px var(--accent-fill); }
+.reels .script-panel .script-out ol { margin: 0; padding-left: 1.4em; display: grid; gap: 4px; font-size: 14px; }
+.reels .script-panel .gloss-check { display: block; }
+.reels .script-panel > header { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }

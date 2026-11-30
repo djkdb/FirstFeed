@@ -1,0 +1,112 @@
+// 릴스 대본(FR-MK-4 · 2026-11-30) — 훅 원형 · 숫자 원형은 소재에 숫자가 있을 때만 · 첫 문장 = 고른 훅 · 길이 추정 · 근거 · 편집 화면에 넣을 결과
+import { describe, expect, it } from 'vitest';
+import { createApp } from '../app.ts';
+import { AiService } from '../ai/adapter.ts';
+import { FakeProvider } from '../ai/testing/fake-provider.ts';
+import { openDb } from '../db/index.ts';
+import { text } from '../identity/model.ts';
+import { createSession, saveProfileVersion } from '../identity/store.ts';
+import { estimateSeconds, hookRules, scriptContext, scriptRules, scriptSettings, spokenChars, type HookOut, type ScriptOut } from './script.ts';
+
+const H = { 'content-type': 'application/json', host: '127.0.0.1:4317' };
+// AI 생성 가상 소재
+const SRC = '동아리 회계 1년 동안 영수증 214장을 정리했고 정산은 12번, 늦은 정산은 0번이었다. 강점 칸에 이 숫자를 넣었더니 서류에 붙었다.';
+
+function setup(steps: Array<{ structured: unknown }> = []) {
+  const db = openDb(':memory:');
+  saveProfileVersion(
+    db,
+    1,
+    { accountLine: '지원서 막힌 후배에게', accountLineOrigin: 'interview', audience: '대학생', audienceOrigin: 'interview', pillars: [], dropped: [], voiceRules: [text('존댓말로 짧게', 'interview')], avoid: [], unknown: [], presence: null },
+    { reason: 'interview', sessionId: createSession(db, 1, {}), basedOn: null, jobId: null, activate: true },
+  );
+  const provider = new FakeProvider(steps);
+  return { db, provider, ai: new AiService({ db, provider }) };
+}
+
+const hooks = (): HookOut => ({
+  hooks: [
+    { type: 'question', say: '강점 칸에 뭐라고 쓰세요?', on_screen: '강점 칸, 뭐라고?', first_scene: '빈 지원서 강점 칸' },
+    { type: 'number', say: '영수증 214장이 서류를 붙였어요.', on_screen: '영수증 214장', first_scene: '영수증 뭉치를 펼친 손' },
+    { type: 'twist', say: '성실함은 강점이 아니에요.', on_screen: '성실함 ≠ 강점', first_scene: '지운 문장' },
+  ],
+});
+const script = (say0 = '영수증 214장이 서류를 붙였어요.'): ScriptOut => ({
+  sentences: [
+    { say: say0, on_screen: '영수증 214장' },
+    { say: '동아리 회계를 1년 동안 맡으면서 영수증을 하나도 안 밀렸어요.', on_screen: null },
+    { say: '정산은 12번, 늦은 정산은 0번이었어요.', on_screen: '정산 12번 · 지각 0번' },
+    { say: '그냥 성실하다고 쓰지 말고 이 숫자를 강점 칸에 넣어 보세요.', on_screen: null },
+    { say: '여러분 강점 칸에는 어떤 숫자를 넣을 수 있어요?', on_screen: null },
+  ],
+  cover: '영수증 214장이\n서류를 붙였다',
+  glosses: [],
+});
+
+describe('훅 후보 규칙', () => {
+  it('원형이 겹치거나, 소재에 숫자가 없는데 숫자 원형이면 걸린다', () => {
+    const { db } = setup();
+    const s = scriptSettings(db);
+    const codes = (src: string, d: HookOut) => hookRules(scriptContext(db, 1, { source: src, setId: null }), s).flatMap((r) => r(d)).map((i) => `${i.where}:${i.code}`);
+    expect(codes(SRC, hooks())).toEqual([]);
+    const noNum = '강점 칸에 성실하다고만 쓰면 아무도 믿지 않는다. 활동 하나를 골라 셀 수 있는 것을 찾아라.';
+    const d = hooks();
+    d.hooks = [d.hooks[0]!, { ...d.hooks[0]!, say: '강점 칸 막히죠?' }, { type: 'number', say: '셀 수 있는 걸 찾아요.', on_screen: '세어 보기', first_scene: '손' }];
+    expect(codes(noNum, d)).toEqual(['hooks.2.type:number_hook_without_number', 'hooks.1.type:hook_type_repeated']);
+  });
+  it('훅의 지어낸 숫자는 걸린다', () => {
+    const { db } = setup();
+    const d = hooks();
+    d.hooks[1]!.say = '영수증 300장이 서류를 붙였어요.';
+    const issues = hookRules(scriptContext(db, 1, { source: SRC, setId: null }), scriptSettings(db)).flatMap((r) => r(d));
+    expect(issues.map((i) => i.code)).toContain('number_not_in_source');
+  });
+});
+
+describe('대본 규칙', () => {
+  it('통과하는 대본: 첫 문장 = 고른 훅, 15~30초, 근거 있는 숫자만', () => {
+    const { db } = setup();
+    const s = scriptSettings(db);
+    const sec = estimateSeconds(script().sentences.map((x) => x.say), s.charsPerSec);
+    expect(sec).toBeGreaterThan(s.minSeconds);
+    expect(sec).toBeLessThan(s.maxSeconds);
+    const issues = scriptRules(scriptContext(db, 1, { source: SRC, setId: null }), s, hooks().hooks[1]!).flatMap((r) => r(script()));
+    expect(issues).toEqual([]);
+  });
+  it('고른 훅을 바꾸면 · 너무 짧으면 · 지어낸 숫자면 걸린다', () => {
+    const { db } = setup();
+    const s = scriptSettings(db);
+    const short: ScriptOut = { ...script('다른 첫 문장이에요.'), sentences: [{ say: '다른 첫 문장이에요.', on_screen: null }, { say: '영수증이 500장이에요.', on_screen: null }] };
+    const codes = scriptRules(scriptContext(db, 1, { source: SRC, setId: null }), s, hooks().hooks[1]!).flatMap((r) => r(short)).map((i) => i.code);
+    expect(codes).toEqual(expect.arrayContaining(['hook_changed', 'sentence_count', 'duration_out_of_range', 'number_not_in_source']));
+  });
+  it('읽는 글자는 공백 · 문장부호 · 이모지를 빼고 센다', () => {
+    expect(spokenChars('안녕, 하세요! 👀')).toBe(5);
+  });
+});
+
+describe('API', () => {
+  it('훅 → 대본 작업, 숫자 원형이 걸려도 나머지 두 개 이상이면 다시 쓰지 않고 그 후보만 뺀다', async () => {
+    const bad = hooks();
+    bad.hooks[1]!.say = '영수증 300장이 서류를 붙였어요.';
+    const { db, ai, provider } = setup([{ structured: bad }, { structured: script() }, { structured: { issues: [] } }]);
+    const app = createApp({ db, ai });
+    const poll = async (jobId: string) => {
+      for (let i = 0; i < 50; i++) {
+        const s = (await (await app.request(`/api/ai/jobs/${jobId}`, { headers: H })).json()) as { phase: string; result: Record<string, unknown> };
+        if (s.phase !== 'running') return s;
+        await new Promise((r) => setTimeout(r, 20));
+      }
+      throw new Error('끝나지 않음');
+    };
+    expect((await app.request('/api/reels/script/hooks', { method: 'POST', headers: H, body: JSON.stringify({ source: '짧음', setId: null }) })).status).toBe(400); // 짧은 소재는 AI 를 부르기 전에 거절
+    const h = (await (await app.request('/api/reels/script/hooks', { method: 'POST', headers: H, body: JSON.stringify({ source: SRC, setId: null }) })).json()) as { jobId: string };
+    const hr = await poll(h.jobId);
+    expect((hr.result.hooks as unknown[]).length).toBe(2);
+    expect(provider.calls).toHaveLength(1);
+    const w = (await (await app.request('/api/reels/script/write', { method: 'POST', headers: H, body: JSON.stringify({ source: SRC, setId: null, hook: hooks().hooks[1] }) })).json()) as { jobId: string };
+    const wr = await poll(w.jobId);
+    expect(wr.result).toMatchObject({ status: 'done', script: { cover: '영수증 214장이\n서류를 붙였다' } });
+    expect(provider.calls[1]!.prompt).toContain('영수증 214장이 서류를 붙였어요.');
+  });
+});

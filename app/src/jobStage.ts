@@ -24,6 +24,7 @@ export const TASK_LABEL: Record<string, string> = {
   reel_motion: '릴스 모션 제안',
   insight_suggest: '다음에 할 것 제안',
   task_extract: '대외활동 할 일 뽑기',
+  notice_read: '공지 캡처 읽기',
   smoke_extract: 'AI 시험 호출',
 };
 export const taskLabel = (task: string) => TASK_LABEL[task] ?? task;
@@ -44,6 +45,7 @@ const WRITING: Record<string, string> = {
   reel_motion: '글자 · 장면마다 움직임 고르는 중',
   insight_suggest: '성과 표에서 더 할 것 · 줄일 것 고르는 중',
   task_extract: '공지에서 내가 낼 할 일 뽑는 중',
+  notice_read: '캡처의 공지 글 옮겨 적는 중',
   smoke_extract: '원문에서 사실 뽑는 중',
 };
 

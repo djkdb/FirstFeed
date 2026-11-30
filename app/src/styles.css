@@ -766,3 +766,17 @@ a.button.small { min-height: 32px; padding: 0 var(--s-3); font-size: 13px; borde
 .act-upcoming-go { margin-left: auto; color: var(--muted-strong); }
 @media (max-width: 560px) { .act-facts { grid-template-columns: 1fr; } .act-facts dt { margin-top: 4px; } }
 .act-warn { flex-basis: 100%; color: var(--warn-ink); background: var(--warn-soft); border-radius: var(--r-md); padding: 6px 10px; }
+/* 캡처 올리기 — 파일 고르기를 작은 단추 모양 라벨로(button.small 과 같은 크기) */
+.act-file { font-size: 13px; font-weight: 600; min-height: 32px; padding: 0 var(--s-3); border-radius: 8px; background: var(--surface-2); color: var(--ink); display: inline-flex; align-items: center; cursor: pointer; }
+.act-file:hover { background: var(--surface-3); }
+.act-file:focus-within { outline: 2px solid var(--accent-fill); outline-offset: 2px; }
+.act-file.disabled { opacity: 0.5; cursor: not-allowed; }
+.act-confirm { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--s-4); padding: var(--s-4); background: var(--warn-soft); border-radius: var(--r-lg); }
+.act-confirm-img img { width: 100%; max-height: 520px; object-fit: contain; border-radius: var(--r-md); background: var(--surface); display: block; }
+.act-confirm-form { margin: 0; }
+.act-confirm-form .eyebrow { margin: 0; }
+.act-confirm-form p { margin: 0; }
+@media (max-width: 720px) { .act-confirm { grid-template-columns: 1fr; } }
+.act-file { position: relative; }
+/* 눈에는 안 보이지만 탭으로 닿게(hidden 은 키보드로 못 고른다) */
+.act-file > input.act-file-input { position: absolute; inset: 0 auto auto 0; width: 1px; min-width: 0; max-width: 1px; height: 1px; padding: 0; margin: 0; border: 0; opacity: 0; overflow: hidden; clip-path: inset(50%); }

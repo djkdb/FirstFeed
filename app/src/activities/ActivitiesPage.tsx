@@ -9,6 +9,7 @@ import { StageLine } from '../StageLine.tsx';
 import { useJob } from '../useJob.ts';
 import { ActivityForm, activityBody, draftFromActivity, emptyActivity } from './ActivityForm.tsx';
 import { BUCKET_LABEL, BUCKET_ORDER, day, Dot, type Colors, type View } from './activitiesShared.tsx';
+import { NoticeConfirm } from './NoticeConfirm.tsx';
 import { TaskForm, TaskRow } from './TaskRow.tsx';
 
 export function ActivitiesPage() {
@@ -48,9 +49,11 @@ export function ActivitiesPage() {
     jobId,
     (j) => {
       setJobId(null);
-      const r = j.result as { status?: string; count?: number; dropped?: number; errors?: string[] } | null;
+      const r = j.result as { status?: string; count?: number; dropped?: number; errors?: string[]; empty?: boolean } | null;
       if (j.phase === 'failed') setError(`${j.error?.message ?? '실패했어요.'} ${j.error?.hint ?? ''}`);
       else if (j.phase === 'cancelled') setError('취소했어요. 공지는 남아 있어요 — 다시 하려면 「다시 뽑기」를 누르세요.');
+      else if (r?.status === 'failed' && j.task === 'notice_read') setError(`캡처를 읽지 못해 올린 그림을 지웠어요. 공지 글을 붙여넣어 주세요. ${r.errors?.slice(0, 1).join('') ?? ''}`);
+      else if (r?.status === 'read') setInfo(r.empty ? '캡처에서 글을 찾지 못했어요. 아래에서 직접 옮겨 적거나 캡처를 지우세요.' : '캡처를 읽었어요. 아래에서 캡처와 대조해 고친 뒤 「맞아요」를 누르세요.');
       else if (r?.status === 'failed') setError(`재작성 한도 안에 규칙을 통과한 할 일이 나오지 않아 저장하지 않았어요. ${r.errors?.slice(0, 2).join(' / ') ?? ''}`);
       else if (r?.status === 'saved')
         setInfo(
@@ -89,6 +92,24 @@ export function ActivitiesPage() {
     const r = await blogCall<{ jobId: string }>('POST', `/api/activities/notices/${noticeId}/extract`);
     if (!r.ok) return setError(r.data.error ?? '시작하지 못했어요.');
     setJobId(r.data.jobId);
+  };
+
+  /** 캡처 올리기 — 파일 그대로 보낸다(서버가 그림인지 매직 바이트로 확인하고 이름을 정한다) */
+  const upload = async (activityId: number, file: File) => {
+    setError(null);
+    setInfo(null);
+    const r = await fetch(`/api/activities/${activityId}/captures`, { method: 'POST', body: file });
+    const b = (await r.json().catch(() => ({ error: '서버가 응답하지 않아요. npm run dev 가 켜져 있는지 확인하세요.' }))) as { jobId?: string; error?: string };
+    if (!r.ok || !b.jobId) return setError(b.error ?? '올리지 못했어요.');
+    setJobId(b.jobId);
+  };
+  const confirmCapture = async (noticeId: number, body: string, writtenOn: string | null) => {
+    setError(null);
+    setInfo(null);
+    const r = await blogCall<{ jobId: string }>('PUT', `/api/activities/notices/${noticeId}/confirm`, { body, writtenOn });
+    if (!r.ok) return setError(r.data.error ?? '시작하지 못했어요.');
+    setJobId(r.data.jobId);
+    void load();
   };
 
   if (!view) return <section className="card">{error ?? '불러오는 중…'}</section>;
@@ -156,6 +177,20 @@ export function ActivitiesPage() {
                     <button type="button" className="small primary" disabled={jobId !== null} onClick={() => (setNoticeFor(noticeFor === a.id ? null : a.id), setNotice({ body: '', writtenOn: view.today }))}>
                       공지 붙여넣기
                     </button>
+                    <label className={`act-file${jobId !== null ? ' disabled' : ''}`}>
+                      캡처 올리기
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className="act-file-input"
+                        disabled={jobId !== null}
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          e.target.value = '';
+                          if (f) void upload(a.id, f);
+                        }}
+                      />
+                    </label>
                     <button type="button" className="small" onClick={() => setTaskFor(taskFor === a.id ? null : a.id)}>
                       할 일 직접 넣기
                     </button>
@@ -193,11 +228,23 @@ export function ActivitiesPage() {
                     </form>
                   )}
                   {taskFor === a.id && <TaskForm task={null} onCancel={() => setTaskFor(null)} onSave={(b) => void act('POST', `/api/activities/${a.id}/tasks`, b, '할 일을 넣었어요.').then((ok) => ok && setTaskFor(null))} />}
-                  {view.notices.some((n) => n.activityId === a.id) && (
+                  {view.notices
+                    .filter((n) => n.activityId === a.id && !n.confirmedAt)
+                    .map((n) => (
+                      <NoticeConfirm
+                        key={n.id}
+                        n={n}
+                        today={view.today}
+                        busy={jobId !== null}
+                        onConfirm={(body, writtenOn) => void confirmCapture(n.id, body, writtenOn)}
+                        onDelete={() => window.confirm('이 캡처와 읽은 글을 지울까요?') && void act('DELETE', `/api/activities/notices/${n.id}`, undefined, '캡처를 지웠어요.')}
+                      />
+                    ))}
+                  {view.notices.some((n) => n.activityId === a.id && n.confirmedAt) && (
                     <details className="act-notices small">
-                      <summary>넣은 공지 {view.notices.filter((n) => n.activityId === a.id).length}개</summary>
+                      <summary>넣은 공지 {view.notices.filter((n) => n.activityId === a.id && n.confirmedAt).length}개</summary>
                       {view.notices
-                        .filter((n) => n.activityId === a.id)
+                        .filter((n) => n.activityId === a.id && n.confirmedAt)
                         .map((n) => (
                           <div key={n.id} className="act-notice">
                             <span className="muted">

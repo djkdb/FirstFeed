@@ -1,4 +1,7 @@
 // 대외활동(FR-OP-1·2·4·5 · 결정 2026-11-30) — 할 일 뽑기 규칙 · 덜어 내기 · 마감은 코드가 · 확인 전 · 대시보드 묶음 · API
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../app.ts';
 import { AiService } from '../ai/adapter.ts';
@@ -238,5 +241,62 @@ describe('API', () => {
     expect((await req(`/tasks/${tid}/done`, 'PUT', { done: true })).json.tasks.find((t) => t.id === tid)!.bucket).toBe('done');
     // 활동을 지우면 공지 · 할 일도 같이
     expect((await req(`/${aid}`, 'DELETE')).json).toMatchObject({ activities: [], notices: [], tasks: [] });
+  });
+});
+
+describe('캡처 → 읽은 글 확인 → 뽑기', () => {
+  const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+  const poll = async (app: ReturnType<typeof createApp>, jobId: string) => {
+    for (let i = 0; i < 50; i++) {
+      const s = (await (await app.request(`/api/ai/jobs/${jobId}`, { headers: H })).json()) as { phase: string; result: unknown };
+      if (s.phase !== 'running') return s;
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    throw new Error('작업이 끝나지 않음');
+  };
+
+  it('그림만 읽기 도구로 넘기고, 읽은 글은 「확인 전」 — 확인해야(고친 글로) 뽑는다 · 지우면 그림도 지운다', async () => {
+    const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ff-act-'));
+    const db = openDb(':memory:');
+    const provider = new FakeProvider([{ structured: { text: NOTICE.replace('12월 5일(금)', '12월 4일(금)') } }, { structured: good() }]);
+    const ai = new AiService({ db, provider });
+    const app = createApp({ db, ai, dataDir, today: () => TODAY });
+    const aid = createActivity(db, 1, ACT);
+    // 그림이 아니면 받지 않는다
+    expect((await app.request(`/api/activities/${aid}/captures`, { method: 'POST', headers: { host: H.host }, body: new TextEncoder().encode('not an image') })).status).toBe(400);
+    const up = (await (await app.request(`/api/activities/${aid}/captures`, { method: 'POST', headers: { host: H.host }, body: PNG })).json()) as { image: string; jobId: string };
+    expect(up.image).toMatch(/^notice-[a-z0-9-]+\.png$/);
+    const read = await poll(app, up.jobId);
+    expect(read.result).toMatchObject({ status: 'read', empty: false });
+    expect(provider.calls[0]!.images).toHaveLength(1);
+    const n = activitiesView(db, 1, TODAY).notices[0]!;
+    expect(n).toMatchObject({ source: 'capture', imageFile: up.image, confirmedAt: null, writtenOn: null });
+    // 확인 전에는 뽑기 거절
+    expect((await app.request(`/api/activities/notices/${n.id}/extract`, { method: 'POST', headers: H })).status).toBe(400);
+    // 사용자가 고친 글(요일을 공지대로 금 → 날짜를 12월 5일로 되돌림)을 원문으로 확인 → 뽑기
+    const conf = (await (await app.request(`/api/activities/notices/${n.id}/confirm`, { method: 'PUT', headers: H, body: JSON.stringify({ body: NOTICE, writtenOn: '2026-11-30' }) })).json()) as { jobId: string };
+    await poll(app, conf.jobId);
+    expect(provider.calls[1]!.prompt).toContain('12월 5일(금) 23:59까지'); // 확인한(고친) 글로 뽑았다
+    expect(provider.calls[1]!.images).toEqual([]);
+    expect(listTasks(db, 1)).toHaveLength(2);
+    // 공지를 지우면 캡처 파일도 지우고, 뽑은 할 일은 남는다
+    const file = path.join(dataDir, 'brand-assets', up.image);
+    expect(fs.existsSync(file)).toBe(true);
+    await app.request(`/api/activities/notices/${n.id}`, { method: 'DELETE', headers: H });
+    expect(fs.existsSync(file)).toBe(false);
+    expect(listTasks(db, 1).map((t) => t.noticeId)).toEqual([null, null]);
+  });
+
+  it('읽기가 끝까지 실패하면 공지를 만들지 않고 그림도 지운다', async () => {
+    const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ff-act-'));
+    const db = openDb(':memory:');
+    const long = 'ㄱ'.repeat(20_001);
+    const ai = new AiService({ db, provider: new FakeProvider([{ structured: { text: long } }, { structured: { text: long } }, { structured: { text: long } }]) });
+    const app = createApp({ db, ai, dataDir, today: () => TODAY });
+    const aid = createActivity(db, 1, ACT);
+    const up = (await (await app.request(`/api/activities/${aid}/captures`, { method: 'POST', headers: { host: H.host }, body: PNG })).json()) as { image: string; jobId: string };
+    expect((await poll(app, up.jobId)).result).toMatchObject({ status: 'failed' });
+    expect(activitiesView(db, 1, TODAY).notices).toEqual([]);
+    expect(fs.existsSync(path.join(dataDir, 'brand-assets', up.image))).toBe(false);
   });
 });

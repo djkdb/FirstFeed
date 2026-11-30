@@ -100,7 +100,7 @@ export function createApp(deps: AppDeps) {
     .route('/api/reels', reelRoutes(deps.ai, jobs, deps.dataDir))
     .route('/api/home', homeRoutes(deps.db))
     .route('/api/insights', insightsRoutes(deps.ai, jobs, secrets, { fetch: deps.metricoolFetch }))
-    .route('/api/activities', activityRoutes(deps.ai, jobs, { today: deps.today }));
+    .route('/api/activities', activityRoutes(deps.ai, jobs, deps.dataDir, { today: deps.today }));
   return app;
 }
 

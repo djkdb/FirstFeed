@@ -1,15 +1,18 @@
 // 대외활동 API(FR-OP-1·2·4·5 · 결정 2026-11-30). 활동 등록 · 공지 넣기(붙여넣기) · 할 일 뽑기(AI 작업) · 확인 · 고치기 · 완료
+import fs from 'node:fs';
 import { Hono, type Context } from 'hono';
 import { validator } from 'hono/validator';
 import { z } from 'zod';
 import type { AiService } from '../ai/adapter.ts';
 import type { JobStore } from '../ai/jobs.ts';
-import { getSetting } from '../config.ts';
+import { AssetError, assetPath, saveAsset } from '../brand/assets.ts';
+import { env, getSetting } from '../config.ts';
 import { FlowError } from '../identity/flow.ts';
 import { isYmd, localDate } from './dates.ts';
+import { readCapture } from './capture.ts';
 import { extractTasks } from './extract.ts';
 import { activitiesView, upcomingDeadlines } from './service.ts';
-import { addNotice, addTask, checkTask, createActivity, deleteActivity, deleteTask, getNotice, setTaskDone, updateActivity, updateTask, type ActivityInput, type TaskInput } from './store.ts';
+import { addNotice, addTask, checkTask, confirmNotice, createActivity, deleteActivity, deleteNotice, deleteTask, getActivity, getNotice, setTaskDone, updateActivity, updateTask, type ActivityInput, type TaskInput } from './store.ts';
 
 const BRAND_ID = 1;
 const bad = (error: string) => ({ error });
@@ -38,7 +41,7 @@ const TaskBody = z.object({
   link: opt(500),
 });
 
-export function activityRoutes(ai: AiService, jobs: JobStore, opts: { today?: () => string } = {}) {
+export function activityRoutes(ai: AiService, jobs: JobStore, dataDir = env.dataDir, opts: { today?: () => string } = {}) {
   const db = ai.db;
   const today = opts.today ?? (() => localDate());
   const view = (c: Context) => c.json(activitiesView(db, BRAND_ID, today()), 200);
@@ -61,6 +64,21 @@ export function activityRoutes(ai: AiService, jobs: JobStore, opts: { today?: ()
     return b.success ? (b.data as TaskInput) : c.json(bad('할 일 이름을 넣고, 마감 날짜 · 시각은 달력 · 시계에서 골라 주세요. 모르는 칸은 비워 두세요.'), 400);
   });
   const startExtract = (noticeId: number) => jobs.start('task_extract', (job) => extractTasks(ai, BRAND_ID, noticeId, job, today()));
+  /** 캡처 파일 지우기 — 이름 검사를 거친 것만(폴더 밖을 가리키는 이름은 무시) */
+  const removeFiles = (names: Array<string | null>) => {
+    for (const n of names) {
+      const p = n ? assetPath(dataDir, n) : null;
+      if (p) fs.rmSync(p, { force: true });
+    }
+  };
+  const flow = (c: Context, fn: () => Response | Promise<Response>) => {
+    try {
+      return fn();
+    } catch (err) {
+      if (err instanceof FlowError) return c.json(bad(`${err.message} ${err.hint}`), 400);
+      throw err;
+    }
+  };
 
   return (
     new Hono()
@@ -70,7 +88,7 @@ export function activityRoutes(ai: AiService, jobs: JobStore, opts: { today?: ()
       // ---------- 활동 ----------
       .post('/', activityBody, (c) => act(c, () => createActivity(db, BRAND_ID, c.req.valid('json'))))
       .put('/:id', activityBody, (c) => act(c, () => updateActivity(db, BRAND_ID, id(c), c.req.valid('json'))))
-      .delete('/:id', (c) => act(c, () => deleteActivity(db, BRAND_ID, id(c))))
+      .delete('/:id', (c) => act(c, () => removeFiles(deleteActivity(db, BRAND_ID, id(c)))))
       // ---------- 공지(붙여넣기) → 할 일 뽑기 ----------
       .post(
         '/:id/notices',
@@ -101,6 +119,36 @@ export function activityRoutes(ai: AiService, jobs: JobStore, opts: { today?: ()
           throw err;
         }
       })
+      // ---------- 공지(캡처) → AI 가 글 옮기기 → 사용자 확인 → 할 일 뽑기 ----------
+      // 본문은 그림 파일 그대로(바이트). 매직 바이트로 PNG · JPG · WEBP 만, 이름은 서버가 정한다(기존 그림 올리기와 같은 길)
+      .post('/:id/captures', async (c) => {
+        try {
+          const activityId = id(c);
+          getActivity(db, BRAND_ID, activityId);
+          const name = saveAsset(dataDir, new Uint8Array(await c.req.arrayBuffer()), getSetting(db, 'brand.maxUploadBytes'), 'notice');
+          return c.json({ image: name, jobId: jobs.start('notice_read', (job) => readCapture(ai, BRAND_ID, activityId, dataDir, name, job)) });
+        } catch (err) {
+          if (err instanceof AssetError || err instanceof FlowError) return c.json(bad(`${err.message} ${err.hint}`), 400);
+          throw err;
+        }
+      })
+      // 읽은 글을 고치거나 그대로 「맞아요」 — 그 글이 원문이 되고 바로 할 일을 뽑는다
+      .put(
+        '/notices/:id/confirm',
+        validator('json', (v, c) => {
+          const b = z.object({ body: z.string().trim().min(1).max(getSetting(db, 'activities.noticeMaxChars')), writtenOn: day }).safeParse(v);
+          return b.success ? b.data : c.json(bad('공지 글이 비어 있어요. 캡처를 보고 글을 넣어 주세요. 작성일을 모르면 비워 두세요.'), 400);
+        }),
+        (c) =>
+          flow(c, () => {
+            const b = c.req.valid('json');
+            const n = getNotice(db, BRAND_ID, id(c));
+            if (n.confirmedAt) throw new FlowError('이미 확인한 공지예요.', '할 일을 다시 뽑으려면 「다시 뽑기」를 누르세요.');
+            confirmNotice(db, BRAND_ID, n.id, b.body, b.writtenOn);
+            return c.json({ noticeId: n.id, jobId: startExtract(n.id) });
+          }),
+      )
+      .delete('/notices/:id', (c) => act(c, () => removeFiles([deleteNotice(db, BRAND_ID, id(c))])))
       // ---------- 할 일 ----------
       .post('/:id/tasks', taskBody, (c) => act(c, () => addTask(db, BRAND_ID, id(c), c.req.valid('json'))))
       .put('/tasks/:id', taskBody, (c) => act(c, () => updateTask(db, BRAND_ID, id(c), c.req.valid('json'))))

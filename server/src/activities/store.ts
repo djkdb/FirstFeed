@@ -313,3 +313,10 @@ export function deleteTask(db: Db, brandId: number, id: number): void {
   getTask(db, brandId, id);
   db.prepare('DELETE FROM activity_tasks WHERE id = ?').run(id);
 }
+
+/** 공지 지우기 — 그 공지에서 뽑은 할 일은 남는다(notice_id 만 비워짐, ON DELETE SET NULL). 캡처 파일 이름을 돌려준다(부르는 쪽이 지움) */
+export function deleteNotice(db: Db, brandId: number, id: number): string | null {
+  const n = getNotice(db, brandId, id);
+  db.prepare('DELETE FROM activity_notices WHERE id = ?').run(id);
+  return n.imageFile;
+}

@@ -43,6 +43,8 @@ export const DEFAULTS = {
     smoke_context_probe: 'sonnet',
     identity_followup: 'sonnet',
     task_extract: 'sonnet',
+    // 공지 캡처 글 옮기기(이미지 읽기 도구만) — 읽은 글은 사용자가 확인한다
+    notice_read: 'sonnet',
     insight_read: 'sonnet',
     // opus — 정체성 프로필·브랜딩·카피 생성·자기 평가
     identity_profile: 'opus',
@@ -392,6 +394,7 @@ export const DEFAULTS = {
     insight_suggest_review: 'v1',
     // 대외활동 할 일 뽑기(2026-11-30) — 첫 판. 실제 AI 로는 아직 재지 않았다
     task_extract: 'v1',
+    notice_read: 'v1',
   } as Record<string, string>,
 };
 

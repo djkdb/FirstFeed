@@ -58,6 +58,7 @@ const RESULT_HREF: Record<string, string> = {
   reel_motion: '#/reels',
   insight_suggest: '#/insights',
   task_extract: '#/activities',
+  notice_read: '#/activities',
   smoke_extract: '#/check',
 };
 

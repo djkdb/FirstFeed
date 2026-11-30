@@ -32,6 +32,8 @@ interface Home {
 const CADENCE_LABEL: Record<Home['cadence'], string> = { every3: '3일마다 1개', twice: '주 2회', thrice: '주 3회' };
 const STATE_LABEL: Record<SlotState, string> = { plan: '계획', made: '만듦', posted: '올림(내가 표시)' };
 const plain = (t: string) => t.replace(/\*\*/g, '').replace(/\s*\n\s*/g, ' ');
+/** 세트를 이은 칸은 그 세트의 표지 제목으로 — 계획 제목과 달라도 실제로 올린 것이 보이게(시뮬레이션 2026-11-30) */
+const slotTitle = (s: Slot) => (s.setCover ? plain(s.setCover) : s.title);
 /** 'YYYY-MM-DD' → 「10월 28일 (수)」 — 요일까지 보여야 주 2 · 3회 간격이 읽힌다 */
 const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' });
 
@@ -145,6 +147,12 @@ export function HomePage() {
         </div>
       </div>
 
+      {/* 만든 세트가 칸에 안 이어져 있으면 미리보기(「만든 카드 1」)와 여기(「만듦 0」)가 달라 보인다 — 왜 다른지와 할 일을 적는다 */}
+      {home.freeSets.length > 0 && (
+        <p className="note small">
+          만든 세트 {home.freeSets.length}개가 아직 계획 칸에 이어지지 않았어요 — 그래서 위 「만듦」에 세지 않아요. {today?.state === 'plan' ? '아래 오늘 칸의 「이미 만든 세트 고르기」로 이어 주세요.' : '그 세트를 올릴 칸이 오면 「이미 만든 세트 고르기」로 이어 주세요.'}
+        </p>
+      )}
       {today ? (
         <div className="home-today">
           {thumbs[today.idx] && <img className="home-today-thumb" src={thumbs[today.idx]!} alt={`${today.idx + 1}번 칸 표지`} />}
@@ -154,8 +162,9 @@ export function HomePage() {
           </p>
           <p className="home-title">
             {today.pillarName && <span className="qid">{today.pillarName}</span>}
-            {today.title}
+            {slotTitle(today)}
           </p>
+          {today.setCover && plain(today.setCover) !== today.title && <p className="muted small">계획 제목: {today.title}</p>}
           <p className="small">상태: {STATE_LABEL[today.state]}</p>
           <div className="actions">
             {today.state === 'plan' && (
@@ -214,7 +223,7 @@ export function HomePage() {
             </span>
             <span className="home-slot-title">
               {s.pillarName && <span className="qid">{s.pillarName}</span>}
-              {s.title}
+              {slotTitle(s)}
             </span>
             <span className={`home-state ${s.state} small`}>{STATE_LABEL[s.state]}</span>
             <span className="home-slot-actions">

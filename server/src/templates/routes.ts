@@ -4,6 +4,7 @@ import { validator } from 'hono/validator';
 import { z } from 'zod';
 import { env, getSetting, setSetting } from '../config.ts';
 import type { Db } from '../db/index.ts';
+import { staleCovers } from '../cards/recolor.ts';
 import { RenderError } from '../render/browser.ts';
 import { measureBudget } from './budget.ts';
 import { DRAFTS, draftById } from './index.ts';
@@ -52,7 +53,8 @@ async function previewFrames(db: Db, draft: Draft, look: BrandLook, dataDir: str
 const renderFail = (err: unknown) => (err instanceof RenderError ? { error: `${err.message} ${err.hint}` } : null);
 
 export function templateRoutes(db: Db, dataDir = env.dataDir) {
-  const options = () => ({ coverColorRule: getSetting(db, 'render.coverColorRule'), arrangeByPillar: getSetting(db, 'preview.arrangeByPillar') });
+  // stale = 지금 규칙의 색과 다른 표지 수 — 0 이면 「다시 맞추기」를 보이지 않는다(카드가 없는 처음 사용자에게 「표지 0개를 다시 그렸어요」가 나왔다, 시뮬레이션 2026-11-30)
+  const options = () => ({ coverColorRule: getSetting(db, 'render.coverColorRule'), arrangeByPillar: getSetting(db, 'preview.arrangeByPillar'), stale: staleCovers(db, dataDir, BRAND_ID).length });
   return new Hono()
     // 표지 바탕색 규칙(2026-11-04: 바둑판 기본 · 한 톤 · 축 색 변형) · 계획 칸 순서 맞추기 켜고 끄기 — 고정 판은 그대로(templates/variant.ts)
     .get('/options', (c) => c.json(options()))

@@ -193,7 +193,7 @@ export function TemplatePage() {
 }
 
 /** 표지 바탕색 규칙(2026-11-04) · 계획 칸 순서 맞추기 — 미리보기 계획 칸 · 실제 카드 표지 · 공유 이미지가 같은 규칙 */
-type Options = { coverColorRule: 'checker' | 'single' | 'pillar'; arrangeByPillar: boolean };
+type Options = { coverColorRule: 'checker' | 'single' | 'pillar'; arrangeByPillar: boolean; stale: number };
 const RULES: Array<{ id: Options['coverColorRule']; label: string; note: string }> = [
   { id: 'checker', label: '바둑판', note: '게시 순서대로 바탕색 / 주색을 번갈아 — 격자가 바둑판이 돼요(게시물이 늘어 칸이 밀려도 그대로)' },
   { id: 'single', label: '한 톤', note: '모든 표지를 고정한 틀 그대로' },
@@ -231,6 +231,7 @@ function CoverColorOptions() {
         if (!r.ok) throw new Error(b.error ?? '다시 그리지 못했어요.');
         setInfo(`표지 ${b.redrawn!.length}개를 다시 그렸어요${b.unchanged ? ` · ${b.unchanged}개는 이미 맞아 그대로` : ''}.`);
         if (b.failed!.length) setErr(`표지 ${b.failed!.length}개는 그대로 뒀어요: ${b.failed![0]!.reason}`);
+        return fetch('/api/templates/options').then((x) => x.json() as Promise<Options>).then(setOpt);
       })
       .catch((e: Error) => setErr(e.message))
       .finally(() => setBusy(false));
@@ -244,9 +245,12 @@ function CoverColorOptions() {
             <input type="radio" name="coverColorRule" checked={opt.coverColorRule === r.id} onChange={() => void save({ coverColorRule: r.id })} /> {r.label}
           </label>
         ))}
-        <button type="button" disabled={busy} onClick={recolor} title="AI 없이 만든 카드의 표지만 지금 규칙의 색으로 다시 그려요 — 본문 · 마무리는 그대로">
-          {busy ? '표지 다시 그리는 중…' : '표지 색 다시 맞추기'}
-        </button>
+        {/* 지금 규칙과 색이 다른 표지가 있을 때만 — 처음엔 다시 맞출 카드가 없다 */}
+        {opt.stale > 0 && (
+          <button type="button" disabled={busy} onClick={recolor} title="AI 없이 만든 카드의 표지만 지금 규칙의 색으로 다시 그려요 — 본문 · 마무리는 그대로">
+            {busy ? '표지 다시 그리는 중…' : `표지 색 다시 맞추기(${opt.stale}개)`}
+          </button>
+        )}
       </p>
       <p className="muted">{RULES.find((r) => r.id === opt.coverColorRule)!.note}. 고정한 틀은 그대로, 표지 바탕만 브랜드 팔레트 안에서 바꿔요(글자색은 명암비 4.5:1 이상으로 자동). 축은 표지의 축 배지로 보여요.</p>
       <p>

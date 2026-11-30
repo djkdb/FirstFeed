@@ -37,7 +37,8 @@
     "eval:motion": "node scripts/eval-reel-motion.ts",
     "eval:interview": "node scripts/eval-interview-sim.ts",
     "eval:character": "node scripts/eval-character.ts",
-    "eval:insights": "node scripts/eval-insight-suggest.ts"
+    "eval:insights": "node scripts/eval-insight-suggest.ts",
+    "eval:activities": "node scripts/eval-activities.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

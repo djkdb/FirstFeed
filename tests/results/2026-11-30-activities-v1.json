@@ -1,0 +1,355 @@
+{
+ "label": "v1",
+ "noticesPath": "tests/fixtures/generated/activities/notices.json",
+ "kind": "AI 생성",
+ "versions": {
+  "task_extract": "v1",
+  "notice_read": "v1"
+ },
+ "total": {
+  "expected": 14,
+  "found": 14,
+  "dateOk": 14,
+  "timeOk": 14,
+  "linkOk": 14,
+  "extra": 0,
+  "saved": 6,
+  "cases": 6
+ },
+ "rows": [
+  {
+   "run": 1,
+   "id": "moa",
+   "status": "saved",
+   "rewrites": 0,
+   "dropped": 0,
+   "seconds": 4,
+   "checks": [
+    {
+     "keyword": "후기",
+     "found": true,
+     "title": "1차 미션: 모아 앱 사용 후기 피드 올리기",
+     "date": "2026-12-04",
+     "wantDate": "2026-12-04",
+     "dateOk": true,
+     "time": "23:59",
+     "wantTime": "23:59",
+     "timeOk": true,
+     "link": "https://forms.example.com/moa-1",
+     "linkOk": true,
+     "quote": "12월 4일(금) 23:59까지"
+    },
+    {
+     "keyword": "영상",
+     "found": true,
+     "title": "2차 미션: 오리엔테이션 영상 시청 인증",
+     "date": "2026-12-01",
+     "wantDate": "2026-12-01",
+     "dateOk": true,
+     "time": "18:00",
+     "wantTime": "18:00",
+     "timeOk": true,
+     "link": null,
+     "linkOk": true,
+     "quote": "내일 오후 6시까지"
+    }
+   ],
+   "extra": [],
+   "ruleErrors": [],
+   "tokens": [
+    {
+     "input": 2,
+     "output": 520
+    }
+   ],
+   "error": null
+  },
+  {
+   "run": 1,
+   "id": "star",
+   "status": "saved",
+   "rewrites": 0,
+   "dropped": 0,
+   "seconds": 4,
+   "checks": [
+    {
+     "keyword": "기사",
+     "found": true,
+     "title": "12월 정기 기사 제출 (겨울 동네 가게 소개)",
+     "date": "2026-12-10",
+     "wantDate": "2026-12-10",
+     "dateOk": true,
+     "time": "18:00",
+     "wantTime": "18:00",
+     "timeOk": true,
+     "link": null,
+     "linkOk": true,
+     "quote": "2026.12.10(목) 18:00"
+    },
+    {
+     "keyword": "합평",
+     "found": true,
+     "title": "연말 합평회 참석 여부 회신",
+     "date": "2026-12-04",
+     "wantDate": "2026-12-04",
+     "dateOk": true,
+     "time": null,
+     "wantTime": null,
+     "timeOk": true,
+     "link": "https://forms.example.com/star-meet",
+     "linkOk": true,
+     "quote": "이번 주 금요일까지"
+    },
+    {
+     "keyword": "보고서",
+     "found": true,
+     "title": "활동 보고서 제출",
+     "date": null,
+     "wantDate": null,
+     "dateOk": true,
+     "time": null,
+     "wantTime": null,
+     "timeOk": true,
+     "link": null,
+     "linkOk": true,
+     "quote": null
+    }
+   ],
+   "extra": [],
+   "ruleErrors": [],
+   "tokens": [
+    {
+     "input": 2,
+     "output": 534
+    }
+   ],
+   "error": null
+  },
+  {
+   "run": 1,
+   "id": "cafe",
+   "status": "saved",
+   "rewrites": 0,
+   "dropped": 0,
+   "seconds": 7,
+   "checks": [
+    {
+     "keyword": "릴스",
+     "found": true,
+     "title": "릴스 1개 업로드 후 링크 DM 전달",
+     "date": null,
+     "wantDate": null,
+     "dateOk": true,
+     "time": null,
+     "wantTime": null,
+     "timeOk": true,
+     "link": null,
+     "linkOk": true,
+     "quote": "제품 받으신 날부터 7일 안"
+    },
+    {
+     "keyword": "피드",
+     "found": true,
+     "title": "2차 피드 1개 업로드",
+     "date": "2026-12-24",
+     "wantDate": "2026-12-24",
+     "dateOk": true,
+     "time": null,
+     "wantTime": null,
+     "timeOk": true,
+     "link": null,
+     "linkOk": true,
+     "quote": "12/24(목)까지"
+    }
+   ],
+   "extra": [],
+   "ruleErrors": [],
+   "tokens": [
+    {
+     "input": 2,
+     "output": 953
+    }
+   ],
+   "error": null
+  },
+  {
+   "run": 2,
+   "id": "moa",
+   "status": "saved",
+   "rewrites": 0,
+   "dropped": 0,
+   "seconds": 4,
+   "checks": [
+    {
+     "keyword": "후기",
+     "found": true,
+     "title": "1차 미션: 모아 앱 사용 후기 피드 올리기",
+     "date": "2026-12-04",
+     "wantDate": "2026-12-04",
+     "dateOk": true,
+     "time": "23:59",
+     "wantTime": "23:59",
+     "timeOk": true,
+     "link": "https://forms.example.com/moa-1",
+     "linkOk": true,
+     "quote": "12월 4일(금) 23:59까지"
+    },
+    {
+     "keyword": "영상",
+     "found": true,
+     "title": "2차 미션: 오리엔테이션 영상 시청 인증",
+     "date": "2026-12-01",
+     "wantDate": "2026-12-01",
+     "dateOk": true,
+     "time": "18:00",
+     "wantTime": "18:00",
+     "timeOk": true,
+     "link": null,
+     "linkOk": true,
+     "quote": "내일 오후 6시까지"
+    }
+   ],
+   "extra": [],
+   "ruleErrors": [],
+   "tokens": [
+    {
+     "input": 2,
+     "output": 518
+    }
+   ],
+   "error": null
+  },
+  {
+   "run": 2,
+   "id": "star",
+   "status": "saved",
+   "rewrites": 0,
+   "dropped": 0,
+   "seconds": 4,
+   "checks": [
+    {
+     "keyword": "기사",
+     "found": true,
+     "title": "12월 정기 기사 제출",
+     "date": "2026-12-10",
+     "wantDate": "2026-12-10",
+     "dateOk": true,
+     "time": "18:00",
+     "wantTime": "18:00",
+     "timeOk": true,
+     "link": null,
+     "linkOk": true,
+     "quote": "2026.12.10(목) 18:00"
+    },
+    {
+     "keyword": "합평",
+     "found": true,
+     "title": "연말 합평회 참석 여부 회신",
+     "date": "2026-12-04",
+     "wantDate": "2026-12-04",
+     "dateOk": true,
+     "time": null,
+     "wantTime": null,
+     "timeOk": true,
+     "link": "https://forms.example.com/star-meet",
+     "linkOk": true,
+     "quote": "이번 주 금요일까지"
+    },
+    {
+     "keyword": "보고서",
+     "found": true,
+     "title": "활동 보고서 제출",
+     "date": null,
+     "wantDate": null,
+     "dateOk": true,
+     "time": null,
+     "wantTime": null,
+     "timeOk": true,
+     "link": null,
+     "linkOk": true,
+     "quote": null
+    }
+   ],
+   "extra": [],
+   "ruleErrors": [],
+   "tokens": [
+    {
+     "input": 2,
+     "output": 508
+    }
+   ],
+   "error": null
+  },
+  {
+   "run": 2,
+   "id": "cafe",
+   "status": "saved",
+   "rewrites": 0,
+   "dropped": 0,
+   "seconds": 7,
+   "checks": [
+    {
+     "keyword": "릴스",
+     "found": true,
+     "title": "릴스 1개 업로드 후 링크 DM 전달",
+     "date": null,
+     "wantDate": null,
+     "dateOk": true,
+     "time": null,
+     "wantTime": null,
+     "timeOk": true,
+     "link": null,
+     "linkOk": true,
+     "quote": "제품 받으신 날부터 7일 안"
+    },
+    {
+     "keyword": "피드",
+     "found": true,
+     "title": "2차 피드 1개 업로드",
+     "date": "2026-12-24",
+     "wantDate": "2026-12-24",
+     "dateOk": true,
+     "time": null,
+     "wantTime": null,
+     "timeOk": true,
+     "link": null,
+     "linkOk": true,
+     "quote": "12/24(목)까지"
+    }
+   ],
+   "extra": [],
+   "ruleErrors": [],
+   "tokens": [
+    {
+     "input": 2,
+     "output": 1035
+    }
+   ],
+   "error": null
+  }
+ ],
+ "capture": [
+  {
+   "run": 1,
+   "status": "read",
+   "seconds": 4,
+   "exactTotal": 9,
+   "missing": [],
+   "lineHit": 11,
+   "lineTotal": 11,
+   "decor": [],
+   "text": "별빛 기자단 2기 12월 활동 공지\n\n1. 12월 정기 기사\n   - 주제: 겨울 동네 가게 소개\n   - 분량: 1,500자 이상 + 사진 3장\n   - 마감: 2026.12.10(목) 18:00\n   - 필수 문구: 본 기사는 별빛시청 지원을 받아 작성되었습니다.\n\n2. 연말 합평회 참석 여부 회신\n   - 이번 주 금요일까지 구글 폼으로 회신\n(https://forms.example.com/star-meet)\n\n3. 활동 보고서\n   - 활동이 끝나면 보고서를 냅니다. 양식과 마감은 추후 공지할게요.\n\n[참고] 3기 모집은 12월 20일부터 시작합니다."
+  },
+  {
+   "run": 2,
+   "status": "read",
+   "seconds": 4,
+   "exactTotal": 9,
+   "missing": [],
+   "lineHit": 11,
+   "lineTotal": 11,
+   "decor": [],
+   "text": "별빛 기자단 2기 12월 활동 공지\n\n1. 12월 정기 기사\n   - 주제: 겨울 동네 가게 소개\n   - 분량: 1,500자 이상 + 사진 3장\n   - 마감: 2026.12.10(목) 18:00\n   - 필수 문구: 본 기사는 별빛시청 지원을 받아 작성되었습니다.\n\n2. 연말 합평회 참석 여부 회신\n   - 이번 주 금요일까지 구글 폼으로 회신\n(https://forms.example.com/star-meet)\n\n3. 활동 보고서\n   - 활동이 끝나면 보고서를 냅니다. 양식과 마감은 추후 공지할게요.\n\n[참고] 3기 모집은 12월 20일부터 시작합니다."
+  }
+ ]
+}

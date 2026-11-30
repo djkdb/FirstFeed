@@ -50,7 +50,7 @@ app/                    화면 (React + Vite)
   src/api.ts            타입을 쓰는 서버 호출(Hono RPC, AI 작업 폴링 useJob.ts 포함). 파일 올리기와 일부 화면 요청
                         (블로그 작업 blog/useBlogJob.tsx · 홈 · 업로드 · 폰으로 받기 · 채팅 · 미리보기 · 릴스 미디어)은
                         화면별 도우미가 fetch 를 직접 쓴다(결정 2026-11-20)
-  src/<화면>/           identity · brand · templates · cards · preview · home · reels · blog · insights(성과) · settings(설정 탭) · console
+  src/<화면>/           identity · brand · templates · cards · preview · home · reels · blog · insights(성과) · activities(대외활동) · settings(설정 탭) · console
 server/src/
   index.ts              서버 시작점 (127.0.0.1:4317)
   app.ts                라우트 정의 + AppType 내보내기
@@ -64,6 +64,7 @@ server/src/
   preview/ home/        30일 뒤 미리보기(계획 · 격자 · 공유 이미지) / 「오늘 올릴 것」
   publish/              업로드 폴더 · 캡션 · 폰으로 받기 · blog/(티스토리 발행 · 리틀리 채우기)
   insights/             성과 분석 — metricool/(OAuth · MCP 클라이언트 · 도구 결과 읽기) · 불러오기 · 분석 · 잇기 후보 · 제안 · 수락
+  activities/           대외활동 — 활동 · 공지(붙여넣기 · 캡처 읽기) · 할 일 뽑기 · 마감 날짜 읽기(dates) · 마감순 대시보드
   reels/                릴스 편집 · 모션 · 영상 뽑기 · 받아쓰기
   secrets/              OS 키체인 저장(토큰 · API 키)
   console/ demo/ tasks/ 작업 콘솔 / 「미리 만든 결과」 / 스모크 과제
@@ -117,6 +118,7 @@ exports/                대화 원본 내보내기 결과 (.gitignore)
 | 릴스 모션 제안 측정 (구독 사용량 듦) | `npm run eval:motion -- --runs=2 --label=v1` (`--prompt reel_motion=v2` · `--no-render` · `--cloud-session`) — 통과한 첫 제안은 720 으로 뽑아 프레임 판(`_sheet.png`) → `tests/results/<날짜>-reel-motion-<label>.*` |
 | 인터뷰 다양화 측정 (구독 사용량 듦) | `npm run eval:interview -- --turns=6 --label=v2-v3` (`--profile` · `--until-profile` · `--only=` · `--versions=v2:v2,v3:v3`) — 답은 가상 응답자(AI 생성) → `tests/results/<날짜>-interview-sim-<label>.*` |
 | 개성 캐릭터 추천 측정 (구독 사용량 듦) | `npm run eval:character -- --runs=1 --label=v1` → `tests/results/<날짜>-character-<label>.*` |
+| 대외활동 할 일 뽑기 측정 (구독 사용량 듦) | `npm run eval:activities -- --runs=2 --label=v1 --capture` (`--notices=<json>` · `--no-save` · `--prompt task_extract=v2` · `--cloud-session`) — 공지 × 정답(할 일 · 마감 · 링크) 대조, `--capture` 는 공지를 그림으로 그려 캡처 읽기도 → `tests/results/<날짜>-activities-<label>.*`. 실제 공지(비공개)는 `--no-save` |
 | 소개 페이지 데모 내보내기 (구독 사용량 없음) | `npm run export:demo-site` — DB 에서 `site/data/demo.json` · `site/img/` 를 만든다. **지금 소개 페이지(운영자 계정 예시, 결정 2026-11-04)를 가상 사용자로 덮어쓰니 돌리지 않는다** |
 
 ## 5. 작업 규칙

@@ -64,7 +64,10 @@ function GlossItem({ setId, idx, gloss, onChanged }: { setId: number; idx: numbe
 type Rewrites = Extract<InferResponseType<(typeof api.api.cards.sets)[':id']['rewrites']['$get']>, { body: unknown }>;
 
 /** 재작성 기록 한 줄(결정 2026-10-21 · C) — 펼치면 걸린 규칙 · 이유와 바뀐 칸 전/후. 기록은 2026-10-21 이후 만든 세트부터 남는다 */
-function RewriteLine({ setId }: { setId: number }) {
+/** 재작성 기록을 남기기 시작한 날(결정 2026-10-21 · C) — 그 전에 만든 세트만 「기록이 없을 수 있다」고 적는다 */
+const REWRITE_LOG_SINCE = '2026-10-21';
+
+function RewriteLine({ setId, createdAt }: { setId: number; createdAt: string }) {
   const [r, setR] = useState<Rewrites | null>(null);
   useEffect(() => {
     api.api.cards.sets[':id'].rewrites
@@ -82,7 +85,8 @@ function RewriteLine({ setId }: { setId: number }) {
     <details className="small rewrites">
       {/* 다시 쓴 횟수와 고친 곳 수가 달라 「고친 곳 1개」 아래 세 줄이 보였다(사용자 시뮬레이션 2026-11-09) — 횟수로 센다 */}
       <summary>
-        {steps.length === 0 ? 'AI 가 다시 쓴 것 없음 (한 번에 규칙 통과, 또는 기록 기능 전에 만든 세트)' : `AI 가 규칙에 걸려 다시 쓴 것 ${steps.length}번 · 고친 곳 ${steps.reduce((n, st) => n + reasonLines(st.issues, st.part).length, 0)}곳`}
+        {/* 처음 쓰는 사람에게 「기록 기능 전에 만든 세트」 같은 개발 사정을 보이지 않는다(시뮬레이션 2026-11-30) */}
+        {steps.length === 0 ? (createdAt.slice(0, 10) < REWRITE_LOG_SINCE ? 'AI 가 다시 쓴 기록 없음 (기록을 남기기 전에 만든 세트)' : 'AI 가 다시 쓴 것 없음 — 한 번에 규칙을 통과했어요') : `AI 가 규칙에 걸려 다시 쓴 것 ${steps.length}번 · 고친 곳 ${steps.reduce((n, st) => n + reasonLines(st.issues, st.part).length, 0)}곳`}
       </summary>
       <ul>
         {steps.map((st, i) => (
@@ -182,7 +186,7 @@ export function SetView({ setId }: { setId: number }) {
   return (
     <>
       <PremadeBadge createdAt={set.createdAt} />
-      <RewriteLine setId={setId} />
+      <RewriteLine setId={setId} createdAt={set.createdAt} />
       {draftId === 'F' && (
         <div className="actions small">
           <label>

@@ -183,7 +183,7 @@ export function App() {
               {server.kind === 'checking' && <p>연결 확인 중…</p>}
               {server.kind === 'ok' && (
                 <p className="status ok">
-                  서버 연결됨 · 브랜드: <strong>{server.brandName ?? '(없음)'}</strong>
+                  서버 연결됨 · 브랜드: <strong>{account?.name ?? (account?.handle ? `@${account.handle}` : null) ?? server.brandName ?? '(없음)'}</strong>
                 </p>
               )}
             </section>

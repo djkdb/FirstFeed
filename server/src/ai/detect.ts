@@ -19,6 +19,6 @@ export async function detectProviders(claude = new ClaudeCodeProvider()): Promis
     providers,
     hint: usable
       ? null
-      : '지금 쓸 수 있는 AI 가 없습니다. Claude Code 를 설치·로그인하거나, Anthropic API 키를 입력하세요 (API 키 입력은 곧 추가됩니다).',
+      : '지금 쓸 수 있는 AI 가 없습니다. Claude Code 를 설치하고 터미널에서 `claude` 로 claude.ai 계정에 로그인한 뒤 [다시 확인]을 누르세요. 설정 탭에 구독 토큰(`claude setup-token`)을 넣어도 돼요.',
   };
 }

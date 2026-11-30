@@ -340,6 +340,7 @@ export async function detectUnsupported(id: string, name: string, bin: string): 
     authMethod: null,
     subscription: null,
     supported: false,
-    hint: '11월에 지원 예정입니다. 지금은 Claude Code 를 사용하세요.',
+    // 날짜를 약속하지 않는다 — 11월 지원 예정이라고 썼다가 11월이 지나도 남아 있었다(사용자 시뮬레이션 2026-11-30)
+    hint: '아직 이 앱이 지원하지 않아요. 지금은 Claude Code 를 사용하세요.',
   };
 }

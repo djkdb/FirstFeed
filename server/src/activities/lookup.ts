@@ -62,7 +62,9 @@ export type SearchResult = { status: 'found'; candidates: Candidate[] } | { stat
 export async function searchActivity(ai: AiService, q: { name: string; org: string | null }, job?: JobContext): Promise<SearchResult> {
   const db = ai.db;
   const max = getSetting(db, 'activities.searchMax');
-  const prompt = loadPrompt(db, 'activity_search', { name: q.name, org_line: q.org ? `(주최: ${q.org})` : '', max: String(max) });
+  const today = localDate();
+  // today · year 는 v2 부터 쓴다(v1 에는 없어도 되게 — 전/후 비교용)
+  const prompt = loadPrompt(db, 'activity_search', { name: q.name, org_line: q.org ? `(주최: ${q.org})` : '', max: String(max), today, year: today.slice(0, 4) }, undefined, ['today', 'year']);
   const r = await generateChecked(ai, { task: 'activity_search', prompt: prompt.text, promptRef: prompt.ref, schema: SearchSchema, web: 'search', rules: searchRules(max), selfReview: false, signal: job?.signal }, job);
   if (!r.ok) return { status: 'failed', errors: r.errors.map((e) => e.message) };
   const seen = new Set<string>();

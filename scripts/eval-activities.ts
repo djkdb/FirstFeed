@@ -189,15 +189,25 @@ if (fill) {
 // ---------- 실제 웹 검색(검색만 — 페이지는 열지 않는다) ----------
 const searchMd: string[] = [];
 const searchRows: Array<Record<string, unknown>> = [];
-for (const name of searches) {
-  const ai = newAi();
-  const t0 = Date.now();
-  const r = await searchActivity(ai, { name, org: null }).catch((e: Error) => ({ status: 'error' as const, errors: [e.message] }));
-  const cands = r.status === 'found' ? r.candidates : [];
-  searchRows.push({ name, status: r.status, seconds: Math.round((Date.now() - t0) / 1000), candidates: cands.map((c) => ({ title: c.title, url: c.url, host: c.host, fetchable: c.fetchable })) });
-  console.log(`검색 「${name}」: ${r.status} · ${Math.round((Date.now() - t0) / 1000)}초 · 후보 ${cands.length} (${cands.map((c) => c.host).join(', ')})`);
-  searchMd.push(`### 검색 「${name}」 — ${r.status} · ${Math.round((Date.now() - t0) / 1000)}초 · 후보 ${cands.length}`, '', ...cands.map((c) => `- ${c.title} — \`${c.host}\`${c.fetchable ? ' (앱이 받아 옴)' : ' (붙여넣기)'}`), '');
-}
+// 후보 분류는 제목 · 주소만 보고 하는 거친 표시다(페이지를 열지 않으니 — 링커리어 약관). 맞는 공고인지는 사람이 열어 봐야 안다
+const NEWS = /시상식|발대식|수료식|해단식|개최|성료|선정|선발된|마쳐|마무리|발표했다|밝혔다/;
+const RECRUIT = /모집|공고|지원|신청|선발\s*안내|recruit/i;
+const kindOf = (c: { title: string; url: string; host: string }) =>
+  c.title.trim() === c.host || /internet explorer|서비스 종료 안내/i.test(c.title) ? '제목 없음' : NEWS.test(c.title) || /news|press|release|\/media\/|article|\/pr\//i.test(c.url) ? '보도 · 기사로 보임' : RECRUIT.test(c.title) ? '모집 공고로 보임' : '알 수 없음';
+const searchTotal: Record<string, number> = {};
+for (let run = 1; run <= runs; run++)
+  for (const name of searches) {
+    const ai = newAi();
+    const t0 = Date.now();
+    const r = await searchActivity(ai, { name, org: null }).catch((e: Error) => ({ status: 'error' as const, errors: [e.message] }));
+    const cands = r.status === 'found' ? r.candidates : [];
+    const kinds = cands.map(kindOf);
+    for (const k of kinds) searchTotal[k] = (searchTotal[k] ?? 0) + 1;
+    if (cands.length === 0) searchTotal['후보 없음(회차)'] = (searchTotal['후보 없음(회차)'] ?? 0) + 1;
+    searchRows.push({ run, name, status: r.status, seconds: Math.round((Date.now() - t0) / 1000), candidates: cands.map((c, i) => ({ title: c.title, url: c.url, host: c.host, fetchable: c.fetchable, kind: kinds[i] })) });
+    console.log(`검색 ${run}회 「${name}」: ${r.status} · ${Math.round((Date.now() - t0) / 1000)}초 · 후보 ${cands.length}${cands.map((c, i) => `\n  - [${kinds[i]}] ${c.title} — ${c.url}`).join('')}`);
+    searchMd.push(`### 검색 ${run}회 「${name}」 — ${r.status} · ${Math.round((Date.now() - t0) / 1000)}초 · 후보 ${cands.length}`, '', ...cands.map((c, i) => `- [${kinds[i]}] ${c.title} — \`${c.host}\`${c.fetchable ? ' (앱이 받아 옴)' : ' (붙여넣기)'}`), '');
+  }
 
 const pct = (a: number, b: number) => (b ? `${a}/${b}` : '-');
 const summary = [
@@ -214,7 +224,7 @@ console.log(summary.join('\n'));
 if (save) {
   const date = new Date().toLocaleDateString('sv-SE');
   const base = path.join(env.repoRoot, 'tests/results', `${date}-activities-${label}`);
-  fs.writeFileSync(`${base}.json`, JSON.stringify({ label, noticesPath: path.relative(env.repoRoot, noticesPath), kind, versions: { task_extract: versions.task_extract, notice_read: versions.notice_read }, total, rows, capture: capRows, fill: { total: fillTotal, rows: fillRows }, search: searchRows }, null, 1));
+  fs.writeFileSync(`${base}.json`, JSON.stringify({ label, noticesPath: path.relative(env.repoRoot, noticesPath), kind, versions: { task_extract: versions.task_extract, notice_read: versions.notice_read }, total, rows, capture: capRows, fill: { total: fillTotal, rows: fillRows }, search: { version: versions.activity_search, total: searchTotal, rows: searchRows } }, null, 1));
   fs.writeFileSync(
     `${base}.md`,
     [
@@ -226,7 +236,7 @@ if (save) {
       ...(only ? ['(--only-lookup — 할 일 뽑기는 돌리지 않았다)', ''] : ['## 요약', '', ...summary, '', '## 회차별', '', ...md]),
       ...(capture ? ['## 캡처 읽기(메신저 말풍선 모양으로 그린 공지)', '', ...capMd] : []),
       ...(fill ? ['## 공고 글 → 활동 칸 채우기(AI 생성 모집 공고 · `tests/fixtures/generated/activities/recruit.json`)', '', `칸 맞음 ${fillTotal.ok}/${fillTotal.fields}`, '', ...fillMd] : []),
-      ...(searches.length ? ['## 실제 웹 검색(검색 도구만, 페이지는 열지 않음 — 결과 제목 · 사이트만 적는다. 맞는 공고인지는 사람이 열어 봐야 한다)', '', ...searchMd] : []),
+      ...(searches.length ? [`## 실제 웹 검색 — activity_search ${versions.activity_search}(검색 도구만, 페이지는 열지 않음)`, '', '후보 분류는 제목 · 주소만 보고 한 거친 표시(스크립트의 낱말 규칙). 맞는 공고인지는 사람이 열어 봐야 안다.', '', '| 분류 | 후보 수 |', '|---|---|', ...Object.entries(searchTotal).map(([k, n]) => `| ${k} | ${n} |`), '', ...searchMd] : []),
     ].join('\n'),
   );
   console.log(`→ ${base}.md`);

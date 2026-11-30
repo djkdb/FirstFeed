@@ -157,7 +157,7 @@ describe('격리 · 시스템 프롬프트 · 사용량 (토큰 줄이기 2026-1
     expect(after(args, '--system-prompt')).toBe('앱 전용');
   });
 
-  it('이미지 경로는 읽기 도구만, 웹 경로는 검색 도구만 연다(시스템 프롬프트를 바꿔도)', async () => {
+  it('이미지 경로는 읽기 도구만, 웹은 검색 + 열기 · 「검색만」은 검색 도구만 연다(시스템 프롬프트를 바꿔도)', async () => {
     const img = path.join(dir, 'a.png');
     fs.writeFileSync(img, 'x');
     const withImage = (await argsOf({ systemPrompt: 's', images: [img] })).args;
@@ -166,6 +166,10 @@ describe('격리 · 시스템 프롬프트 · 사용량 (토큰 줄이기 2026-1
     expect(withImage).toContain('--add-dir');
     const withWeb = (await argsOf({ systemPrompt: 's', web: true })).args;
     expect(after(withWeb, '--tools')).toBe('WebSearch,WebFetch');
+    // 「검색만」은 페이지 열기 도구를 빼고 연다 — 자동 접속을 막는 사이트를 AI 가 열지 않게(결정 2026-11-30)
+    const searchOnly = (await argsOf({ systemPrompt: 's', web: 'search' })).args;
+    expect(after(searchOnly, '--tools')).toBe('WebSearch');
+    expect(after(searchOnly, '--allowedTools')).toBe('WebSearch');
   });
 
   it('결과 봉투의 usage 를 읽는다', async () => {

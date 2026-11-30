@@ -248,8 +248,8 @@ export class ClaudeCodeProvider implements AiProvider {
           ? `${input.prompt}\n\n첨부 이미지(작업 폴더의 파일, Read 도구로 읽는다): ${imageNames.join(', ')}`
           : input.prompt;
 
-      // 도구 권한 최소화: 기본은 전부 끈다. 이미지면 읽기만, 웹이면 검색만. 쓰기·명령 실행은 절대 열지 않는다
-      const tools = [...(imageNames.length > 0 ? ['Read'] : []), ...(input.web ? ['WebSearch', 'WebFetch'] : [])];
+      // 도구 권한 최소화: 기본은 전부 끈다. 이미지면 읽기만, 웹은 검색(+ 필요할 때만 페이지 열기). 쓰기·명령 실행은 절대 열지 않는다
+      const tools = [...(imageNames.length > 0 ? ['Read'] : []), ...(input.web === 'search' ? ['WebSearch'] : input.web ? ['WebSearch', 'WebFetch'] : [])];
       const args = [
         '-p',
         '--output-format',

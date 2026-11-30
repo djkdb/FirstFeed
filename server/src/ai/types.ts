@@ -12,8 +12,10 @@ export interface AiRequest<T> {
   schema: z.ZodType<T>;
   /** 함께 읽힐 이미지 파일 경로 */
   images?: string[];
-  /** 웹 검색이 필요한지 */
-  web?: boolean;
+  /**
+   * 웹 도구. true = 검색 + 페이지 열기, 'search' = 검색만(페이지를 열지 않는다 — 자동 접속을 약관으로 막는 사이트가 있어서, 결정 2026-11-30)
+   */
+  web?: boolean | 'search';
   /** 제한 시간(ms). 없으면 설정값 */
   timeoutMs?: number;
   /** 취소 신호 */
@@ -33,7 +35,7 @@ export interface ProviderRunInput {
   /** 공급자 기본 시스템 프롬프트 대신 쓸 글(prompts/_system/app). 없으면 공급자 기본값 */
   systemPrompt?: string;
   images: string[];
-  web: boolean;
+  web: boolean | 'search';
   timeoutMs: number;
   signal?: AbortSignal;
 }

@@ -40,6 +40,8 @@ export const SuggestSchema = z.object({
 });
 export type SuggestOut = z.infer<typeof SuggestSchema>;
 
+/** 전각 숫자(０-９)를 ASCII 숫자로 — 근거 대조가 \\d 만 숫자로 세서 */
+const halfwidthDigits = (t: string) => t.replace(/[０-９]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 0xfee0));
 const issue = (where: string, code: string, message: string): Issue => ({ level: 'error', code, where, message, from: 'rule' });
 const chars = (s: string) => [...s].length;
 /** 표의 비율 글(「11.0%」)을 AI 가 「11%」로 줄여 써도 같은 값으로 본다 — 뜻이 같은데 opus 재작성을 쓰지 않게 */
@@ -68,6 +70,14 @@ export function suggestRules(c: SuggestContext): Rule<SuggestOut>[] {
   const known = new Set(c.groups.map((g) => g.key));
   // 「11.0%」 → 「11%」 로 줄여 쓴 값도 표의 값으로 인정(같은 숫자)
   const grounding = `${c.grounding}\n${c.grounding.replace(/(\d+)\.0%/g, '$1%')}`;
+  // 규칙 문장에 쓸 수 있는 숫자 — 표의 비율 글(「11.0%」 · 줄여 쓴 「11%」)과 게시물 수(n) 그대로만. 근거 대조(findUngrounded)는 「원문 어딘가에 있는가」만 봐서
+  // 「주 3번」의 3 이 「0.3%」 안의 3 으로 통과해 버린다 — 규칙은 프로필(이후 생성의 근거)에 들어가므로 값 단위로 맞춘다
+  const ruleNumbers = new Set(c.table.flatMap((r) => [String(r.n), ...[r.saveRate, r.shareRate].filter((x): x is string => x !== null).map(sameRate)]));
+  const ruleNumberIssues = (where: string, t: string): Issue[] =>
+    (halfwidthDigits(t).match(/\d+(?:[.,]\d+)*\s*%?/g) ?? [])
+      .map((n) => n.replace(/\s+/g, ''))
+      .filter((n) => !ruleNumbers.has(n.endsWith('%') ? sameRate(n) : n.replace(/,/g, '')))
+      .map((n) => issue(where, 'rule_number_not_in_table', `프로필 규칙의 숫자 "${n}" 은(는) 표에 그 값으로 없습니다. 숫자를 쓰려면 표의 비율 글(예: 「11.0%」)이나 게시물 수를 그대로 쓰고, 아니면 숫자 없이 쓰세요.`));
   const keyIssue = (where: string, key: string): Issue | null => {
     if (row.has(key)) return null;
     if (known.has(key)) return issue(where, 'group_too_small', `「${key}」 묶음은 표본이 모자라 결론을 낼 수 없습니다. 표에 있는 묶음만 쓰세요.`);
@@ -95,11 +105,14 @@ export function suggestRules(c: SuggestContext): Rule<SuggestOut>[] {
           if (MULTIPLIER.test(t)) out.push(issue(where, 'multiplier_not_in_table', '「몇 배」 비교는 표에 없는 계산입니다. 표의 비율 글 두 개를 그대로 나란히 쓰세요.'));
         if (chars(s.text) > c.maxChars) out.push(issue(`${w}.text`, 'text_too_long', `제안 문장은 ${c.maxChars}자 이내로 쓰세요(지금 ${chars(s.text)}자).`));
         if (chars(s.rule) > c.ruleMaxChars) out.push(issue(`${w}.rule`, 'rule_too_long', `프로필 규칙은 ${c.ruleMaxChars}자 이내로 쓰세요(지금 ${chars(s.rule)}자).`));
-        // 규칙은 프로필에 들어가 이후 생성의 근거(허용 출처 2번)가 된다 — 숫자가 있으면 그 숫자가 카드 · 제목 생성에서 통과해 버려서 아예 막는다
-        if (/\p{Nd}/u.test(s.rule)) out.push(issue(`${w}.rule`, 'rule_has_number', '프로필 규칙에는 숫자를 쓰지 마세요(숫자는 제안 문장과 근거에만).'));
-        for (const [where, t] of [[`${w}.text`, s.text], [`${w}.rule`, s.rule]] as const)
+        // 규칙 문장의 숫자도 표에 있는 값이면 통과(사용자 결정 2026-11-30 — 11-22 의 「아예 금지」를 풀었다). 표에 없는 숫자는 아래 대조가 막는다.
+        // 대조는 ASCII 숫자만 숫자로 보므로(\d) 전각 숫자(「３」)를 먼저 바꿔 빠져나가지 않게 한다
+        out.push(...ruleNumberIssues(`${w}.rule`, s.rule));
+        for (const [where, t] of [[`${w}.text`, halfwidthDigits(s.text)], [`${w}.rule`, halfwidthDigits(s.rule)]] as const)
           for (const u of findUngrounded(t, { source: [grounding] }, c.commonTerms))
-            out.push(issue(where, u.kind === 'number' ? 'number_not_in_table' : 'english_not_in_table', `표에 없는 ${u.kind === 'number' ? '숫자' : '영문'} "${u.value}" 을(를) 썼습니다. 표에 있는 값만 쓰세요.`));
+            // 규칙 문장의 숫자는 위에서 값 단위로 봤다 — 같은 숫자를 두 번 알리지 않게 영문만
+            if (!(where.endsWith('.rule') && u.kind === 'number'))
+              out.push(issue(where, u.kind === 'number' ? 'number_not_in_table' : 'english_not_in_table', `표에 없는 ${u.kind === 'number' ? '숫자' : '영문'} "${u.value}" 을(를) 썼습니다. 표에 있는 값만 쓰세요.`));
         return out;
       }),
   ];

@@ -208,10 +208,12 @@ describe('제안 코드 규칙 (FR-IN-5)', () => {
     expect(codes(tweak((s) => (s.evidence[0]!.value = '12%')))).not.toContain('evidence_value_mismatch');
     expect(codes(tweak((s) => (s.evidence[0]!.groupKey = 'format:FEED_CAROUSEL_ALBUM')))).toContain('evidence_missing_group');
   });
-  it('문장에 표에 없는 숫자 · 영문, 규칙 문장에 숫자 · 길이 · 개수', () => {
+  it('문장에 표에 없는 숫자 · 영문, 규칙 문장에 표에 없는 숫자 · 길이 · 개수', () => {
     expect(codes(tweak((s) => (s.text = '저장률이 15.5%로 높아요.')))).toContain('number_not_in_table');
     expect(codes(tweak((s) => (s.text = 'Threads 처럼 쓰면 저장률 12.0%')))).toContain('english_not_in_table');
-    expect(codes(tweak((s) => (s.rule = '한 주에 3개 더 쓴다')))).toContain('rule_has_number');
+    // 규칙 문장의 숫자: 표의 게시물 수(이 표는 묶음마다 3개)는 통과, 표에 없는 값은 막는다(사용자 결정 2026-11-30)
+    expect(codes(tweak((s) => (s.rule = '게시물 3개였던 써 본 도구 이야기를 더 쓴다')))).not.toContain('rule_number_not_in_table');
+    expect(codes(tweak((s) => (s.rule = '한 주에 5개 더 쓴다')))).toContain('rule_number_not_in_table');
     expect(codes(tweak((s) => (s.text = '가'.repeat(81))))).toContain('text_too_long');
     const many = { suggestions: [0, 1, 2, 3].map(() => good().suggestions[0]!) };
     expect(codes(many)).toContain('too_many_suggestions');

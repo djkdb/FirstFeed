@@ -44,6 +44,8 @@ export interface AppDeps {
   metricoolFetch?: typeof fetch;
   /** 대외활동 「오늘」(YYYY-MM-DD) — 테스트는 날짜를 고정한다. 없으면 이 컴퓨터 달력의 오늘 */
   today?: () => string;
+  /** 대외활동 공고 페이지 받기(허용 목록 사이트만) — 테스트는 가짜 fetch */
+  pageFetch?: typeof fetch;
 }
 
 const SmokeBody = z.object({ source: z.string().max(5000).optional() });
@@ -100,7 +102,7 @@ export function createApp(deps: AppDeps) {
     .route('/api/reels', reelRoutes(deps.ai, jobs, deps.dataDir))
     .route('/api/home', homeRoutes(deps.db))
     .route('/api/insights', insightsRoutes(deps.ai, jobs, secrets, { fetch: deps.metricoolFetch }))
-    .route('/api/activities', activityRoutes(deps.ai, jobs, deps.dataDir, { today: deps.today }));
+    .route('/api/activities', activityRoutes(deps.ai, jobs, deps.dataDir, { today: deps.today, fetch: deps.pageFetch }));
   return app;
 }
 

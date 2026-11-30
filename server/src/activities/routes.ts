@@ -11,6 +11,7 @@ import { FlowError } from '../identity/flow.ts';
 import { isYmd, localDate } from './dates.ts';
 import { readCapture } from './capture.ts';
 import { extractTasks } from './extract.ts';
+import { fetchAllowed, fillFromText, fillFromUrl, hostOf, searchActivity } from './lookup.ts';
 import { activitiesView, upcomingDeadlines } from './service.ts';
 import { addNotice, addTask, checkTask, confirmNotice, createActivity, deleteActivity, deleteNotice, deleteTask, getActivity, getNotice, setTaskDone, updateActivity, updateTask, type ActivityInput, type TaskInput } from './store.ts';
 
@@ -30,6 +31,12 @@ const ActivityBody = z.object({
   contact: opt(200),
   marks: lines,
   color: z.enum(['primary', 'secondary', 'accent', 'background', 'text']).nullable(),
+  sourceUrl: z
+    .string()
+    .max(500)
+    .nullable()
+    .optional()
+    .transform((s) => (s && hostOf(s) ? s.trim() : null)),
 });
 const TaskBody = z.object({
   title: z.string().trim().min(1).max(60),
@@ -41,7 +48,7 @@ const TaskBody = z.object({
   link: opt(500),
 });
 
-export function activityRoutes(ai: AiService, jobs: JobStore, dataDir = env.dataDir, opts: { today?: () => string } = {}) {
+export function activityRoutes(ai: AiService, jobs: JobStore, dataDir = env.dataDir, opts: { today?: () => string; fetch?: typeof fetch } = {}) {
   const db = ai.db;
   const today = opts.today ?? (() => localDate());
   const view = (c: Context) => c.json(activitiesView(db, BRAND_ID, today()), 200);
@@ -83,6 +90,33 @@ export function activityRoutes(ai: AiService, jobs: JobStore, dataDir = env.data
   return (
     new Hono()
       .get('/', (c) => view(c))
+      // ---------- 이름으로 공고 찾기 → 공고 글에서 활동 칸 채우기(결정 2026-11-30) ----------
+      // 찾기: AI 는 웹 검색 결과만(페이지 열기 도구 끔). 결과는 「확인 안 됨」 후보
+      .post(
+        '/lookup/search',
+        validator('json', (v, c) => {
+          const b = z.object({ name: z.string().trim().min(1).max(80), org: opt(80) }).safeParse(v);
+          return b.success ? b.data : c.json(bad('찾을 활동 이름을 넣어 주세요.'), 400);
+        }),
+        (c) => c.json({ jobId: jobs.start('activity_search', (job) => searchActivity(ai, c.req.valid('json'), job)) }),
+      )
+      // 채우기: 붙여넣은 글(text) 또는 허용 목록 사이트의 주소(앱이 한 번 받아 옴). 결과는 저장하지 않는 초안
+      .post(
+        '/lookup/fill',
+        validator('json', (v, c) => {
+          const b = z
+            .object({ sourceUrl: z.string().max(500).nullable(), text: z.string().trim().max(getSetting(db, 'activities.noticeMaxChars')).nullable() })
+            .safeParse(v);
+          return b.success ? b.data : c.json(bad(`공고 글을 붙여넣어 주세요(${getSetting(db, 'activities.noticeMaxChars').toLocaleString()}자까지).`), 400);
+        }),
+        (c) => {
+          const b = c.req.valid('json');
+          const url = b.sourceUrl && hostOf(b.sourceUrl) ? b.sourceUrl.trim() : null;
+          if (b.text) return c.json({ jobId: jobs.start('activity_fill', (job) => fillFromText(ai, b.text!, url, job, today())) });
+          if (url && fetchAllowed(db, url)) return c.json({ jobId: jobs.start('activity_fill', (job) => fillFromUrl(ai, url, job, opts.fetch, today())) });
+          return c.json(bad('이 사이트는 앱이 직접 열지 않아요. 「링크 열기」로 공고를 열어 글을 복사해 붙여넣어 주세요.'), 400);
+        },
+      )
       // 홈 「다가오는 마감」 한 줄 — 지난 마감(완료 안 함) + D-N 안
       .get('/upcoming', (c) => c.json({ today: today(), dueSoonDays: getSetting(db, 'activities.dueSoonDays'), items: upcomingDeadlines(db, BRAND_ID, today()) }))
       // ---------- 활동 ----------

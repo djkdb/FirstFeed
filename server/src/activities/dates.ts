@@ -128,3 +128,42 @@ export function weekdayMismatch(quote: string | null, date: string | null): { wr
   const actual = WEEKDAYS[new Date(t).getUTCDay()]!;
   return written === actual ? null : { written, actual };
 }
+
+/**
+ * 활동 기간 인용 → 시작 · 끝 날짜(공고의 「2026.12.01 ~ 2027.02.28」). 인용 안의 숫자 날짜만 읽고(상대 날짜는 보지 않는다),
+ * 처음 것이 시작 · 마지막 것이 끝. 하나뿐이면 시작만. 연도 없는 끝이 시작보다 앞이면 다음 해(「12월 1일 ~ 2월 28일」)
+ */
+export function periodFrom(quote: string | null, today: string): { start: string; end: string | null } | null {
+  if (!quote) return null;
+  const ref = parseYmd(today);
+  if (ref === null) return null;
+  const q = half(quote);
+  const found: Array<{ at: number; y: number | null; m: number; d: number }> = [];
+  const taken: Array<[number, number]> = [];
+  const free = (a: number, b: number) => taken.every(([x, y]) => b <= x || a >= y);
+  for (const m of q.matchAll(/(\d{4})\s*(?:[.\-/]|년)\s*(\d{1,2})\s*(?:[.\-/]|월)\s*(\d{1,2})/g)) {
+    found.push({ at: m.index, y: +m[1]!, m: +m[2]!, d: +m[3]! });
+    taken.push([m.index, m.index + m[0].length]);
+  }
+  for (const m of q.matchAll(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/g))
+    if (free(m.index, m.index + m[0].length)) {
+      found.push({ at: m.index, y: null, m: +m[1]!, d: +m[2]! });
+      taken.push([m.index, m.index + m[0].length]);
+    }
+  // 월.일 은 요일 · 「까지」 · 범위 물결(~)이 붙을 때만 — 「1.5 버전」 같은 소수와 헷갈리지 않게
+  for (const m of q.matchAll(/(?<![\d.])(\d{1,2})\s*[./]\s*(\d{1,2})(?![\d])(?=\s*(?:\(\s*[월화수목금토일]\s*\)|[월화수목금토일]요일|까지|~))|(?<=~\s*)(\d{1,2})\s*[./]\s*(\d{1,2})(?![\d.])/g)) {
+    const mo = +(m[1] ?? m[3])!, d = +(m[2] ?? m[4])!;
+    if (free(m.index, m.index + m[0].length)) found.push({ at: m.index, y: null, m: mo, d });
+  }
+  found.sort((a, b) => a.at - b.at);
+  const days: number[] = [];
+  for (const f of found) {
+    let y = f.y ?? (days.length ? new Date(days[days.length - 1]!).getUTCFullYear() : new Date(ref).getUTCFullYear());
+    if (!valid(y, f.m, f.d)) continue;
+    if (f.y === null && days.length && utc(y, f.m, f.d) < days[days.length - 1]!) y += 1;
+    if (!valid(y, f.m, f.d)) continue;
+    days.push(utc(y, f.m, f.d));
+  }
+  if (days.length === 0) return null;
+  return { start: ymd(days[0]!), end: days.length > 1 ? ymd(days[days.length - 1]!) : null };
+}

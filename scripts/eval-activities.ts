@@ -44,7 +44,7 @@ interface NoticeCase {
 }
 const input = JSON.parse(fs.readFileSync(noticesPath, 'utf8')) as { notices: NoticeCase[] };
 const kind = noticesPath.includes('/generated/') ? 'AI 생성' : '실제';
-const ACT = { name: '측정', org: null, startsOn: null, endsOn: null, contact: null, marks: [], color: null };
+const ACT = { name: '측정', org: null, startsOn: null, endsOn: null, contact: null, marks: [], color: null, sourceUrl: null };
 
 const newAi = () => {
   const db = openDb(':memory:');

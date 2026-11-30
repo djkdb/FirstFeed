@@ -24,7 +24,7 @@ const NOTICE = `[모아 서포터즈 3기] 1차 미션 안내
 2차 미션은 오리엔테이션 영상 시청 확인으로, 내일 오후 6시까지 단톡방에 인증해 주세요.
 활동비는 매달 10일에 들어갑니다.`;
 
-const ACT = { name: '모아 서포터즈 3기', org: '모아', startsOn: '2026-11-20', endsOn: '2027-01-31', contact: null, marks: ['#모아서포터즈'], color: 'primary' as const };
+const ACT = { name: '모아 서포터즈 3기', org: '모아', startsOn: '2026-11-20', endsOn: '2027-01-31', contact: null, marks: ['#모아서포터즈'], color: 'primary' as const, sourceUrl: null };
 
 const good = (): ExtractOut => ({
   tasks: [

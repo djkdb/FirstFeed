@@ -1,6 +1,6 @@
 // 마감 날짜는 인용 안의 글자에서만 — AI 가 계산한 날짜를 믿지 않는다(결정 2026-11-30)
 import { describe, expect, it } from 'vitest';
-import { deadlineFrom, weekdayMismatch } from './dates.ts';
+import { deadlineFrom, periodFrom, weekdayMismatch } from './dates.ts';
 
 const T = '2026-11-30';
 
@@ -45,5 +45,17 @@ describe('요일 대조', () => {
     expect(weekdayMismatch('12월 4일(금)까지', '2026-12-04')).toBeNull();
     expect(weekdayMismatch('12월 5일 토요일까지', '2026-12-05')).toBeNull();
     expect(weekdayMismatch('12월 5일까지', '2026-12-05')).toBeNull();
+  });
+});
+
+describe('활동 기간 읽기', () => {
+  it('시작 ~ 끝, 연도 없는 끝은 다음 해로', () => {
+    expect(periodFrom('활동 기간: 2026.12.01 ~ 2027.02.28', T)).toEqual({ start: '2026-12-01', end: '2027-02-28' });
+    expect(periodFrom('활동기간 2026. 12. 1.(화) ~ 2027. 2. 28.(일)', T)).toEqual({ start: '2026-12-01', end: '2027-02-28' });
+    expect(periodFrom('12월 1일 ~ 2월 28일', T)).toEqual({ start: '2026-12-01', end: '2027-02-28' });
+    expect(periodFrom('2026.12.01 ~ 02.28', T)).toEqual({ start: '2026-12-01', end: '2027-02-28' });
+    expect(periodFrom('12월 1일부터', T)).toEqual({ start: '2026-12-01', end: null });
+    expect(periodFrom('활동 기간: 3개월', T)).toBeNull();
+    expect(periodFrom('모아 1.5 버전 체험', T)).toBeNull();
   });
 });

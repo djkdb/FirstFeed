@@ -45,6 +45,9 @@ export const DEFAULTS = {
     task_extract: 'sonnet',
     // 공지 캡처 글 옮기기(이미지 읽기 도구만) — 읽은 글은 사용자가 확인한다
     notice_read: 'sonnet',
+    // 공고 찾기(웹 검색만) · 공고 글에서 활동 칸 채우기(결정 2026-11-30)
+    activity_search: 'sonnet',
+    activity_fill: 'sonnet',
     insight_read: 'sonnet',
     // opus — 정체성 프로필·브랜딩·카피 생성·자기 평가
     identity_profile: 'opus',
@@ -104,6 +107,7 @@ export const DEFAULTS = {
     insight_suggest: 240_000,
     // 긴 공지에서 할 일 여러 개를 인용과 함께 쓴다(sonnet)
     task_extract: 240_000,
+    activity_fill: 240_000,
   } as Record<string, number>,
   /** 웹 검색 호출 제한 시간(ms) — 검색은 1~3분 걸린다 (PRD 6-3) */
   'ai.webTimeoutMs': 300_000,
@@ -352,6 +356,17 @@ export const DEFAULTS = {
   'activities.dueSoonDays': 3,
   /** 한 주(월~일)에 마감이 이 개수 이상이면 「마감 몰린 주」 경고. 첫 값 3 은 감 — 써 보고 바꾼다 */
   'activities.crowdedWeek': 3,
+  /** 「공고 찾기」 후보 최대 개수 */
+  'activities.searchMax': 3,
+  /**
+   * 앱이 공고 페이지를 직접 받아 와도 되는 사이트(호스트 이름 그대로, 예: 'www.example.go.kr').
+   * **사람이 그 사이트의 이용약관 · robots.txt 를 읽고 자동 접속이 허용될 때만 넣는다**(결정 2026-11-30 — 링커리어는 약관이 금지).
+   * 여기 없는 사이트는 사용자가 링크를 열어 공고 글을 붙여넣는다. 첫 값은 비어 있다(아직 확인한 사이트 없음)
+   */
+  'activities.fetchAllowedHosts': [] as string[],
+  /** 받아 오는 공고 페이지 최대 크기 · 제한 시간 */
+  'activities.fetchMaxBytes': 3 * 1024 * 1024,
+  'activities.fetchTimeoutMs': 15_000,
   /** 올리는 그림(프로필 사진 등) 최대 크기. 1080×1080 PNG 가 보통 1~3MB 라 넉넉히 */
   'brand.maxUploadBytes': 8 * 1024 * 1024,
   /**
@@ -395,6 +410,8 @@ export const DEFAULTS = {
     // 대외활동 할 일 뽑기(2026-11-30) — 첫 판. 실제 AI 로는 아직 재지 않았다
     task_extract: 'v1',
     notice_read: 'v1',
+    activity_search: 'v1',
+    activity_fill: 'v1',
   } as Record<string, string>,
 };
 

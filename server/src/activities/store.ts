@@ -16,6 +16,8 @@ export interface ActivityInput {
   contact: string | null;
   marks: string[];
   color: PaletteRole | null;
+  /** 칸을 채운 공고 주소(공고 찾아 채우기) — 직접 쓴 활동은 null */
+  sourceUrl: string | null;
 }
 export interface Activity extends ActivityInput {
   id: number;
@@ -92,6 +94,7 @@ const toActivity = (r: Row): Activity => ({
   contact: str(r.contact),
   marks: JSON.parse(String(r.marks_json)) as string[],
   color: str(r.color) as PaletteRole | null,
+  sourceUrl: str(r.source_url),
   createdAt: String(r.created_at),
 });
 
@@ -143,14 +146,14 @@ export function getActivity(db: Db, brandId: number, id: number): Activity {
 export function createActivity(db: Db, brandId: number, a: ActivityInput): number {
   return Number(
     db
-      .prepare('INSERT INTO activities (brand_id, name, org, starts_on, ends_on, contact, marks_json, color) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-      .run(brandId, a.name, a.org, a.startsOn, a.endsOn, a.contact, JSON.stringify(a.marks), a.color).lastInsertRowid,
+      .prepare('INSERT INTO activities (brand_id, name, org, starts_on, ends_on, contact, marks_json, color, source_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(brandId, a.name, a.org, a.startsOn, a.endsOn, a.contact, JSON.stringify(a.marks), a.color, a.sourceUrl).lastInsertRowid,
   );
 }
 
 export function updateActivity(db: Db, brandId: number, id: number, a: ActivityInput): void {
   getActivity(db, brandId, id);
-  db.prepare('UPDATE activities SET name = ?, org = ?, starts_on = ?, ends_on = ?, contact = ?, marks_json = ?, color = ? WHERE id = ?').run(
+  db.prepare('UPDATE activities SET name = ?, org = ?, starts_on = ?, ends_on = ?, contact = ?, marks_json = ?, color = ?, source_url = ? WHERE id = ?').run(
     a.name,
     a.org,
     a.startsOn,
@@ -158,6 +161,7 @@ export function updateActivity(db: Db, brandId: number, id: number, a: ActivityI
     a.contact,
     JSON.stringify(a.marks),
     a.color,
+    a.sourceUrl,
     id,
   );
 }

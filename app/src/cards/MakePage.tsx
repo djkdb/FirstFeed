@@ -37,8 +37,8 @@ export function MakePage() {
   const [slotNotice, setSlotNotice] = useState<string | null>(null);
   const [body, setBody] = useState('');
   const [memo, setMemo] = useState('');
-  // 대외활동 할 일에서 왔을 때(#/make?task=N) — 메모에 할 일 칸을 넣고, 다 만들면 그 할 일에 잇는다
-  const task = useActivityTask((m) => setMemo((x) => (x.trim() ? x : m)));
+  // 대외활동 할 일에서 왔을 때(#/make?task=N) — 할 일 정보를 안내하고, 다 만들면 그 할 일에 잇는다
+  const task = useActivityTask();
   const [requested, setRequested] = useState<number | null>(null);
   const [coverJobId, setCoverJobId] = useState<string | null>(() => load(KEY.cover));
   const [bodyJobId, setBodyJobId] = useState<string | null>(() => load(KEY.body));

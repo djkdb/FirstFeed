@@ -1,6 +1,7 @@
 // 원고로 바로(FR-OP-6 · 2026-11-30): 대외활동 할 일에서 「이 할 일로 카드 만들기」로 왔을 때(#/make?task=N).
 // 공지 글은 「무엇을 만들지」를 알려 주는 글이라 소재로 넣지 않고 참고로만 보인다 — 카드에 담을 내용(정책 안내문 · 내 메모)은 사용자가 붙여 넣는다.
-// 메모에는 확인된 할 일 칸(활동 · 할 일 · 형식)을 넣어 둔다. 다 만든 세트는 그 할 일에 이어 업로드 준비에서 필수 표기를 확인한다
+// 메모는 채우지 않는다 — 처음엔 「활동 · 할 일 · 형식」을 넣었더니 AI 가 그 말을 사실로 받아 「기사 주제 못 정했어요?」 같은 미션 이야기로 흘렀다
+// (시뮬레이션 2026-11-30, 릴스 훅). 할 일 정보는 화면 안내로만. 다 만든 세트는 그 할 일에 이어 업로드 준비에서 필수 표기를 확인한다
 import { useEffect, useState } from 'react';
 import { loadError } from '../loadError.ts';
 
@@ -25,7 +26,7 @@ interface View {
   tasks: Array<{ id: number; activityId: number; noticeId: number | null; title: string; format: string | null; deliverable: string | null; marks: Array<{ text: string }>; checkedAt: string | null }>;
 }
 
-export function useActivityTask(prefillMemo: (memo: string) => void) {
+export function useActivityTask() {
   const [taskId, setTaskId] = useState<number | null>(taskFromHash);
   const [info, setInfo] = useState<TaskInfo | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -46,11 +47,8 @@ export function useActivityTask(prefillMemo: (memo: string) => void) {
         const key = (s: string) => s.normalize('NFC').replace(/[\s「」『』"'“”‘’]+/g, '').toLowerCase();
         const marks = [...new Map([...(a?.marks ?? []), ...t.marks.map((m) => m.text)].map((m) => [key(m), m.trim().replace(/^[「『"'“‘]+|[」』"'”’]+$/g, '')] as const)).values()];
         setInfo({ title: t.title, activity: a?.name ?? '', format: t.format, deliverable: t.deliverable, marks, notice: v.notices.find((n) => n.id === t.noticeId)?.body ?? null, checked: t.checkedAt !== null });
-        prefillMemo([`대외활동: ${a?.name ?? ''}`, `할 일: ${t.title}`, t.format ? `형식: ${t.format}` : null].filter(Boolean).join(' · '));
       })
       .catch(() => setInfo(null));
-    // 할 일이 바뀔 때만 — prefillMemo 는 부를 때마다 새 함수다
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [taskId]);
 
   const forget = () => {

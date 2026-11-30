@@ -1,0 +1,235 @@
+{
+ "label": "lookup-v1",
+ "noticesPath": "tests/fixtures/generated/activities/notices.json",
+ "kind": "AI 생성",
+ "versions": {
+  "task_extract": "v1",
+  "notice_read": "v1"
+ },
+ "total": {
+  "expected": 0,
+  "found": 0,
+  "dateOk": 0,
+  "timeOk": 0,
+  "linkOk": 0,
+  "extra": 0,
+  "saved": 0,
+  "cases": 0
+ },
+ "rows": [],
+ "capture": [],
+ "fill": {
+  "total": {
+   "fields": 24,
+   "ok": 24
+  },
+  "rows": [
+   {
+    "run": 1,
+    "id": "byeolbit",
+    "status": "filled",
+    "seconds": 11,
+    "checks": {
+     "name": true,
+     "org": true,
+     "start": true,
+     "end": true,
+     "contact": true,
+     "marks": true
+    },
+    "draft": {
+     "name": "2026 별빛 서포터즈 5기",
+     "org": "주최: 별빛시청 / 주관: 별빛문화재단",
+     "startsOn": "2026-12-01",
+     "endsOn": "2027-02-28",
+     "contact": "별빛문화재단 홍보팀 카카오톡 채널 「별빛문화재단」",
+     "marks": [
+      "#별빛서포터즈",
+      "#별빛시청",
+      "#협찬"
+     ],
+     "sourceUrl": null,
+     "quotes": {
+      "name": "[별빛시청] 2026 별빛 서포터즈 5기 모집",
+      "org": "■ 주최: 별빛시청 / 주관: 별빛문화재단",
+      "period": "활동 기간: 2026.12.01(화) ~ 2027.02.28(일)",
+      "contact": "■ 문의: 별빛문화재단 홍보팀 카카오톡 채널 「별빛문화재단」",
+      "marks": [
+       "■ 게시물 필수 표기: #별빛서포터즈 #별빛시청 #협찬",
+       "■ 게시물 필수 표기: #별빛서포터즈 #별빛시청 #협찬",
+       "■ 게시물 필수 표기: #별빛서포터즈 #별빛시청 #협찬"
+      ]
+     },
+     "dropped": 0
+    },
+    "ruleErrors": [
+     "text_not_in_source (org)"
+    ]
+   },
+   {
+    "run": 1,
+    "id": "damsot",
+    "status": "filled",
+    "seconds": 4,
+    "checks": {
+     "name": true,
+     "org": true,
+     "start": true,
+     "end": true,
+     "contact": true,
+     "marks": true
+    },
+    "draft": {
+     "name": "담솥카페 겨울 원두 체험단",
+     "org": "담솥카페",
+     "startsOn": null,
+     "endsOn": null,
+     "contact": "인스타그램 DM(@damsot_cafe)",
+     "marks": [
+      "@damsot_cafe",
+      "유료광고 포함"
+     ],
+     "sourceUrl": null,
+     "quotes": {
+      "name": "담솥카페 겨울 원두 체험단 모집",
+      "org": "담솥카페의 겨울 블렌드 원두를 먼저 맛보고 소개해 주실 체험단을 찾습니다!",
+      "period": "체험 기간: 12월 중순 ~ 1월",
+      "contact": "문의는 인스타그램 DM(@damsot_cafe)으로 주세요.",
+      "marks": [
+       "@damsot_cafe 계정 태그",
+       "「유료광고 포함」 표시"
+      ]
+     },
+     "dropped": 0
+    },
+    "ruleErrors": []
+   },
+   {
+    "run": 2,
+    "id": "byeolbit",
+    "status": "filled",
+    "seconds": 9,
+    "checks": {
+     "name": true,
+     "org": true,
+     "start": true,
+     "end": true,
+     "contact": true,
+     "marks": true
+    },
+    "draft": {
+     "name": "2026 별빛 서포터즈 5기",
+     "org": "주최: 별빛시청 / 주관: 별빛문화재단",
+     "startsOn": "2026-12-01",
+     "endsOn": "2027-02-28",
+     "contact": "별빛문화재단 홍보팀 카카오톡 채널 「별빛문화재단」",
+     "marks": [
+      "#별빛서포터즈",
+      "#별빛시청",
+      "#협찬"
+     ],
+     "sourceUrl": null,
+     "quotes": {
+      "name": "[별빛시청] 2026 별빛 서포터즈 5기 모집",
+      "org": "■ 주최: 별빛시청 / 주관: 별빛문화재단",
+      "period": "■ 활동 기간: 2026.12.01(화) ~ 2027.02.28(일)",
+      "contact": "■ 문의: 별빛문화재단 홍보팀 카카오톡 채널 「별빛문화재단」",
+      "marks": [
+       "■ 게시물 필수 표기: #별빛서포터즈 #별빛시청 #협찬",
+       "■ 게시물 필수 표기: #별빛서포터즈 #별빛시청 #협찬",
+       "■ 게시물 필수 표기: #별빛서포터즈 #별빛시청 #협찬"
+      ]
+     },
+     "dropped": 0
+    },
+    "ruleErrors": [
+     "text_not_in_source (org)"
+    ]
+   },
+   {
+    "run": 2,
+    "id": "damsot",
+    "status": "filled",
+    "seconds": 7,
+    "checks": {
+     "name": true,
+     "org": true,
+     "start": true,
+     "end": true,
+     "contact": true,
+     "marks": true
+    },
+    "draft": {
+     "name": "담솥카페 겨울 원두 체험단",
+     "org": "담솥카페",
+     "startsOn": null,
+     "endsOn": null,
+     "contact": "인스타그램 DM(@damsot_cafe)",
+     "marks": [
+      "@damsot_cafe",
+      "유료광고 포함"
+     ],
+     "sourceUrl": null,
+     "quotes": {
+      "name": "담솥카페 겨울 원두 체험단 모집",
+      "org": "담솥카페의 겨울 블렌드 원두를 먼저 맛보고 소개해 주실 체험단을 찾습니다!",
+      "period": "체험 기간: 12월 중순 ~ 1월",
+      "contact": "문의는 인스타그램 DM(@damsot_cafe)으로 주세요.",
+      "marks": [
+       "@damsot_cafe 계정 태그",
+       "「유료광고 포함」 표시"
+      ]
+     },
+     "dropped": 0
+    },
+    "ruleErrors": []
+   }
+  ]
+ },
+ "search": [
+  {
+   "name": "LG 글로벌 챌린저",
+   "status": "found",
+   "seconds": 13,
+   "candidates": [
+    {
+     "title": "LG 대학생 해외탐방 지원, ‘LG글로벌챌린저’ 선발",
+     "url": "https://www.lg.co.kr/media/release/7517",
+     "host": "www.lg.co.kr",
+     "fetchable": false
+    },
+    {
+     "title": "LG, 대학생 해외탐방 프로그램 'LG글로벌챌린저' 시상식 개최",
+     "url": "https://www.lg.co.kr/media/release/8287",
+     "host": "www.lg.co.kr",
+     "fetchable": false
+    }
+   ]
+  },
+  {
+   "name": "KB국민은행 대학생 홍보대사",
+   "status": "found",
+   "seconds": 16,
+   "candidates": [
+    {
+     "title": "www.superookie.com",
+     "url": "https://www.superookie.com/activities/67dbcccb1fbd5406017ff1d9",
+     "host": "www.superookie.com",
+     "fetchable": false
+    },
+    {
+     "title": "Internet Explorer 서비스 종료 안내",
+     "url": "https://linkareer.com/activity/334630",
+     "host": "linkareer.com",
+     "fetchable": false
+    },
+    {
+     "title": "opcl.kr",
+     "url": "https://opcl.kr/event-details/_Op8o5UBGedfapFaHyqr/",
+     "host": "opcl.kr",
+     "fetchable": false
+    }
+   ]
+  }
+ ]
+}

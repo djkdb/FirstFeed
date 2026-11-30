@@ -100,6 +100,8 @@ export const DEFAULTS = {
     card_chat: 360_000,
     caption_min: 240_000,
     insight_suggest: 240_000,
+    // 긴 공지에서 할 일 여러 개를 인용과 함께 쓴다(sonnet)
+    task_extract: 240_000,
   } as Record<string, number>,
   /** 웹 검색 호출 제한 시간(ms) — 검색은 1~3분 걸린다 (PRD 6-3) */
   'ai.webTimeoutMs': 300_000,
@@ -339,6 +341,15 @@ export const DEFAULTS = {
   'insights.suggestionMaxChars': 80,
   /** 프로필에 더할 규칙 한 줄의 최대 글자 수(말투 규칙 · 피할 것 한 줄) */
   'insights.ruleMaxChars': 80,
+  // ---------- 대외활동 · 협찬(FR-OP-1·2·4·5 · 결정 2026-11-30) ----------
+  /** 공지 하나에서 뽑는 할 일 최대 개수 — 공지 하나에 제출물이 이보다 많으면 공지를 나눠 넣는다 */
+  'activities.maxTasks': 20,
+  /** 붙여넣는 공지 원문 최대 글자 수 — 긴 모집 공지(약 3천~6천 자)를 넉넉히 */
+  'activities.noticeMaxChars': 20_000,
+  /** 홈 「다가오는 마감」 · 대시보드 강조에 쓰는 남은 날 수(D-3 이내) — PRD FR-OP-5 */
+  'activities.dueSoonDays': 3,
+  /** 한 주(월~일)에 마감이 이 개수 이상이면 「마감 몰린 주」 경고. 첫 값 3 은 감 — 써 보고 바꾼다 */
+  'activities.crowdedWeek': 3,
   /** 올리는 그림(프로필 사진 등) 최대 크기. 1080×1080 PNG 가 보통 1~3MB 라 넉넉히 */
   'brand.maxUploadBytes': 8 * 1024 * 1024,
   /**
@@ -379,6 +390,8 @@ export const DEFAULTS = {
     // 성과 제안(2026-11-22) — 첫 판. 실제 AI 로는 아직 재지 않았다(devlog 2026-11-22-01)
     insight_suggest: 'v2',
     insight_suggest_review: 'v1',
+    // 대외활동 할 일 뽑기(2026-11-30) — 첫 판. 실제 AI 로는 아직 재지 않았다
+    task_extract: 'v1',
   } as Record<string, string>,
 };
 

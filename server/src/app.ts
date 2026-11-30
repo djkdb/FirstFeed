@@ -27,6 +27,7 @@ import { previewRoutes } from './preview/routes.ts';
 import { homeRoutes } from './home/routes.ts';
 import { reelRoutes } from './reels/routes.ts';
 import { insightsRoutes } from './insights/routes.ts';
+import { activityRoutes } from './activities/routes.ts';
 
 export interface AppDeps {
   db: Db;
@@ -41,6 +42,8 @@ export interface AppDeps {
   secrets?: SecretStore;
   /** 성과(Metricool) 요청 — 테스트는 가짜 fetch 를 넣는다(실제 Metricool 을 부르지 않게) */
   metricoolFetch?: typeof fetch;
+  /** 대외활동 「오늘」(YYYY-MM-DD) — 테스트는 날짜를 고정한다. 없으면 이 컴퓨터 달력의 오늘 */
+  today?: () => string;
 }
 
 const SmokeBody = z.object({ source: z.string().max(5000).optional() });
@@ -96,7 +99,8 @@ export function createApp(deps: AppDeps) {
     .route('/api/preview', previewRoutes(deps.ai, jobs, deps.dataDir))
     .route('/api/reels', reelRoutes(deps.ai, jobs, deps.dataDir))
     .route('/api/home', homeRoutes(deps.db))
-    .route('/api/insights', insightsRoutes(deps.ai, jobs, secrets, { fetch: deps.metricoolFetch }));
+    .route('/api/insights', insightsRoutes(deps.ai, jobs, secrets, { fetch: deps.metricoolFetch }))
+    .route('/api/activities', activityRoutes(deps.ai, jobs, { today: deps.today }));
   return app;
 }
 

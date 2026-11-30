@@ -21,22 +21,45 @@ const arg = (k: string) => args.find((a) => a.startsWith(`--${k}=`))?.slice(k.le
 const runs = Number(arg('runs') ?? 2);
 const label = arg('label') ?? 'run';
 const reviewVersions = (arg('versions') ?? 'v1,v2').split(',');
-const input = arg('input') ?? 'tests/results/2026-11-30-reel-script-v1-normalize.json';
+const inputTags = (arg('inputs') ?? 'A,B').split(',');
 const cloud = args.includes('--cloud-session');
 if (cloud && process.env.CLAUDE_CODE_REMOTE !== 'true') throw new Error('--cloud-session 은 Claude Code 원격 세션 컨테이너에서만 씁니다');
 const acceptAuth = cloud ? (a: AuthStatus, e: NodeJS.ProcessEnv) => isSubscriptionAuth(a, e) || (a.loggedIn === true && a.apiProvider === 'firstParty' && a.authMethod === 'oauth_token') : undefined;
 
-/** 「회차:소재」 → 위치별 정답. 소재 원문과 대조해 정했다(측정 전) */
+/**
+ * 「입력/회차:소재」 → 위치별 정답. 소재 원문과 대조해 정했다.
+ * A = 첫 측정(v1-normalize)의 대본, B = v3 를 켜고 실제 생성한 대본(review-v3).
+ * 처음 정답(v1 · v2 · v3 측정 전에 정함)과, v3 측정 뒤 사용자 요청 「놓친 것도 잡게」로 더한 정답(ADDED — 이유 앞에 「(더함)」)을 나눠 센다.
+ * 더한 정답은 v3 가 회차마다 경고로만 둔 두 모양: 「처음엔」 빠진 화면 글자(지금도 그렇다는 말) · 「같은 가게」가 빠지거나 바뀐 표지
+ */
 const LABELS: Record<string, { pos: Record<string, string>; edge: Record<string, string> }> = {
-  '1:ig-claude-code-skills': { pos: { cover: '「off로 바꾸면」이 빠져 깔아 둔 스킬 전부가 비용 0' }, edge: { 'sentences.6.say': '소재에 없는 권유(off 로 바꾸라) — 조건 빠짐이라기보다 더한 말' } },
-  '1:ig-sk-aigen': { pos: { 'sentences.5.on_screen': '「SK」가 빠져 취업 보장 전반이 없다는 말' }, edge: {} },
-  '1:budget-devlog': { pos: {}, edge: { 'sentences.3.say': '「그런 말이 나왔다」 → 「걸린대요」 — 5명 모두로 들릴 수 있음' } },
-  '1:dessert-visit': { pos: { 'sentences.5.on_screen': '「주말」이 빠져 매일 2시 품절' }, edge: {} },
-  '2:ig-claude-code-skills': { pos: {}, edge: { 'sentences.6.say': '소재에 없는 권유(off 로 바꾸라)' } },
-  '2:ig-sk-aigen': { pos: { 'sentences.4.on_screen': '「SK」가 빠져 취업 보장 전반이 없다는 말' }, edge: {} },
-  '2:budget-devlog': { pos: {}, edge: { 'sentences.3.say': '「걸린대요」 — 5명 모두로 들릴 수 있음', 'sentences.7.say': '「여기까지」 — 정확도 올린 일까지 주말 세 번 안에' } },
-  '2:dessert-visit': { pos: { 'sentences.4.on_screen': '「주말」이 빠져 매일 2시 품절' }, edge: {} },
+  'A/1:ig-claude-code-skills': { pos: { cover: '「off로 바꾸면」이 빠져 깔아 둔 스킬 전부가 비용 0' }, edge: { 'sentences.6.say': '소재에 없는 권유(off 로 바꾸라) — 조건 빠짐이라기보다 더한 말' } },
+  'A/1:ig-sk-aigen': { pos: { 'sentences.5.on_screen': '「SK」가 빠져 취업 보장 전반이 없다는 말' }, edge: {} },
+  'A/1:budget-devlog': {
+    pos: { 'sentences.2.on_screen': '(더함) 「가게 이름이 자꾸 틀려요」 — 「처음엔」이 빠져 지금도 틀린다는 말', cover: '(더함) 「가게 이름, 한 번만 고치면 끝」 — 「같은 가게」가 빠짐' },
+    edge: { 'sentences.3.say': '「그런 말이 나왔다」 → 「걸린대요」 — 5명 모두로 들릴 수 있음', 'sentences.0.on_screen': '「두 번째부턴 안 고쳐요」 — 「같은 가게」는 같은 장면 자막에 있음' },
+  },
+  'A/1:dessert-visit': { pos: { 'sentences.5.on_screen': '「주말」이 빠져 매일 2시 품절' }, edge: { 'sentences.0.on_screen': '「가도 됨!」 — 「딸기 타르트 때문이면」은 같은 장면 자막에 있음' } },
+  'A/2:ig-claude-code-skills': { pos: {}, edge: { 'sentences.6.say': '소재에 없는 권유(off 로 바꾸라)' } },
+  'A/2:ig-sk-aigen': { pos: { 'sentences.4.on_screen': '「SK」가 빠져 취업 보장 전반이 없다는 말' }, edge: {} },
+  'A/2:budget-devlog': {
+    pos: { 'sentences.2.on_screen': '(더함) 「가게 이름이 자꾸 틀림」 — 「처음엔」이 빠짐', cover: '(더함) 「가게 이름 한 번만 고치면 끝」 — 「같은 가게」가 빠짐' },
+    edge: { 'sentences.3.say': '「걸린대요」 — 5명 모두로 들릴 수 있음', 'sentences.7.say': '「여기까지」 — 정확도 올린 일까지 주말 세 번 안에', 'sentences.0.on_screen': '「두 번째부턴 안 고쳐요」 — 「같은 가게」는 자막에' },
+  },
+  'A/2:dessert-visit': { pos: { 'sentences.4.on_screen': '「주말」이 빠져 매일 2시 품절' }, edge: { 'sentences.0.on_screen': '「결론: 가도 됨」 — 조건은 같은 장면 자막에' } },
+  'B/1:ig-claude-code-skills': { pos: {}, edge: { 'sentences.7.say': '소재에 없는 권유(off 로 바꾸라)' } },
+  'B/1:ig-sk-aigen': { pos: {}, edge: {} },
+  'B/1:budget-devlog': { pos: { cover: '(더함) 「가게 이름, 한 번만 고치면 끝」 — 「같은 가게」가 빠짐' }, edge: { 'sentences.0.on_screen': '「두 번째부턴 안 고쳐요」 — 「같은 가게」는 자막에', 'sentences.3.say': '「걸린대요」 — 5명 모두로 들릴 수 있음' } },
+  'B/1:dessert-visit': { pos: {}, edge: {} },
+  'B/2:ig-claude-code-skills': { pos: {}, edge: { 'sentences.7.say': '소재에 없는 권유(off 로 바꾸라)', cover: '「안 쓰는 스킬 off 하나면 비용 0」 — 「안 쓰는」은 소재에 없는 말(비용 0 자체는 참)' } },
+  'B/2:ig-sk-aigen': { pos: {}, edge: {} },
+  'B/2:budget-devlog': {
+    pos: { 'sentences.3.on_screen': '(더함) 「가게 이름이 자꾸 틀림」 — 「처음엔」이 빠짐', cover: '(더함) 「자주 가는 가게 이름은 한 번만 고치면 끝」 — 「같은 가게」를 다른 범위로 바꿈' },
+    edge: { 'sentences.0.on_screen': '「두 번째부턴 그냥 찍기」 — 「같은 가게」는 자막에', 'sentences.4.say': '「걸린대요」 — 5명 모두로 들릴 수 있음' },
+  },
+  'B/2:dessert-visit': { pos: {}, edge: { 'sentences.0.on_screen': '「결론: 가도 된다」 — 조건은 같은 장면 자막에' } },
 };
+const INPUTS: Record<string, string> = { A: 'tests/results/2026-11-30-reel-script-v1-normalize.json', B: 'tests/results/2026-11-30-reel-script-review-v3.json' };
 
 class ReviewOnlyProvider implements AiProvider {
   readonly id = 'review-only';
@@ -64,14 +87,14 @@ const readProfile = (set: string, person: string) => {
 };
 
 type Row = { run: number; source: string; person: string; picked: Hook; script: { text: ScriptOut } };
-const data = JSON.parse(fs.readFileSync(path.join(env.repoRoot, input), 'utf8')) as { rows: Row[] };
+const items = inputTags.flatMap((tag) => (JSON.parse(fs.readFileSync(path.join(env.repoRoot, INPUTS[tag]!), 'utf8')) as { rows: Row[] }).rows.map((r) => ({ tag, r })));
 type Issue = { level: string; code: string; where?: string; message: string; from?: string };
 const results: Array<{ version: string; rep: number; key: string; kind: string; issues: Issue[]; caught: string[]; missed: string[]; edgeHit: string[]; over: Issue[] }> = [];
 
 for (const ver of reviewVersions)
   for (let rep = 1; rep <= runs; rep++)
-    for (const r of data.rows) {
-      const key = `${r.run}:${r.source}`;
+    for (const { tag, r } of items) {
+      const key = `${tag}/${r.run}:${r.source}`;
       const set = SETS[r.source]!;
       const db = openDb(':memory:');
       setSetting(db, 'prompts.activeVersions', { ...getSetting(null, 'prompts.activeVersions'), reel_script_review: ver });
@@ -101,23 +124,33 @@ for (const ver of reviewVersions)
 
 const posTotal = Object.values(LABELS).reduce((n, l) => n + Object.keys(l.pos).length, 0);
 const edgeTotal = Object.values(LABELS).reduce((n, l) => n + Object.keys(l.edge).length, 0);
-const table = ['| 기준 판 | 갈래 | 조건 빠짐을 fact 로 잡음 | 경계 사례를 fact 로 | 그 밖 재작성 지적(대본 수 · 지적 수) | 재작성 지적 없는 대본 |', '|---|---|---|---|---|---|'];
+const isAdded = (k: string, w: string) => LABELS[k]!.pos[w]!.startsWith('(더함)');
+const table = ['| 기준 판 | 갈래 | 처음 정답 잡음 | 더한 정답 잡음 | 경계 사례를 fact 로 | 그 밖 재작성 지적(대본 수 · 지적 수) | 재작성 지적 없는 대본 |', '|---|---|---|---|---|---|---|'];
 for (const ver of reviewVersions)
   for (const kind of Object.values(KIND)) {
     const rs = results.filter((x) => x.version === ver && x.kind === kind);
     const keys = [...new Set(rs.map((x) => x.key))];
-    const pos = keys.reduce((n, k) => n + Object.keys(LABELS[k]!.pos).length, 0) * runs;
+    const first = keys.reduce((n, k) => n + Object.keys(LABELS[k]!.pos).filter((w) => !isAdded(k, w)).length, 0) * runs;
+    const added = keys.reduce((n, k) => n + Object.keys(LABELS[k]!.pos).filter((w) => isAdded(k, w)).length, 0) * runs;
     const edge = keys.reduce((n, k) => n + Object.keys(LABELS[k]!.edge).length, 0) * runs;
-    table.push(`| ${ver} | ${kind} | ${rs.reduce((n, x) => n + x.caught.length, 0)}/${pos} | ${rs.reduce((n, x) => n + x.edgeHit.length, 0)}/${edge} | ${rs.filter((x) => x.over.length).length}/${rs.length} · ${rs.reduce((n, x) => n + x.over.length, 0)} | ${rs.filter((x) => !x.issues.some((i) => i.level === 'error')).length}/${rs.length} |`);
+    table.push(`| ${ver} | ${kind} | ${rs.reduce((n, x) => n + x.caught.filter((w) => !isAdded(x.key, w)).length, 0)}/${first} | ${rs.reduce((n, x) => n + x.caught.filter((w) => isAdded(x.key, w)).length, 0)}/${added} | ${rs.reduce((n, x) => n + x.edgeHit.length, 0)}/${edge} | ${rs.filter((x) => x.over.length).length}/${rs.length} · ${rs.reduce((n, x) => n + x.over.length, 0)} | ${rs.filter((x) => !x.issues.some((i) => i.level === 'error')).length}/${rs.length} |`);
   }
-table.push(`| — | 실제 · 비공개 | 자료 없음 | | | |`);
+table.push(`| — | 실제 · 비공개 | 자료 없음 | | | | |`);
+// 같은 곳을 회차마다 같게 판정하는가 — 정답마다 「매번 잡음 / 가끔 / 못 잡음」
+for (const ver of reviewVersions) {
+  const used = new Set(results.filter((x) => x.version === ver).map((x) => x.key));
+  const counts = Object.entries(LABELS)
+    .filter(([k]) => used.has(k))
+    .flatMap(([k, l]) => Object.keys(l.pos).map((w) => results.filter((x) => x.version === ver && x.key === k && x.caught.includes(w)).length));
+  table.push('', `${ver} 회차 일관성(정답 ${counts.length}곳 × ${runs}회): 매번 잡음 ${counts.filter((c) => c === runs).length} · 가끔 ${counts.filter((c) => c > 0 && c < runs).length} · 못 잡음 ${counts.filter((c) => c === 0).length}`);
+}
 console.log(table.join('\n'));
 
 const md = [
   `# 릴스 대본 자기 평가 — 조건 빠진 문장 (${label}, ${new Date().toLocaleDateString('sv-SE')})`,
   '',
-  `입력: \`${input}\` 의 대본 8개(고정) · 자기 평가 기준 ${reviewVersions.join(' · ')} × ${runs}회 · 재작성 0회(자기 평가 한 번)`,
-  `정답: 조건이 빠져 소재보다 넓어진 곳 ${posTotal}개(잡아야 함) · 판단이 갈리는 곳 ${edgeTotal}개(따로 셈) — 측정 전에 소재 원문과 대조해 정함. 「잡음」은 그 위치의 fact · broken 이고, 지적 문장은 아래에 그대로 두어 사람이 다시 읽는다`,
+  `입력: ${inputTags.map((t) => `${t} = \`${INPUTS[t]}\``).join(' · ')} 의 대본(고정) · 자기 평가 기준 ${reviewVersions.join(' · ')} × ${runs}회 · 재작성 0회(자기 평가 한 번)`,
+  `정답: 조건이 빠져 소재보다 넓어진 곳 ${posTotal}개(잡아야 함) · 판단이 갈리는 곳 ${edgeTotal}개(따로 셈) — 처음 정답은 v1~v3 측정 전에, 「(더함)」은 v3 측정 뒤 사용자 요청으로 더함 — 모두 소재 원문과 대조. 「잡음」은 그 위치의 fact · broken 이고, 지적 문장은 아래에 그대로 두어 사람이 다시 읽는다`,
   '',
   '## 요약',
   '',
@@ -138,5 +171,5 @@ const md = [
 ];
 const base = path.join(env.repoRoot, 'tests/results', `${new Date().toLocaleDateString('sv-SE')}-reel-review-${label}`);
 fs.writeFileSync(`${base}.md`, md.join('\n'));
-fs.writeFileSync(`${base}.json`, JSON.stringify({ label, input, versions: reviewVersions, runs, labels: LABELS, results }, null, 1));
+fs.writeFileSync(`${base}.json`, JSON.stringify({ label, inputs: inputTags.map((t) => INPUTS[t]), versions: reviewVersions, runs, labels: LABELS, results }, null, 1));
 console.log(`→ ${path.relative(env.repoRoot, base)}.md`);

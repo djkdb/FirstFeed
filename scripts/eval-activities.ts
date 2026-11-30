@@ -12,6 +12,7 @@ import { AiService } from '../server/src/ai/adapter.ts';
 import { ClaudeCodeProvider, isSubscriptionAuth, type AuthStatus } from '../server/src/ai/providers/claude-code.ts';
 import { saveAsset } from '../server/src/brand/assets.ts';
 import { readCapture } from '../server/src/activities/capture.ts';
+import { fillFromText, searchActivity } from '../server/src/activities/lookup.ts';
 import { extractTasks } from '../server/src/activities/extract.ts';
 import { addNotice, createActivity, getNotice, listTasks } from '../server/src/activities/store.ts';
 import { normalizeForQuote } from '../server/src/rules/grounding.ts';
@@ -23,6 +24,10 @@ const label = args.find((a) => a.startsWith('--label='))?.slice(8) ?? 'run';
 const noticesPath = args.find((a) => a.startsWith('--notices='))?.slice(10) ?? path.join(env.repoRoot, 'tests/fixtures/generated/activities/notices.json');
 const save = !args.includes('--no-save');
 const capture = args.includes('--capture');
+/** --fill: AI 생성 모집 공고 → 활동 칸 채우기 대조 · --search=이름(여러 개는 |): 실제 웹 검색(결과 제목 · 주소만 남긴다) */
+const fill = args.includes('--fill');
+const searches = args.find((a) => a.startsWith('--search='))?.slice(9).split('|').filter(Boolean) ?? [];
+const only = args.includes('--only-lookup');
 const versions = { ...getSetting(null, 'prompts.activeVersions'), ...parsePromptArgs(args, path.join(env.repoRoot, 'prompts')) };
 const cloud = args.includes('--cloud-session');
 if (cloud && process.env.CLAUDE_CODE_REMOTE !== 'true') throw new Error('--cloud-session 은 Claude Code 원격 세션 컨테이너(CLAUDE_CODE_REMOTE=true)에서만 씁니다');
@@ -60,7 +65,7 @@ const issuesOf = (ai: AiService, task: string) =>
 const rows: Array<Record<string, unknown>> = [];
 const md: string[] = [];
 const total = { expected: 0, found: 0, dateOk: 0, timeOk: 0, linkOk: 0, extra: 0, saved: 0, cases: 0 };
-for (let run = 1; run <= runs; run++) {
+for (let run = 1; run <= (only ? 0 : runs); run++) {
   for (const c of input.notices) {
     const ai = newAi();
     const aid = createActivity(ai.db, 1, ACT);
@@ -101,7 +106,7 @@ for (let run = 1; run <= runs; run++) {
 // ---------- 캡처 읽기 ----------
 const capMd: string[] = [];
 const capRows: Array<Record<string, unknown>> = [];
-if (capture) {
+if (capture && !only) {
   const { chromium } = await import('playwright');
   const c = input.notices.find((n) => n.id === 'star') ?? input.notices[0]!;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ff-eval-act-'));
@@ -133,6 +138,67 @@ if (capture) {
   }
 }
 
+// ---------- 공고 글 → 활동 칸 채우기 ----------
+const fillMd: string[] = [];
+const fillRows: Array<Record<string, unknown>> = [];
+const fillTotal = { fields: 0, ok: 0 };
+if (fill) {
+  const rec = JSON.parse(fs.readFileSync(path.join(env.repoRoot, 'tests/fixtures/generated/activities/recruit.json'), 'utf8')) as {
+    pages: Array<{ id: string; text: string; expected: { name: string; org: string; start: string | null; end: string | null; contact: string | null; marks: string[] } }>;
+  };
+  for (let run = 1; run <= runs; run++)
+    for (const pg of rec.pages) {
+      const ai = newAi();
+      const t0 = Date.now();
+      const r = await fillFromText(ai, pg.text, null, undefined, TODAY).catch((e: Error) => ({ status: 'error' as const, errors: [e.message] }));
+      const d = r.status === 'filled' ? r.draft : null;
+      const e = pg.expected;
+      // 이름 · 기관 · 연락처는 정답 낱말이 들었는지, 기간 · 표기는 같은지
+      const checks = {
+        name: !!d?.name?.includes(e.name),
+        org: !!d?.org?.includes(e.org),
+        start: (d?.startsOn ?? null) === e.start,
+        end: (d?.endsOn ?? null) === e.end,
+        contact: e.contact === null ? d?.contact == null : !!d?.contact?.includes(e.contact),
+        marks: JSON.stringify([...(d?.marks ?? [])].sort()) === JSON.stringify([...e.marks].sort()),
+      };
+      const okN = Object.values(checks).filter(Boolean).length;
+      fillTotal.fields += 6;
+      fillTotal.ok += okN;
+      const errs = issuesOf(ai, 'activity_fill').flatMap((x) => x.errors.map((y) => `${y.code}${y.where ? ` (${y.where})` : ''}`));
+      fillRows.push({ run, id: pg.id, status: r.status, seconds: Math.round((Date.now() - t0) / 1000), checks, draft: d, ruleErrors: errs });
+      console.log(`채우기 ${run}회 ${pg.id}: ${r.status} · ${Math.round((Date.now() - t0) / 1000)}초 · 칸 ${okN}/6${errs.length ? ` · 걸린 규칙 ${errs.join(',')}` : ''}`);
+      fillMd.push(
+        `### 채우기 ${run}회 · ${pg.id} — ${r.status} · 칸 ${okN}/6${d?.dropped ? ` · 비운 칸 ${d.dropped}` : ''}`,
+        '',
+        '| 칸 | 채운 값 | 정답 | 맞음 |',
+        '|---|---|---|---|',
+        `| 이름 | ${d?.name ?? '없음'} | 「${e.name}」 포함 | ${checks.name ? '✓' : '✗'} |`,
+        `| 기관 | ${d?.org ?? '없음'} | 「${e.org}」 포함 | ${checks.org ? '✓' : '✗'} |`,
+        `| 시작 | ${d?.startsOn ?? '없음'} | ${e.start ?? '없음'} | ${checks.start ? '✓' : '✗'} |`,
+        `| 끝 | ${d?.endsOn ?? '없음'} | ${e.end ?? '없음'} | ${checks.end ? '✓' : '✗'} |`,
+        `| 연락처 | ${d?.contact ?? '없음'} | ${e.contact ? `「${e.contact}」 포함` : '없음'} | ${checks.contact ? '✓' : '✗'} |`,
+        `| 필수 표기 | ${d?.marks.join(' ') || '없음'} | ${e.marks.join(' ')} | ${checks.marks ? '✓' : '✗'} |`,
+        '',
+        `기간 인용: ${d?.quotes.period ? `「${d.quotes.period}」` : '없음'}${errs.length ? ` · 걸린 규칙: ${errs.join(', ')}` : ''}`,
+        '',
+      );
+    }
+}
+
+// ---------- 실제 웹 검색(검색만 — 페이지는 열지 않는다) ----------
+const searchMd: string[] = [];
+const searchRows: Array<Record<string, unknown>> = [];
+for (const name of searches) {
+  const ai = newAi();
+  const t0 = Date.now();
+  const r = await searchActivity(ai, { name, org: null }).catch((e: Error) => ({ status: 'error' as const, errors: [e.message] }));
+  const cands = r.status === 'found' ? r.candidates : [];
+  searchRows.push({ name, status: r.status, seconds: Math.round((Date.now() - t0) / 1000), candidates: cands.map((c) => ({ title: c.title, url: c.url, host: c.host, fetchable: c.fetchable })) });
+  console.log(`검색 「${name}」: ${r.status} · ${Math.round((Date.now() - t0) / 1000)}초 · 후보 ${cands.length} (${cands.map((c) => c.host).join(', ')})`);
+  searchMd.push(`### 검색 「${name}」 — ${r.status} · ${Math.round((Date.now() - t0) / 1000)}초 · 후보 ${cands.length}`, '', ...cands.map((c) => `- ${c.title} — \`${c.host}\`${c.fetchable ? ' (앱이 받아 옴)' : ' (붙여넣기)'}`), '');
+}
+
 const pct = (a: number, b: number) => (b ? `${a}/${b}` : '-');
 const summary = [
   '| 항목 | 값 |',
@@ -148,7 +214,7 @@ console.log(summary.join('\n'));
 if (save) {
   const date = new Date().toLocaleDateString('sv-SE');
   const base = path.join(env.repoRoot, 'tests/results', `${date}-activities-${label}`);
-  fs.writeFileSync(`${base}.json`, JSON.stringify({ label, noticesPath: path.relative(env.repoRoot, noticesPath), kind, versions: { task_extract: versions.task_extract, notice_read: versions.notice_read }, total, rows, capture: capRows }, null, 1));
+  fs.writeFileSync(`${base}.json`, JSON.stringify({ label, noticesPath: path.relative(env.repoRoot, noticesPath), kind, versions: { task_extract: versions.task_extract, notice_read: versions.notice_read }, total, rows, capture: capRows, fill: { total: fillTotal, rows: fillRows }, search: searchRows }, null, 1));
   fs.writeFileSync(
     `${base}.md`,
     [
@@ -165,6 +231,8 @@ if (save) {
       '',
       ...md,
       ...(capture ? ['## 캡처 읽기(메신저 말풍선 모양으로 그린 공지)', '', ...capMd] : []),
+      ...(fill ? ['## 공고 글 → 활동 칸 채우기(AI 생성 모집 공고 · `tests/fixtures/generated/activities/recruit.json`)', '', `칸 맞음 ${fillTotal.ok}/${fillTotal.fields}`, '', ...fillMd] : []),
+      ...(searches.length ? ['## 실제 웹 검색(검색 도구만, 페이지는 열지 않음 — 결과 제목 · 사이트만 적는다. 맞는 공고인지는 사람이 열어 봐야 한다)', '', ...searchMd] : []),
     ].join('\n'),
   );
   console.log(`→ ${base}.md`);

@@ -220,6 +220,11 @@ export const DEFAULTS = {
    */
   'publish.maxHashtags': 5,
   /**
+   * 캡션 마지막 줄을 댓글 유도 질문으로(FR-MK-7 · 2026-11-30) — 코드 규칙(commentPromptIssues)을 켠다. caption_min v2 와 짝이다:
+   * v1 프롬프트는 질문을 요구하지 않아 이것을 켜면 재작성만 늘어난다(측정 때 v1 은 꺼서 잰다)
+   */
+  'publish.captionCommentPrompt': true,
+  /**
    * 폰으로 받기(FR-PB-5 · 결정 2026-10-24) 서버가 열려 있는 시간(분). 지나면 저절로 닫힌다 — 같은 네트워크에 여는 서버라 짧게.
    * 사용자 지시 「10분 뒤 자동 종료」
    */
@@ -396,7 +401,9 @@ export const DEFAULTS = {
     // 감상: 2026-10-20-feeling-review*.md(v3·v1 놓침 → v4·v2 잡음, 과잉 0)
     card_body: 'v3',
     card_body_review: 'v4',
-    caption_min: 'v1',
+    // v1 → v2(2026-11-30, FR-MK-7 댓글 유도): AI 생성 가상 사용자의 카드 세트 2개(3회 + 2회) — 마지막 줄이 질문 v1 0/5 · v2 5/5, 재작성 1 → 0, 미끼 0.
+    // 규칙 publish.captionCommentPrompt 와 짝(tests/results/2026-11-30-caption-comment-v1-v2.md · -set2.md)
+    caption_min: 'v2',
     caption_min_review: 'v2',
     // series_plan v1 → v3(사용자 결정 2026-10-22): v2 가 표지 제목답게 끌었지만 프로필에 없는 「자격증」이 나와, v3 에 근거 없는 사실(자격·경력·경험·성과) 금지 한 줄.
     // 같은 공개 fixture(me) 1회씩 — 규칙 첫 통과, v3 제목 9개에 지어낸 사실 없음(사람이 읽고 판정, devlog 2026-10-22-04)

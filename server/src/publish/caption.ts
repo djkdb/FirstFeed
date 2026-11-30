@@ -35,8 +35,26 @@ export function trimHashtags(tags: string[], max: number): { kept: string[]; cut
  * 근거: 소재·프로필·메모 + **이미 검증된 카드 글**(표지의 「5가지」 같은 개수가 여기 있다). 구조 숫자(카드 수)는 따로 허용하지 않는다 —
  * 카드 수를 허용했더니 지어낸 「3배」가 본문 카드 3장과 같아 통과했다(테스트로 발견, 카드 본문 때와 같은 함정)
  */
-export function captionRules(c: ReturnType<typeof cardContext>, cardTexts: string[], bodyTexts: string[] = []): Rule<CaptionOutput>[] {
+/** 댓글 유도 줄의 「하지 않은 약속」 — 자료 · DM 을 보내 준다는 미끼(계정 주인이 약속한 적 없다) */
+const COMMENT_BAIT = /보내\s*드|드릴게|드려요|공유해\s*드|\bDM\b|디엠|댓글\s*(?:을\s*)?(?:남기|달|주시)면/i;
+
+/**
+ * 댓글 유도(FR-MK-7 · caption_min v2): 마지막 줄이 물음표로 끝나는 질문 한 개 · 하지 않은 약속 없음.
+ * 「질문 한 개」는 물음표 수로만 센다 — 「뭐예요? 저는요?」 같은 두 질문을 막으려고(한 문장 안의 물음표 두 개도 같이 막힌다)
+ */
+export function commentPromptIssues(lines: string[]): Issue[] {
+  const i = lines.length - 1;
+  const last = (lines[i] ?? '').trim();
+  const out: Issue[] = [];
+  if (!/[?？]$/.test(last)) out.push(issue(`lines.${i}`, 'comment_question_missing', '마지막 줄을 보는 사람이 한 줄로 답할 수 있는 질문 한 문장으로 쓰고 물음표로 끝내세요.'));
+  else if ((last.match(/[?？]/g) ?? []).length > 1) out.push(issue(`lines.${i}`, 'comment_question_many', '마지막 줄의 질문은 하나만 쓰세요.'));
+  if (COMMENT_BAIT.test(last)) out.push(issue(`lines.${i}`, 'comment_bait', '「댓글 남기면 보내 드려요」처럼 계정 주인이 하지 않은 약속을 쓰지 마세요. 경험 · 생각을 묻는 질문만 쓰세요.'));
+  return out;
+}
+
+export function captionRules(c: ReturnType<typeof cardContext>, cardTexts: string[], bodyTexts: string[] = [], opts: { commentPrompt?: boolean } = {}): Rule<CaptionOutput>[] {
   return [
+    (d) => (opts.commentPrompt ? commentPromptIssues(d.lines) : []),
     (d) => {
       const out: Issue[] = [];
       const ground = (where: string, text: string) => {
@@ -82,7 +100,7 @@ export async function generateCaption(ai: AiService, brandId: number, setId: num
   const bodyTexts = set.cards.filter((x) => x.kind === 'body').map((x) => Object.values(x.content).filter((v): v is string => typeof v === 'string').join('\n'));
   const r = await generateChecked(
     ai,
-    { task: 'caption_min', prompt: prompt.text, promptRef: prompt.ref, schema: CaptionSchema, rules: captionRules(c, cardTexts, bodyTexts), reviewCriteria: loadPrompt(ai.db, 'caption_min_review', {}).text, signal: job?.signal },
+    { task: 'caption_min', prompt: prompt.text, promptRef: prompt.ref, schema: CaptionSchema, rules: captionRules(c, cardTexts, bodyTexts, { commentPrompt: getSetting(ai.db, 'publish.captionCommentPrompt') }), reviewCriteria: loadPrompt(ai.db, 'caption_min_review', {}).text, signal: job?.signal },
     job,
   );
   if (!r.ok) return { status: 'failed', errors: r.errors.map((e) => `[${e.code}] ${e.where ?? ''} ${e.message}`), calls: r.calls, rewrites: r.rewrites };

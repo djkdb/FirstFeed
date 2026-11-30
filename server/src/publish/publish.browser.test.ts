@@ -77,7 +77,7 @@ describe('업로드 폴더 (수용 기준: 업로드 창에서 전체 선택하�
 describe('최소 캡션 (근거·풀이 규칙은 카드와 같게, 해시태그는 코드가 자른다)', () => {
   it('원문 밖 숫자는 다시 쓰고, 해시태그는 상한까지 자른다 → 캡션.txt 로 폴더에', async () => {
     const bad = { hook: '모아 1.2 써 보니 3배 빨라요', lines: ['태그만 붙이면 노트가 묶여요'], hashtags: ['#모아'], glosses: [] };
-    const good = { hook: '모아 1.2, 태그 하나로 정리 끝', lines: ['태그만 붙이면 노트가 묶여요', '공유 링크는 7일 뒤 사라져요'], hashtags: ['#모아', '#노트앱', '#노트정리', '#태그', '#생산성', '#메모앱', '#기록'], glosses: [] };
+    const good = { hook: '모아 1.2, 태그 하나로 정리 끝', lines: ['태그만 붙이면 노트가 묶여요', '공유 링크는 7일 뒤 사라져요', '여러분은 노트를 어떤 태그로 묶어요?'], hashtags: ['#모아', '#노트앱', '#노트정리', '#태그', '#생산성', '#메모앱', '#기록'], glosses: [] }; // 마지막 줄 = 댓글 유도 질문(caption_min v2)
     const { db, dataDir, setId, ai, provider } = await makeSet([{ structured: bad }, { structured: good }, noIssues]);
     const r = await generateCaption(ai, 1, setId, undefined, dataDir);
     expect(r).toMatchObject({ status: 'saved', rewrites: 1, cutHashtags: ['#메모앱', '#기록'] });
@@ -86,6 +86,6 @@ describe('최소 캡션 (근거·풀이 규칙은 카드와 같게, 해시태그
     expect(cap.hashtags.length).toBe(getSetting(db, 'publish.maxHashtags'));
     checkGloss(db, setId, 1, '태그는 노트에 다는 이름표예요.', true);
     const out = exportSet(db, dataDir, setId);
-    expect(fs.readFileSync(path.join(out.dir, '캡션.txt'), 'utf8')).toBe('모아 1.2, 태그 하나로 정리 끝\n\n태그만 붙이면 노트가 묶여요\n공유 링크는 7일 뒤 사라져요\n\n#모아 #노트앱 #노트정리 #태그 #생산성\n');
+    expect(fs.readFileSync(path.join(out.dir, '캡션.txt'), 'utf8')).toBe('모아 1.2, 태그 하나로 정리 끝\n\n태그만 붙이면 노트가 묶여요\n공유 링크는 7일 뒤 사라져요\n여러분은 노트를 어떤 태그로 묶어요?\n\n#모아 #노트앱 #노트정리 #태그 #생산성\n');
   }, 60_000);
 });

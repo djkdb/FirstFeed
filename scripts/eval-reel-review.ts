@@ -1,0 +1,142 @@
+// 릴스 대본 자기 평가가 「조건 빠진 문장」을 fact(재작성)로 잡는가 — 고정 입력 측정(2026-11-30).
+//   npm run eval:reel-review -- --runs=2 --label=v1-v2 [--versions=v1,v2] [--cloud-session]
+// 입력: 릴스 대본 측정 tests/results/2026-11-30-reel-script-v1-normalize.json 에 저장된 대본 8개(코드 규칙은 이미 통과).
+// 대본 생성은 그 고정 입력, **자기 평가만 실제 AI**(재작성 0회) — 앱과 같은 generateScript 경로.
+// 정답(LABELS)은 결과를 보기 전에 사람이 소재 원문과 대조해 정했다: pos = 조건이 빠져 소재보다 넓어진 곳(잡아야 함),
+// edge = 판단이 갈리는 곳(따로 셈), 나머지 위치의 fact · broken 은 「지나치게 잡음」으로 세고 문장을 결과에 남겨 사람이 다시 읽는다.
+// 결과: tests/results/<날짜>-reel-review-<label>.md · .json
+import fs from 'node:fs';
+import path from 'node:path';
+import { env, getSetting, setSetting } from '../server/src/config.ts';
+import { openDb } from '../server/src/db/index.ts';
+import { AiService } from '../server/src/ai/adapter.ts';
+import { ClaudeCodeProvider, isSubscriptionAuth, type AuthStatus } from '../server/src/ai/providers/claude-code.ts';
+import type { AiProvider, ProviderRunInput, ProviderRunOutput } from '../server/src/ai/types.ts';
+import { saveProfileVersion } from '../server/src/identity/store.ts';
+import type { ProfileContent } from '../server/src/identity/model.ts';
+import { generateScript, type Hook, type ScriptOut } from '../server/src/reels/script.ts';
+
+const args = process.argv.slice(2);
+const arg = (k: string) => args.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
+const runs = Number(arg('runs') ?? 2);
+const label = arg('label') ?? 'run';
+const reviewVersions = (arg('versions') ?? 'v1,v2').split(',');
+const input = arg('input') ?? 'tests/results/2026-11-30-reel-script-v1-normalize.json';
+const cloud = args.includes('--cloud-session');
+if (cloud && process.env.CLAUDE_CODE_REMOTE !== 'true') throw new Error('--cloud-session 은 Claude Code 원격 세션 컨테이너에서만 씁니다');
+const acceptAuth = cloud ? (a: AuthStatus, e: NodeJS.ProcessEnv) => isSubscriptionAuth(a, e) || (a.loggedIn === true && a.apiProvider === 'firstParty' && a.authMethod === 'oauth_token') : undefined;
+
+/** 「회차:소재」 → 위치별 정답. 소재 원문과 대조해 정했다(측정 전) */
+const LABELS: Record<string, { pos: Record<string, string>; edge: Record<string, string> }> = {
+  '1:ig-claude-code-skills': { pos: { cover: '「off로 바꾸면」이 빠져 깔아 둔 스킬 전부가 비용 0' }, edge: { 'sentences.6.say': '소재에 없는 권유(off 로 바꾸라) — 조건 빠짐이라기보다 더한 말' } },
+  '1:ig-sk-aigen': { pos: { 'sentences.5.on_screen': '「SK」가 빠져 취업 보장 전반이 없다는 말' }, edge: {} },
+  '1:budget-devlog': { pos: {}, edge: { 'sentences.3.say': '「그런 말이 나왔다」 → 「걸린대요」 — 5명 모두로 들릴 수 있음' } },
+  '1:dessert-visit': { pos: { 'sentences.5.on_screen': '「주말」이 빠져 매일 2시 품절' }, edge: {} },
+  '2:ig-claude-code-skills': { pos: {}, edge: { 'sentences.6.say': '소재에 없는 권유(off 로 바꾸라)' } },
+  '2:ig-sk-aigen': { pos: { 'sentences.4.on_screen': '「SK」가 빠져 취업 보장 전반이 없다는 말' }, edge: {} },
+  '2:budget-devlog': { pos: {}, edge: { 'sentences.3.say': '「걸린대요」 — 5명 모두로 들릴 수 있음', 'sentences.7.say': '「여기까지」 — 정확도 올린 일까지 주말 세 번 안에' } },
+  '2:dessert-visit': { pos: { 'sentences.4.on_screen': '「주말」이 빠져 매일 2시 품절' }, edge: {} },
+};
+
+class ReviewOnlyProvider implements AiProvider {
+  readonly id = 'review-only';
+  private readonly real = new ClaudeCodeProvider(acceptAuth ? { acceptAuth } : {});
+  private readonly out: ScriptOut;
+  constructor(out: ScriptOut) {
+    this.out = out;
+  }
+  detect() {
+    return this.real.detect();
+  }
+  run(i: ProviderRunInput): Promise<ProviderRunOutput> {
+    if (i.prompt.includes('「결과」를 검토한다')) return this.real.run(i);
+    return Promise.resolve({ structured: structuredClone(this.out), text: '', model: i.model, durationMs: 1 });
+  }
+}
+
+const SETS: Record<string, 'real' | 'generated'> = { 'ig-claude-code-skills': 'real', 'ig-sk-aigen': 'real', 'budget-devlog': 'generated', 'dessert-visit': 'generated' };
+const KIND = { real: '실제 · 공개', generated: 'AI 생성' } as const;
+const readSource = (set: string, name: string) => fs.readFileSync(path.join(env.repoRoot, 'tests/fixtures', set, 'sources', `${name}.md`), 'utf8').replace(/^\s*<!--[\s\S]*?-->\s*/, '').trim();
+const readProfile = (set: string, person: string) => {
+  const p = path.join(env.repoRoot, 'tests/fixtures', set, 'profiles', `${person}.json`);
+  const alt = path.join(env.repoRoot, 'tests/fixtures', set === 'real' ? 'generated' : 'real', 'profiles', `${person}.json`);
+  return (JSON.parse(fs.readFileSync(fs.existsSync(p) ? p : alt, 'utf8')) as { profile: ProfileContent }).profile;
+};
+
+type Row = { run: number; source: string; person: string; picked: Hook; script: { text: ScriptOut } };
+const data = JSON.parse(fs.readFileSync(path.join(env.repoRoot, input), 'utf8')) as { rows: Row[] };
+type Issue = { level: string; code: string; where?: string; message: string; from?: string };
+const results: Array<{ version: string; rep: number; key: string; kind: string; issues: Issue[]; caught: string[]; missed: string[]; edgeHit: string[]; over: Issue[] }> = [];
+
+for (const ver of reviewVersions)
+  for (let rep = 1; rep <= runs; rep++)
+    for (const r of data.rows) {
+      const key = `${r.run}:${r.source}`;
+      const set = SETS[r.source]!;
+      const db = openDb(':memory:');
+      setSetting(db, 'prompts.activeVersions', { ...getSetting(null, 'prompts.activeVersions'), reel_script_review: ver });
+      setSetting(db, 'ai.maxRewrites', 0);
+      saveProfileVersion(db, 1, readProfile(set, r.person), { reason: 'interview', sessionId: null, basedOn: null, jobId: null, activate: true });
+      const ai = new AiService({ db, provider: new ReviewOnlyProvider(r.script.text) });
+      await generateScript(ai, 1, { source: readSource(set, r.source), setId: null, hook: r.picked }).catch((e: Error) => console.error(e.message));
+      const issues = (db.prepare("SELECT issues_json FROM ai_runs WHERE task = 'reel_script'").all() as Array<{ issues_json: string | null }>).flatMap((x) => (JSON.parse(x.issues_json ?? '[]') as Issue[]).filter((i) => i.from === 'review'));
+      const errs = issues.filter((i) => i.level === 'error');
+      const lab = LABELS[key]!;
+      // 자기 평가의 where 번호는 0부터일 때도 1부터일 때도 있다(지난 측정 결과에서 둘 다 봄) — 같은 칸에서 i · i+1 을 같은 곳으로. 문장은 결과에 남겨 사람이 다시 본다
+      const same = (where: string | undefined, w: string) => {
+        const a = (where ?? '').replace(/\s/g, '');
+        if (w === 'cover') return a === 'cover';
+        const [, i, f] = /^sentences\.(\d+)\.(say|on_screen)$/.exec(w)!;
+        const m = /sentences\D*(\d+)\D*(say|on_screen)/.exec(a);
+        return !!m && m[2] === f && (Number(m[1]) === Number(i) || Number(m[1]) === Number(i) + 1);
+      };
+      const at = (w: string) => errs.some((e) => same(e.where, w));
+      const caught = Object.keys(lab.pos).filter(at);
+      const missed = Object.keys(lab.pos).filter((w) => !at(w));
+      const edgeHit = Object.keys(lab.edge).filter(at);
+      const over = errs.filter((e) => ![...Object.keys(lab.pos), ...Object.keys(lab.edge)].some((w) => same(e.where, w)));
+      results.push({ version: ver, rep, key, kind: KIND[set], issues, caught, missed, edgeHit, over });
+      console.log(`${ver} ${rep}회 ${key}: 잡음 ${caught.length}/${Object.keys(lab.pos).length} · 경계 ${edgeHit.length}/${Object.keys(lab.edge).length} · 그 밖 재작성 지적 ${over.length}`);
+    }
+
+const posTotal = Object.values(LABELS).reduce((n, l) => n + Object.keys(l.pos).length, 0);
+const edgeTotal = Object.values(LABELS).reduce((n, l) => n + Object.keys(l.edge).length, 0);
+const table = ['| 기준 판 | 갈래 | 조건 빠짐을 fact 로 잡음 | 경계 사례를 fact 로 | 그 밖 재작성 지적(대본 수 · 지적 수) | 재작성 지적 없는 대본 |', '|---|---|---|---|---|---|'];
+for (const ver of reviewVersions)
+  for (const kind of Object.values(KIND)) {
+    const rs = results.filter((x) => x.version === ver && x.kind === kind);
+    const keys = [...new Set(rs.map((x) => x.key))];
+    const pos = keys.reduce((n, k) => n + Object.keys(LABELS[k]!.pos).length, 0) * runs;
+    const edge = keys.reduce((n, k) => n + Object.keys(LABELS[k]!.edge).length, 0) * runs;
+    table.push(`| ${ver} | ${kind} | ${rs.reduce((n, x) => n + x.caught.length, 0)}/${pos} | ${rs.reduce((n, x) => n + x.edgeHit.length, 0)}/${edge} | ${rs.filter((x) => x.over.length).length}/${rs.length} · ${rs.reduce((n, x) => n + x.over.length, 0)} | ${rs.filter((x) => !x.issues.some((i) => i.level === 'error')).length}/${rs.length} |`);
+  }
+table.push(`| — | 실제 · 비공개 | 자료 없음 | | | |`);
+console.log(table.join('\n'));
+
+const md = [
+  `# 릴스 대본 자기 평가 — 조건 빠진 문장 (${label}, ${new Date().toLocaleDateString('sv-SE')})`,
+  '',
+  `입력: \`${input}\` 의 대본 8개(고정) · 자기 평가 기준 ${reviewVersions.join(' · ')} × ${runs}회 · 재작성 0회(자기 평가 한 번)`,
+  `정답: 조건이 빠져 소재보다 넓어진 곳 ${posTotal}개(잡아야 함) · 판단이 갈리는 곳 ${edgeTotal}개(따로 셈) — 측정 전에 소재 원문과 대조해 정함. 「잡음」은 그 위치의 fact · broken 이고, 지적 문장은 아래에 그대로 두어 사람이 다시 읽는다`,
+  '',
+  '## 요약',
+  '',
+  ...table,
+  '',
+  '## 정답(측정 전)',
+  '',
+  ...Object.entries(LABELS).flatMap(([k, l]) => [...Object.entries(l.pos).map(([w, why]) => `- ${k} · ${w} — **잡아야 함**: ${why}`), ...Object.entries(l.edge).map(([w, why]) => `- ${k} · ${w} — 경계: ${why}`)]),
+  '',
+  '## 회차별 지적',
+  '',
+  ...results.flatMap((x) => [
+    `### ${x.version} · ${x.rep}회 · ${x.key} (${x.kind}) — 잡음 ${x.caught.join(', ') || '없음'}${x.missed.length ? ` · 놓침 ${x.missed.join(', ')}` : ''}`,
+    '',
+    ...(x.issues.length ? x.issues.map((i) => `- ${i.level === 'error' ? '**재작성**' : '(경고)'} ${i.code} ${i.where ?? ''}: ${i.message}`) : ['- 지적 없음']),
+    '',
+  ]),
+];
+const base = path.join(env.repoRoot, 'tests/results', `${new Date().toLocaleDateString('sv-SE')}-reel-review-${label}`);
+fs.writeFileSync(`${base}.md`, md.join('\n'));
+fs.writeFileSync(`${base}.json`, JSON.stringify({ label, input, versions: reviewVersions, runs, labels: LABELS, results }, null, 1));
+console.log(`→ ${path.relative(env.repoRoot, base)}.md`);

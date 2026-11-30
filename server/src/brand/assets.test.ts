@@ -46,4 +46,22 @@ describe('올리기 → 적용 → 보기 (HTTP)', () => {
     const bad = await app.request('/api/brand/assets', { method: 'POST', headers: { ...H, 'content-type': 'application/octet-stream' }, body: 'hello' });
     expect(((await bad.json()) as { error: string }).error).toContain('PNG·JPG·WEBP');
   });
+
+  it('하이라이트 커버 그림: 이름마다 저장 · 빼기 · 없는 파일 거절 · 다른 칸을 바꿔도 남는다(FR-BR-4)', async () => {
+    const db = openDb(':memory:');
+    const dataDir = tmp();
+    const app = createApp({ db, ai: new AiService({ db, provider: new FakeProvider([]) }), dataDir });
+    const H = { host: 'localhost:4317' };
+    const up = async () => ((await (await app.request('/api/brand/assets', { method: 'POST', headers: { ...H, 'content-type': 'application/octet-stream' }, body: PNG })).json()) as { name: string }).name;
+    const put = (body: unknown) => app.request('/api/brand/selection', { method: 'PUT', headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const sel = async () => ((await (await app.request('/api/brand', { headers: H })).json()) as { selection: { highlightImages: Record<string, string>; handle: string | null } }).selection;
+    const a = await up();
+    const b = await up();
+    expect((await put({ highlightImages: { '강점은 숫자로': a, '3줄 메모': b } })).status).toBe(200);
+    expect((await put({ handle: 'my.id' })).status).toBe(200);
+    expect(await sel()).toMatchObject({ handle: 'my.id', highlightImages: { '강점은 숫자로': a, '3줄 메모': b } });
+    expect((await put({ highlightImages: { '강점은 숫자로': a } })).status).toBe(200);
+    expect((await sel()).highlightImages).toEqual({ '강점은 숫자로': a });
+    expect((await put({ highlightImages: { x: 'profile-없는-파일.png' } })).status).toBe(400);
+  });
 });

@@ -55,4 +55,6 @@ export interface Selection {
   titleFont: string | null;
   bodyFont: string | null;
   profileImage: string | null;
+  /** 하이라이트 이름(축 이름) → 올린 커버 그림 파일 이름. 올린 것만 들어 있다 */
+  highlightImages: Record<string, string>;
 }

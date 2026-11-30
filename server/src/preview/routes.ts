@@ -55,6 +55,7 @@ export function previewRoutes(ai: AiService, jobs: JobStore, dataDir = env.dataD
           displayName: sel.displayName,
           bio: sel.bio,
           profileImage: sel.profileImage,
+          highlightImages: sel.highlightImages,
         },
         highlights: (visual?.candidates.imagePrompts ?? []).filter((p) => p.target === 'highlight').map((p) => p.label),
         look: fixed?.look.palette ?? sel.palette?.colors ?? null,

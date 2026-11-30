@@ -51,7 +51,7 @@ async function drawPng(letters: string, bg: string, fg: string, family: string, 
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('PNG 를 만들지 못했습니다.'))), 'image/png'));
 }
 
-async function upload(blob: Blob): Promise<string> {
+export async function upload(blob: Blob): Promise<string> {
   // 본문이 파일 바이트라 RPC 대신 fetch 로 보낸다
   const r = await fetch('/api/brand/assets', { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: blob });
   const b = (await r.json()) as { name?: string; error?: string };

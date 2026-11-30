@@ -34,6 +34,8 @@ export const SelectionPatch = z
     titleFont: z.string().nullable(),
     bodyFont: z.string().nullable(),
     profileImage: z.string().nullable(),
+    /** 하이라이트 이름 → 올린 그림 파일 이름. 통째로 바꾼다(뺄 때는 그 이름을 지운 객체) */
+    highlightImages: z.record(z.string().min(1).max(30), z.string()).refine((o) => Object.keys(o).length <= 10, '하이라이트는 10개까지'),
   })
   .partial();
 export type SelectionPatch = z.infer<typeof SelectionPatch>;
@@ -95,6 +97,7 @@ export function selectionProblems(db: Db, p: SelectionPatch, dataDir: string): s
     else if (!f.roles.includes(role)) out.push(`${label} 폰트: ${f.name} 은 ${label}용이 아닙니다.`);
   }
   if (p.profileImage && !assetPath(dataDir, p.profileImage)) out.push('프로필 사진: 올린 파일을 찾지 못했습니다. 다시 올려 주세요.');
+  for (const [label, file] of Object.entries(p.highlightImages ?? {})) if (!assetPath(dataDir, file)) out.push(`하이라이트 「${label}」: 올린 파일을 찾지 못했습니다. 다시 올려 주세요.`);
   return out;
 }
 

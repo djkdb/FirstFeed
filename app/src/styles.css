@@ -790,3 +790,8 @@ a.button.small { min-height: 32px; padding: 0 var(--s-3); font-size: 13px; borde
 .act-lookup-paste { display: flex; flex-direction: column; gap: var(--s-2); }
 .act-form .act-quote .badge { margin-right: 4px; }
 .act-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+/* 하이라이트 커버 올리기(FR-BR-4) — 인스타 하이라이트처럼 원으로 */
+.hl-upload { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); margin-top: var(--s-2); }
+.hl-thumb { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; border: 1px solid var(--line-strong); background: var(--surface-2); flex: none; }
+.hl-thumb.empty { display: inline-block; }
+img.ig-hl-circle { object-fit: cover; }

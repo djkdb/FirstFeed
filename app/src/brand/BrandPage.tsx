@@ -1,6 +1,7 @@
 // 브랜딩 키트 (FR-BR-1~4). 글(아이디·이름·바이오)과 시각(팔레트·폰트·그림 프롬프트)을 따로 만든다 — 결정 2026-10-14.
 // 후보를 누르면 바로 저장된다(이력으로 남음). 생성은 몇 분 걸려서 진행·취소를 보여 주고,
 // 새로고침해도 진행 중이던 작업을 이어서 보도록 작업 ID 를 이 브라우저에 임시 저장한다.
+import { HighlightUpload } from './HighlightUpload.tsx';
 import { loadError } from '../loadError.ts';
 import { useCallback, useEffect, useState } from 'react';
 import type { InferResponseType } from 'hono/client';
@@ -403,7 +404,7 @@ export function BrandPage() {
             <FontPicker fonts={fonts} titleFont={selection.titleFont} bodyFont={selection.bodyFont} sample="본문은 이렇게 보여요. 써 보고 정리한 내용을 한 장에. 0123" save={save} />
 
             <h3>그림 프롬프트</h3>
-            <p className="muted small">그림 생성 도구에 붙여 넣어 쓰세요. 만든 그림은 아래 「프로필 사진」에서 올리면 그대로 적용돼요.</p>
+            <p className="muted small">그림 생성 도구에 붙여 넣어 쓰세요. 프로필 사진은 아래 「프로필 사진」에서, 하이라이트 커버는 프롬프트마다 바로 올리면 적용돼요(30일 미리보기에 보여요).</p>
             {/* 결정 2026-10-14 · 다듬기: 프로필 사진의 사람은 본인이어야 해서 프롬프트는 사람 없는 대안만 만든다 */}
             {activeProfile?.presence?.startsWith('괜찮다') ? (
               <p className="note small">얼굴을 보여도 되는 계정이에요. 프로필 사진은 <strong>본인 사진</strong>을 쓰세요 — 아래 프로필 프롬프트는 본인 사진 대신 쓸 사람 없는 대안이에요.</p>
@@ -420,6 +421,7 @@ export function BrandPage() {
                     </button>
                   </div>
                   <pre>{p.prompt}</pre>
+                  {p.target === 'highlight' && <HighlightUpload label={p.label} images={selection.highlightImages} save={save} />}
                 </li>
               ))}
             </ul>

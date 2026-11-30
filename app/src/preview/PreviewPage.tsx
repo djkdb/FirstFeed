@@ -218,11 +218,17 @@ export function PreviewPage() {
               {view.highlights.map((h, i) => {
                 // 축 색 원 + 축 이름 첫 글자(소개 페이지와 같은 방식) — 하이라이트 커버 그림을 올리기 전 자리
                 const sw = view.swatches?.highlights[i];
+                // 올린 커버 그림이 있으면 그 그림(브랜드 화면에서 올림), 없으면 축 색 원
+                const img = view.profile.highlightImages?.[h];
                 return (
                   <div key={h} className="ig-hl">
-                    <span className={sw ? 'ig-hl-circle ig-hl-mark' : 'ig-hl-circle'} style={sw ? { background: sw.bg, color: sw.fg } : undefined} title="하이라이트 커버 그림은 아직 올리지 않았어요(FR-BR-4)">
-                      {sw?.mark}
-                    </span>
+                    {img ? (
+                      <img className="ig-hl-circle" src={`/api/brand/assets/${img}`} alt="" />
+                    ) : (
+                      <span className={sw ? 'ig-hl-circle ig-hl-mark' : 'ig-hl-circle'} style={sw ? { background: sw.bg, color: sw.fg } : undefined} title="하이라이트 커버 그림은 브랜드 화면에서 올릴 수 있어요">
+                        {sw?.mark}
+                      </span>
+                    )}
                     <span className="small">{h}</span>
                   </div>
                 );

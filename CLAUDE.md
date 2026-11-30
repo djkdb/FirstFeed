@@ -119,6 +119,7 @@ exports/                대화 원본 내보내기 결과 (.gitignore)
 | 인터뷰 다양화 측정 (구독 사용량 듦) | `npm run eval:interview -- --turns=6 --label=v2-v3` (`--profile` · `--until-profile` · `--only=` · `--versions=v2:v2,v3:v3`) — 답은 가상 응답자(AI 생성) → `tests/results/<날짜>-interview-sim-<label>.*` |
 | 개성 캐릭터 추천 측정 (구독 사용량 듦) | `npm run eval:character -- --runs=1 --label=v1` → `tests/results/<날짜>-character-<label>.*` |
 | 대외활동 할 일 뽑기 측정 (구독 사용량 듦) | `npm run eval:activities -- --runs=2 --label=v1 --capture` (`--notices=<json>` · `--no-save` · `--prompt task_extract=v2` · `--cloud-session`) — 공지 × 정답(할 일 · 마감 · 링크) 대조, `--capture` 는 공지를 그림으로 그려 캡처 읽기도 → `tests/results/<날짜>-activities-<label>.*`. 실제 공지(비공개)는 `--no-save` |
+| 캡션 측정 (구독 사용량 듦) | `npm run eval:caption -- --db=<firstfeed.sqlite> --sets=1,2 --runs=2 --label=<이름>` (`--data=` · `--cloud-session`) — 이미 만든 세트를 고정 입력으로 캡션 판 v1 · v2 를 같은 잣대(마지막 줄 질문 · 미끼)로. DB 는 회차마다 복사(-wal 포함) → `tests/results/<날짜>-caption-<label>.*` |
 | 소개 페이지 데모 내보내기 (구독 사용량 없음) | `npm run export:demo-site` — DB 에서 `site/data/demo.json` · `site/img/` 를 만든다. **지금 소개 페이지(운영자 계정 예시, 결정 2026-11-04)를 가상 사용자로 덮어쓰니 돌리지 않는다** |
 
 ## 5. 작업 규칙

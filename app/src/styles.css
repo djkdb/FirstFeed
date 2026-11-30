@@ -780,3 +780,12 @@ a.button.small { min-height: 32px; padding: 0 var(--s-3); font-size: 13px; borde
 .act-file { position: relative; }
 /* 눈에는 안 보이지만 탭으로 닿게(hidden 은 키보드로 못 고른다) */
 .act-file > input.act-file-input { position: absolute; inset: 0 auto auto 0; width: 1px; min-width: 0; max-width: 1px; height: 1px; padding: 0; margin: 0; border: 0; opacity: 0; overflow: hidden; clip-path: inset(50%); }
+/* 공고 찾아 채우기 */
+a.button.small { min-height: 32px; padding: 0 var(--s-3); font-size: 13px; border-radius: 8px; }
+.act-lookup { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-3); border: 1px dashed var(--line-strong); border-radius: var(--r-md); }
+.act-cands { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.act-cand { background: var(--surface-2); border-radius: var(--r-md); padding: var(--s-3); display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
+.act-cand-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.act-cand p { margin: 0; }
+.act-lookup-paste { display: flex; flex-direction: column; gap: var(--s-2); }
+.act-form .act-quote .badge { margin-right: 4px; }

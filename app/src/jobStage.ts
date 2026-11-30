@@ -25,6 +25,8 @@ export const TASK_LABEL: Record<string, string> = {
   insight_suggest: '다음에 할 것 제안',
   task_extract: '대외활동 할 일 뽑기',
   notice_read: '공지 캡처 읽기',
+  activity_search: '대외활동 공고 찾기',
+  activity_fill: '공고 글에서 활동 칸 채우기',
   smoke_extract: 'AI 시험 호출',
 };
 export const taskLabel = (task: string) => TASK_LABEL[task] ?? task;
@@ -46,6 +48,8 @@ const WRITING: Record<string, string> = {
   insight_suggest: '성과 표에서 더 할 것 · 줄일 것 고르는 중',
   task_extract: '공지에서 내가 낼 할 일 뽑는 중',
   notice_read: '캡처의 공지 글 옮겨 적는 중',
+  activity_search: '웹 검색으로 공고 찾는 중(페이지는 열지 않아요)',
+  activity_fill: '공고 글에서 이름 · 기관 · 기간 · 표기 찾는 중',
   smoke_extract: '원문에서 사실 뽑는 중',
 };
 

@@ -59,6 +59,8 @@ const RESULT_HREF: Record<string, string> = {
   insight_suggest: '#/insights',
   task_extract: '#/activities',
   notice_read: '#/activities',
+  activity_search: '#/activities',
+  activity_fill: '#/activities',
   smoke_extract: '#/check',
 };
 

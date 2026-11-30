@@ -113,6 +113,17 @@ export function scriptRules(c: ScriptContext, s: Settings, hook: Hook): Rule<Scr
   ];
 }
 
+/** 글자로 쓴 「\n」(역슬래시 + n) — 표지는 줄바꿈으로, 한 줄짜리 칸은 빈칸으로. 뜻은 그대로 두고 모양만 */
+const LITERAL_NL = /\\n/g;
+export function normalizeScript(d: ScriptOut): ScriptOut {
+  return {
+    ...d,
+    cover: d.cover.replace(LITERAL_NL, '\n'),
+    sentences: d.sentences.map((x) => ({ say: x.say.replace(LITERAL_NL, ' ').trim(), on_screen: x.on_screen === null ? null : x.on_screen.replace(LITERAL_NL, ' ').trim() })),
+    glosses: d.glosses.map((g) => ({ ...g, sentence: g.sentence.replace(LITERAL_NL, ' ').trim() })),
+  };
+}
+
 export const estimateSeconds = (says: string[], charsPerSec: number) => says.reduce((n, x) => n + spokenChars(x), 0) / charsPerSec;
 
 type Settings = ReturnType<typeof scriptSettings>;
@@ -169,7 +180,7 @@ export async function generateScript(ai: AiService, brandId: number, input: { so
   const ctx = { ...c, grounding: { ...c.grounding, userInput: [...(c.grounding.userInput ?? []), input.hook.say, input.hook.on_screen] } };
   const r = await generateChecked(
     ai,
-    { task: 'reel_script', prompt: prompt.text, promptRef: prompt.ref, schema: ScriptSchema, rules: scriptRules(ctx, s, input.hook), reviewCriteria: loadPrompt(ai.db, 'reel_script_review', {}).text, signal: job?.signal },
+    { task: 'reel_script', prompt: prompt.text, promptRef: prompt.ref, schema: ScriptSchema, normalize: normalizeScript, rules: scriptRules(ctx, s, input.hook), reviewCriteria: loadPrompt(ai.db, 'reel_script_review', {}).text, signal: job?.signal },
     job,
   );
   if (!r.ok) return { status: 'failed', errors: r.errors.map((e) => e.message), calls: r.calls, rewrites: r.rewrites };

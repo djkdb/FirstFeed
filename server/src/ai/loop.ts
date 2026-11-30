@@ -38,6 +38,12 @@ export interface CheckedRequest<T> extends AiRequest<T> {
    * 같은 재작성 한도를 쓴다(결정 2026-10-15 · FR-MK-1: 글 규칙과 렌더링이 끝없이 왕복하지 않게)
    */
   lateRules?: Array<(data: T, earlier: Issue[]) => Promise<Issue[]>>;
+  /**
+   * 생성 직후 코드가 모양만 다듬는다(뜻은 바꾸지 않는다). 규칙 · 자기 평가 · 저장이 모두 다듬은 결과를 본다.
+   * 계기(2026-11-30 릴스 대본 측정): 표지 줄바꿈을 역슬래시 + n 두 글자로 쓴 결과가 8회 중 4회 — 자기 평가가 「깨짐」으로 3번 다시 쓰게 했고,
+   * 1번은 놓쳐 그대로 저장됐다. 코드로 고칠 수 있는 모양을 AI 재작성(opus)으로 고치지 않으려고
+   */
+  normalize?: (data: T) => T;
 }
 
 interface Base {
@@ -89,7 +95,9 @@ export async function generateChecked<T>(ai: AiService, req: CheckedRequest<T>, 
     for (;;) {
       // 단계 표시(결정 2026-10-24): 들어서는 단계만 적는다. 다시 쓸 때는 걸린 이유를 같이
       enterStage(job, rewrites === 0 ? 'generate' : 'rewrite', { task: req.task, reasons: rewrites === 0 ? [] : reasons });
-      const gen = await ai.call({ ...req, prompt }, job, rewrites === 0 ? 'generate' : 'rewrite');
+      const raw = await ai.call({ ...req, prompt }, job, rewrites === 0 ? 'generate' : 'rewrite');
+      // 다듬기(코드): 규칙 · 자기 평가 · 저장이 모두 다듬은 결과를 본다 — 뜻은 그대로 두고 모양만(예: 글자로 쓴 「\n」을 줄바꿈으로)
+      const gen = req.normalize ? { ...raw, data: req.normalize(raw.data) } : raw;
       enterStage(job, 'rules', { task: req.task });
       const issues: Issue[] = req.rules.flatMap((rule) => rule(gen.data));
       const earlyErrors = issues.filter((i) => i.level === 'error');

@@ -6,7 +6,7 @@ import { FakeProvider } from '../ai/testing/fake-provider.ts';
 import { openDb } from '../db/index.ts';
 import { text } from '../identity/model.ts';
 import { createSession, saveProfileVersion } from '../identity/store.ts';
-import { estimateSeconds, hookRules, scriptContext, scriptRules, scriptSettings, spokenChars, type HookOut, type ScriptOut } from './script.ts';
+import { estimateSeconds, generateScript, hookRules, normalizeScript, scriptContext, scriptRules, scriptSettings, spokenChars, type HookOut, type ScriptOut } from './script.ts';
 
 const H = { 'content-type': 'application/json', host: '127.0.0.1:4317' };
 // AI 생성 가상 소재
@@ -108,5 +108,17 @@ describe('API', () => {
     const wr = await poll(w.jobId);
     expect(wr.result).toMatchObject({ status: 'done', script: { cover: '영수증 214장이\n서류를 붙였다' } });
     expect(provider.calls[1]!.prompt).toContain('영수증 214장이 서류를 붙였어요.');
+  });
+});
+
+describe('다듬기 — 글자로 쓴 「\\n」(측정 2026-11-30: 8회 중 4회)', () => {
+  it('표지는 줄바꿈으로, 문장은 빈칸으로 — 그 뒤에 규칙 · 자기 평가 · 저장', async () => {
+    const raw = { ...script(), cover: '영수증 214장이\\n서류를 붙였다' };
+    expect(normalizeScript(raw).cover).toBe('영수증 214장이\n서류를 붙였다');
+    // 다듬지 않으면 「\n서류」의 n 이 영문 이름으로 잡히던 것 — 다듬은 뒤엔 규칙을 통과하고 다시 쓰지 않는다
+    const { ai, provider } = setup([{ structured: raw }, { structured: { issues: [] } }]);
+    const r = await generateScript(ai, 1, { source: SRC, setId: null, hook: hooks().hooks[1]! });
+    expect(r).toMatchObject({ status: 'done', rewrites: 0, script: { cover: '영수증 214장이\n서류를 붙였다' } });
+    expect(provider.calls[1]!.prompt).not.toContain('\\\\n'); // 자기 평가도 다듬은 결과를 본다
   });
 });

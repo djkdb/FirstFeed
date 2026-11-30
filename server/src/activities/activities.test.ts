@@ -109,6 +109,11 @@ describe('뽑기 → 저장', () => {
       ['2026-12-01', '18:00', 'relative', null],
     ]);
     expect(ts[0]!.marks.map((m) => m.text)).toEqual(['#모아서포터즈', '#광고']);
+    // 시험 공지의 「12월 5일(금)」 — 2026-12-05 는 토요일이라 요일이 다르다고 알린다(날짜는 바꾸지 않는다)
+    expect(activitiesView(db, 1, TODAY).tasks.map((t) => [t.title, t.weekdayMismatch])).toEqual([
+      ['2차 미션 영상 시청 인증', null],
+      ['1차 미션 사용 후기 피드', { written: '금', actual: '토' }],
+    ]);
   });
   it('작성일을 모르면 「내일」은 풀지 않는다 — 마감 확인 필요', async () => {
     const { db, ai, aid } = setup([{ structured: good() }]);

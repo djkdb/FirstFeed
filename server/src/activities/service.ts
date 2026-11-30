@@ -1,7 +1,7 @@
 // 대외활동 대시보드 값(FR-OP-5 · 결정 2026-11-30). 묶음 · D-3 강조 · 마감 몰린 주는 코드가 날짜로 센다(AI 없음)
 import { getSetting } from '../config.ts';
 import type { Db } from '../db/index.ts';
-import { daysBetween, mondayOf } from './dates.ts';
+import { daysBetween, mondayOf, weekdayMismatch } from './dates.ts';
 import { listActivities, listNotices, listTasks, type Activity, type Notice, type Task } from './store.ts';
 
 /** 지난 마감(완료 안 함) · 오늘 · 이번 주(월~일, 오늘 뒤) · 다음 주 · 나중 · 마감 확인 필요 · 완료 */
@@ -14,6 +14,8 @@ export interface DashTask extends Task {
   daysLeft: number | null;
   /** D-N 안(오늘 포함) 이고 완료 안 함 */
   dueSoon: boolean;
+  /** 원문에 적힌 요일과 읽은 날짜의 요일이 다름(코드가 읽은 날짜만 — 사용자가 넣은 날짜는 보지 않는다) */
+  weekdayMismatch: { written: string; actual: string } | null;
 }
 
 export interface ActivitiesView {
@@ -51,7 +53,12 @@ export function activitiesView(db: Db, brandId: number, today: string): Activiti
     .sort(byDeadline)
     .map((t): DashTask => {
       const b = bucketOf(t, today);
-      return { ...t, ...b, dueSoon: b.bucket !== 'done' && b.daysLeft !== null && b.daysLeft >= 0 && b.daysLeft <= dueSoonDays };
+      return {
+        ...t,
+        ...b,
+        dueSoon: b.bucket !== 'done' && b.daysLeft !== null && b.daysLeft >= 0 && b.daysLeft <= dueSoonDays,
+        weekdayMismatch: t.deadlineHow === 'absolute' ? weekdayMismatch(t.deadlineQuote, t.deadlineOn) : null,
+      };
     });
   const perWeek = new Map<string, number>();
   for (const t of tasks) if (t.bucket !== 'done' && t.bucket !== 'overdue' && t.deadlineOn) perWeek.set(mondayOf(t.deadlineOn), (perWeek.get(mondayOf(t.deadlineOn)) ?? 0) + 1);

@@ -114,3 +114,17 @@ export function mondayOf(date: string): string {
 }
 
 export const isYmd = (s: string) => parseYmd(s) !== null;
+
+/**
+ * 인용에 적힌 요일과 읽은 날짜의 요일이 다르면 둘 다 돌려준다 — 공지가 틀렸거나(요일 · 날짜 중 하나) 해를 잘못 잡은 것.
+ * 코드는 어느 쪽이 맞는지 모르니 날짜를 바꾸지 않고 사람에게 알린다. 숫자 날짜(absolute)만 본다 — 「다음 주 수요일」은 요일이 곧 날짜라 늘 맞다
+ */
+export function weekdayMismatch(quote: string | null, date: string | null): { written: string; actual: string } | null {
+  if (!quote || !date) return null;
+  const m = /\(\s*([월화수목금토일])\s*\)|([월화수목금토일])요일/.exec(quote);
+  const t = parseYmd(date);
+  if (!m || t === null) return null;
+  const written = (m[1] ?? m[2])!;
+  const actual = WEEKDAYS[new Date(t).getUTCDay()]!;
+  return written === actual ? null : { written, actual };
+}

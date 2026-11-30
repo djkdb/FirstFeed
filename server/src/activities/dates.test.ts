@@ -1,6 +1,6 @@
 // 마감 날짜는 인용 안의 글자에서만 — AI 가 계산한 날짜를 믿지 않는다(결정 2026-11-30)
 import { describe, expect, it } from 'vitest';
-import { deadlineFrom } from './dates.ts';
+import { deadlineFrom, weekdayMismatch } from './dates.ts';
 
 const T = '2026-11-30';
 
@@ -36,5 +36,14 @@ describe('마감 날짜 읽기', () => {
   it('날짜가 없는 인용(「마감 전까지」 · 「추후 공지」)은 null — 마감 확인 필요', () => {
     expect(deadlineFrom('마감은 추후 공지', '2026-11-30', T)).toBeNull();
     expect(deadlineFrom(null, '2026-11-30', T)).toBeNull();
+  });
+});
+
+describe('요일 대조', () => {
+  it('원문 요일과 날짜 요일이 다르면 알린다 — 2026-12-05 는 토요일', () => {
+    expect(weekdayMismatch('12월 5일(금) 23:59까지', '2026-12-05')).toEqual({ written: '금', actual: '토' });
+    expect(weekdayMismatch('12월 4일(금)까지', '2026-12-04')).toBeNull();
+    expect(weekdayMismatch('12월 5일 토요일까지', '2026-12-05')).toBeNull();
+    expect(weekdayMismatch('12월 5일까지', '2026-12-05')).toBeNull();
   });
 });

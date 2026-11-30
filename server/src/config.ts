@@ -432,7 +432,10 @@ export const DEFAULTS = {
     // 릴스 대본(2026-11-30) — 첫 판
     reel_hooks: 'v1',
     reel_script: 'v1',
-    reel_script_review: 'v1',
+    // v1 → v3(2026-11-30, 사용자 요청 「조건 빠진 문장도 재작성」): 소재의 때 · 곳 · 회사 · 전제를 빼서 참 · 거짓이 달라지면 fact(재작성).
+    // 고정 입력 8개 × 2회: 조건 빠짐을 잡음 v1 0/10 · v2 10/10(정답 밖 지적 17) · v3 10/10(정답 밖 0). 실제 생성 4소재 × 2회: 저장 v1 8/8 · v2 5/8 · v3 8/8,
+    // 재작성 0 · 15 · 6, AI 호출 16 · 41 · 27. tests/results/2026-11-30-reel-review-*.md · reel-script-review-v*.md
+    reel_script_review: 'v3',
   } as Record<string, string>,
 };
 

@@ -40,6 +40,7 @@
 | 카드 렌더링 | HTML/CSS 템플릿 → Playwright 캡처 | 시안 11개(`server/src/templates/`). 브라우저는 앱이 내려받지 않는다(결정 2026-10-15) |
 | 릴스 영상 | Remotion 4.0.541 + ffmpeg | 편집 화면 미리보기와 굽기가 같은 컴포지션(결정 2026-11-06) |
 | AI | Claude Code CLI (`claude -p`) | Codex·Gemini(FR-AI-6)·API 키(FR-AI-7)는 S — 기본 흐름이 끝난 뒤 |
+| 목소리(TTS) | Supertonic 3 + `onnxruntime-node` 1.31.1 | 기본 목소리는 이 컴퓨터에서(모델은 설정 단추로 받기, 크기 · sha256 대조) · 원하면 Fish Audio · ElevenLabs(사용자 키) — 결정 2026-12-01 |
 | 도구 | TypeScript **6.0.3**(7 아님) · ESLint 10 · Vitest 5 · npm workspaces | 보조 스크립트는 `node scripts/x.ts` 로 바로 실행(Node 24 타입 제거) |
 | 동기화 | Supabase | F (중간 발표 이후) |
 
@@ -65,7 +66,8 @@ server/src/
   publish/              업로드 폴더 · 캡션 · 폰으로 받기 · blog/(티스토리 발행 · 리틀리 채우기)
   insights/             성과 분석 — metricool/(OAuth · MCP 클라이언트 · 도구 결과 읽기) · 불러오기 · 분석 · 잇기 후보 · 제안 · 수락
   activities/           대외활동 — 활동 · 공지(붙여넣기 · 캡처 읽기) · 할 일 뽑기 · 마감 날짜 읽기(dates) · 마감순 대시보드
-  reels/                릴스 편집 · 모션 · 영상 뽑기 · 받아쓰기
+  reels/                릴스 편집 · 모션 · 영상 뽑기 · 받아쓰기 · 대본 · 문장별 읽기
+  voice/                목소리 — 기본 Supertonic(추론 · 받기 · 목록) · Fish · ElevenLabs · 고르기 · 동의
   secrets/              OS 키체인 저장(토큰 · API 키)
   console/ demo/ tasks/ 작업 콘솔 / 「미리 만든 결과」 / 스모크 과제
   lib/redact.ts         개인정보·비밀 값 찾기/가리기 — 내보내기와 check:privacy 가 같이 쓴다

@@ -214,7 +214,7 @@ export function reelRoutes(ai: AiService, jobs: JobStore, dataDir = env.dataDir,
             }
             throw e;
           }
-          return { clips: made, engine, voice: voiceName };
+          return { clips: made, engine, voice: voiceName, gapSeconds: getSetting(db, 'voice.reelGapSeconds') };
         });
         return c.json({ jobId });
       },

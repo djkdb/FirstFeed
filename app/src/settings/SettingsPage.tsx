@@ -1,5 +1,5 @@
 // 설정 탭 (사용자 지시 2026-11-20 「설정탭에서 로그인 토큰 저장해놓기, ui도 실제 서비스 수준으로」).
-// 묶음: AI 연결(Claude 구독 토큰) · 연결된 계정(Metricool 성과 · 티스토리 · 리틀리 로그인 유지) · API 키(Fish Audio) · 업로드 · 화면.
+// 묶음: AI 연결(Claude 구독 토큰) · 연결된 계정(Metricool 성과 · 티스토리 · 리틀리 로그인 유지) · API 키(Fish Audio · ElevenLabs) · 목소리(2026-12-01) · 업로드 · 화면.
 // 키 · 토큰은 서버가 OS 키체인에 저장하고 화면에는 끝 4자리만 돌아온다. 이 화면은 값을 들고 있지 않는다(보내고 나면 칸을 비운다)
 import { useCallback, useEffect, useState } from 'react';
 import { blogCall } from '../blog/useBlogJob.tsx';
@@ -7,12 +7,14 @@ import type { ThemeChoice } from '../theme.ts';
 import type { Claude, LoginSite, SecretItem, Secrets } from './settingsTypes.ts';
 import { ClaudeStatus, LoginRow, SecretRow } from './settingsRows.tsx';
 import { MetricoolRow } from './MetricoolRow.tsx';
+import { VoiceSection } from './VoiceSection.tsx';
 
 const KEYCHAIN_NAME = { macos: 'macOS 키체인', windows: 'Windows 자격 증명 관리자', linux: '로그인 키링(libsecret)' } as const;
 const SECTIONS = [
   { id: 'set-ai', label: 'AI 연결' },
   { id: 'set-accounts', label: '연결된 계정' },
   { id: 'set-keys', label: 'API 키' },
+  { id: 'set-voice', label: '목소리' },
   { id: 'set-publish', label: '업로드' },
   { id: 'set-look', label: '화면' },
 ];
@@ -166,9 +168,14 @@ export function SettingsPage({ theme, setTheme }: { theme: ThemeChoice; setTheme
       <section id="set-keys" className="card set-group">
         <h2>API 키</h2>
         {item('fish.apiKey') && (
-          <SecretRow item={item('fish.apiKey')!} placeholder="Fish Audio API 키" hint="릴스 음성(문장별 읽기)에 쓰는 키예요. 키는 이 컴퓨터 밖으로는 Fish Audio 에만 보내요. 키가 맞는지는 첫 음성 만들기 때 확인해요." onSaved={setSecrets} />
+          <SecretRow item={item('fish.apiKey')!} placeholder="Fish Audio API 키" hint="릴스 목소리(문장별 읽기)를 Fish Audio 로 할 때만 써요. 키는 이 컴퓨터 밖으로는 Fish Audio 에만 보내요. 맞는지는 아래 「목소리」에서 미리 듣기로 확인해요." onSaved={setSecrets} />
+        )}
+        {item('elevenlabs.apiKey') && (
+          <SecretRow item={item('elevenlabs.apiKey')!} placeholder="ElevenLabs API 키" hint="릴스 목소리를 ElevenLabs 로 할 때만 써요. 키는 이 컴퓨터 밖으로는 ElevenLabs 에만 보내요." onSaved={setSecrets} />
         )}
       </section>
+
+      <VoiceSection keysVersion={secrets} />
 
       <section id="set-publish" className="card set-group">
         <h2>업로드</h2>

@@ -68,7 +68,7 @@ export class VoiceService {
   readiness(engine: VoiceEngine = getSetting(this.db, 'voice.choice').engine): { ok: true } | { ok: false; message: string; hint: string } {
     const consent = getSetting(this.db, 'voice.consent')[engine];
     if (engine === 'local') {
-      if (!this.installed()) return { ok: false, message: '기본 목소리를 아직 받지 않았어요.', hint: '설정 → 목소리에서 「기본 목소리 받기」를 눌러 주세요(약 400MB, 한 번만).' };
+      if (!this.installed()) return { ok: false, message: '기본 목소리를 아직 받지 않았어요.', hint: `설정 → 목소리에서 「기본 목소리 받기」를 눌러 주세요(약 ${Math.round(supertonicTotalBytes / 1024 / 1024)}MB, 한 번만).` };
       if (!consent) return { ok: false, message: '기본 목소리 사용 조건에 아직 동의하지 않았어요.', hint: '설정 → 목소리에서 조건(AI 목소리임을 밝히기)을 읽고 동의해 주세요.' };
       return { ok: true };
     }

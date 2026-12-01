@@ -660,6 +660,18 @@ a.draft-chip img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-r
 .set-control { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
 .set-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .set-inline { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+/* 설정 → 목소리(2026-12-01) */
+.voice-engine { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; line-height: 1.5; cursor: pointer; }
+.voice-engine input { margin-top: 4px; }
+.voice-consent { display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 600; }
+.voice-progress { position: relative; margin-top: 10px; height: 22px; border-radius: 6px; background: var(--line); overflow: hidden; }
+.voice-progress > span { position: absolute; inset: 0 auto 0 0; background: var(--accent, #4f46e5); opacity: 0.35; }
+.voice-progress > em { position: relative; display: block; padding: 2px 8px; font-style: normal; }
+.voice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.voice-pick { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; }
+.voice-pick.on { border-color: var(--accent); }
+.voice-pick label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+
 .set-inline input { margin-top: 0; min-height: 32px; flex: 1; min-width: 160px; }
 .set-control .set-inline { margin-top: 0; justify-content: flex-end; }
 .secret-form { display: flex; flex-direction: column; gap: 8px; }

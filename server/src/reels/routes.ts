@@ -19,6 +19,7 @@ import { hasWhisper, transcribe } from './transcribe.ts';
 import { generateHooks, generateScript, HOOK_TYPES, scriptContext } from './script.ts';
 import { listSets } from '../cards/store.ts';
 import { FlowError } from '../identity/flow.ts';
+import type { VoiceService } from '../voice/service.ts';
 
 const BRAND_ID = 1;
 const bad = (error: string, hint?: string) => ({ error, hint: hint ?? null });
@@ -69,7 +70,7 @@ const DocShape = z
   })
   .passthrough();
 
-export function reelRoutes(ai: AiService, jobs: JobStore, dataDir = env.dataDir) {
+export function reelRoutes(ai: AiService, jobs: JobStore, dataDir = env.dataDir, voice?: VoiceService) {
   const db: Db = ai.db;
   const id = (c: Context) => Number(c.req.param('id'));
   const guide = () => getSetting(db, 'render.safeArea').reel;
@@ -172,6 +173,52 @@ export function reelRoutes(ai: AiService, jobs: JobStore, dataDir = env.dataDir)
         throw e;
       }
     })
+    // 목소리로 읽기(사용자 결정 2026-12-01) — 대본 문장마다 소리 파일 하나, 길이는 실제 소리 길이. 하나라도 실패하면 이번에 만든 파일을 모두 지운다(반쯤 만든 결과는 남기지 않음)
+    .post(
+      '/:id/narrate',
+      validator('json', (v, c) => {
+        const b = z.object({ sentences: z.array(z.string().trim().min(1).max(200)).min(1).max(20) }).safeParse(v);
+        return b.success ? b.data : c.json(bad('읽을 문장을 읽지 못했어요.', '대본을 다시 만들어 주세요.'), 400);
+      }),
+      (c) => {
+        const r = getReel(db, BRAND_ID, id(c));
+        if (!r) return c.json(bad('릴스를 찾지 못했어요.'), 404);
+        if (!voice) return c.json(bad('목소리 기능이 꺼져 있어요.'), 500);
+        const ready = voice.readiness();
+        if (!ready.ok) return c.json(bad(ready.message, ready.hint), 400);
+        const { sentences } = c.req.valid('json');
+        const jobId = jobs.start('reel_voice', async (job) => {
+          const made: Array<{ file: string; seconds: number; text: string }> = [];
+          const created: string[] = [];
+          let engine = '';
+          let voiceName = '';
+          try {
+            for (const [i, text] of sentences.entries()) {
+              const s = await voice.speak(text, { signal: job.signal });
+              engine = s.engine;
+              voiceName = s.voice;
+              const asset = saveMedia(dataDir, r.id, s.bytes, `목소리-${i + 1}.${s.ext}`, getSetting(db, 'reels.maxUploadBytes'));
+              created.push(asset.file);
+              const seconds = asset.seconds ?? s.seconds;
+              if (seconds === null) throw new FlowError('만든 목소리의 길이를 재지 못했어요.', 'ffmpeg(ffprobe)를 설치한 뒤 다시 해 주세요 — 점검 탭에 설치 방법이 있어요.');
+              made.push({ file: asset.file, seconds, text });
+              const now = getReel(db, BRAND_ID, r.id)!;
+              saveReel(db, BRAND_ID, r.id, { ...now.doc, assets: [...now.doc.assets, { ...asset, seconds }] });
+            }
+          } catch (e) {
+            const now = getReel(db, BRAND_ID, r.id);
+            if (now) saveReel(db, BRAND_ID, r.id, { ...now.doc, assets: now.doc.assets.filter((a) => !created.includes(a.file)) });
+            for (const f of created) {
+              const full = mediaPath(dataDir, r.id, f);
+              if (full) fs.rmSync(full, { force: true });
+            }
+            throw e;
+          }
+          return { clips: made, engine, voice: voiceName };
+        });
+        return c.json({ jobId });
+      },
+    )
     .delete('/:id/media/:file', (c) => {
       // 「원본 지우기」(0-16) — 그 파일을 쓰는 장면 · 얹기 · 소리도 같이 뺀다
       const r = getReel(db, BRAND_ID, id(c));

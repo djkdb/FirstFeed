@@ -28,6 +28,9 @@ import { homeRoutes } from './home/routes.ts';
 import { reelRoutes } from './reels/routes.ts';
 import { insightsRoutes } from './insights/routes.ts';
 import { activityRoutes } from './activities/routes.ts';
+import { VoiceService } from './voice/service.ts';
+import { voiceRoutes } from './voice/routes.ts';
+import type { SupertonicEngine } from './voice/supertonic.ts';
 
 export interface AppDeps {
   db: Db;
@@ -46,6 +49,10 @@ export interface AppDeps {
   today?: () => string;
   /** 대외활동 공고 페이지 받기(허용 목록 사이트만) — 테스트는 가짜 fetch */
   pageFetch?: typeof fetch;
+  /** 목소리 — 모델 받기 · 외부 목소리 요청(테스트는 가짜 fetch), 기본 목소리 엔진(테스트는 가짜) */
+  voiceFetch?: typeof fetch;
+  voiceLoadLocal?: (dir: string) => Promise<Pick<SupertonicEngine, 'synth'>>;
+  voiceLocalInstalled?: () => boolean;
 }
 
 const SmokeBody = z.object({ source: z.string().max(5000).optional() });
@@ -60,6 +67,8 @@ export function createApp(deps: AppDeps) {
   const jobs = new JobStore(deps.ai);
   // 설정 탭 · 성과(Metricool 연결)가 같은 키체인 저장소를 쓴다
   const secrets = deps.secrets ?? new SecretStore(memoryKeychain());
+  const dataDir = deps.dataDir ?? env.dataDir;
+  const voice = new VoiceService({ db: deps.db, dataDir, secrets, fetch: deps.voiceFetch, loadLocal: deps.voiceLoadLocal, localInstalled: deps.voiceLocalInstalled });
   const app = new Hono()
     .use('*', localOnly)
     .get('/api/health', (c) => {
@@ -99,7 +108,8 @@ export function createApp(deps: AppDeps) {
     .route('/api/settings', settingsRoutes(secrets))
     .route('/api/demo', demoRoutes(deps.db))
     .route('/api/preview', previewRoutes(deps.ai, jobs, deps.dataDir))
-    .route('/api/reels', reelRoutes(deps.ai, jobs, deps.dataDir))
+    .route('/api/reels', reelRoutes(deps.ai, jobs, deps.dataDir, voice))
+    .route('/api/voice', voiceRoutes(voice, { db: deps.db, dataDir, fetch: deps.voiceFetch }))
     .route('/api/home', homeRoutes(deps.db))
     .route('/api/insights', insightsRoutes(deps.ai, jobs, secrets, { fetch: deps.metricoolFetch }))
     .route('/api/activities', activityRoutes(deps.ai, jobs, deps.dataDir, { today: deps.today, fetch: deps.pageFetch }));

@@ -5,6 +5,7 @@ import { checkValue, KeychainError, type Keychain } from './keychain.ts';
 export const SECRETS = {
   'claude.oauthToken': { label: 'Claude 구독 토큰', env: 'CLAUDE_CODE_OAUTH_TOKEN', internal: false },
   'fish.apiKey': { label: 'Fish Audio API 키', env: null, internal: false },
+  'elevenlabs.apiKey': { label: 'ElevenLabs API 키', env: null, internal: false },
   // Metricool 연결(성과 분석, 결정 2026-11-22) — 사용자가 붙여 넣는 키가 아니라 앱이 OAuth 로 받은 토큰 묶음(base64url JSON).
   // 설정 탭의 키 목록에는 내보내지 않고(끝 4자리도) 연결 상태로만 보인다 — server/src/insights/metricool/oauth.ts
   'metricool.oauth': { label: 'Metricool 연결', env: null, internal: true },

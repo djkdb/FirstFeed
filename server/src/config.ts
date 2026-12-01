@@ -294,6 +294,18 @@ export const DEFAULTS = {
    * 릴스 대본(FR-MK-4 · 2026-11-30). 길이 15~30초 · 문장 4~10개는 계획(docs/service/릴스-계획.md 4장 2). charsPerSec 6.5 는 감 —
    * 한국어 낭독은 초당 5~7음절이라는 통념에서 가운데를 잡았다. 실제 TTS · 녹음 길이로 재서 바꾼다(검사 길이는 「추정」이라고 화면에 쓴다)
    */
+  /**
+   * 목소리(TTS, 사용자 결정 2026-12-01): 기본은 이 컴퓨터에서 도는 Supertonic 3(무료 · 10목소리), 원하면 Fish Audio · ElevenLabs(사용자 키).
+   * choice 는 사용자가 설정 화면에서 고른 것, consent 는 엔진마다 동의한 때(ISO 시각) — 동의 전엔 부르지 않는다(FR-AC-7)
+   */
+  'voice.choice': { engine: 'local', localVoice: 'F1', fishVoiceId: null, elevenVoiceId: null } as { engine: 'local' | 'fish' | 'elevenlabs'; localVoice: string; fishVoiceId: string | null; elevenVoiceId: string | null },
+  'voice.consent': { local: null, fish: null, elevenlabs: null } as Record<'local' | 'fish' | 'elevenlabs', string | null>,
+  /** 기본 목소리 — steps(다듬기 횟수) · speed 는 공식 예제 기본값(8 · 1.05), gapSeconds 는 긴 글을 나눌 때 사이 쉼 */
+  'voice.local': { steps: 8, speed: 1.05, gapSeconds: 0.3 },
+  /** 외부 목소리 모델 — Fish 는 무료 판 고정(모르는 값은 유료로 떨어진다는 문서 내용, 결정 2026-11-05), ElevenLabs 는 한국어를 읽는 다국어 모델 */
+  'voice.cloud': { fishModel: 's2.1-pro-free', elevenModel: 'eleven_multilingual_v2', fishSpeed: 1 },
+  /** 릴스에 넣을 때 문장 사이 쉼(초) */
+  'voice.reelGapSeconds': 0.2,
   'reels.script': { minSentences: 4, maxSentences: 10, minSeconds: 15, maxSeconds: 30, charsPerSec: 6.5, sayMax: 60, hookSayMax: 40, screenMax: 16, coverMax: 24 },
   /**
    * 릴스 모션 규칙(결정 2026-11-08). 단위는 프레임(30fps).

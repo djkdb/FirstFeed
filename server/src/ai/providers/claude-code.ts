@@ -298,6 +298,8 @@ export class ClaudeCodeProvider implements AiProvider {
         env = JSON.parse(r.stdout) as ResultEnvelope;
       } catch {
         const detail = (r.stderr || r.stdout).trim().slice(0, 500);
+        const limit = usageLimitError(detail);
+        if (limit) throw limit;
         if (/log ?in|login|authenticat|로그인/i.test(detail)) {
           throw new AiError('not_logged_in', 'Claude Code 에 로그인되어 있지 않습니다.', '터미널에서 `claude` 를 실행해 로그인한 뒤 다시 시도하세요.');
         }
@@ -308,6 +310,8 @@ export class ClaudeCodeProvider implements AiProvider {
         );
       }
       if (env.is_error) {
+        const limit = usageLimitError(env.result ?? '');
+        if (limit) throw limit;
         throw new AiError(
           'cli_failed',
           `Claude Code 가 오류를 돌려줬습니다 (${env.subtype ?? '알 수 없음'}): ${(env.result ?? '').slice(0, 300)}`,
@@ -325,6 +329,32 @@ export class ClaudeCodeProvider implements AiProvider {
       await fs.rm(tmp, { recursive: true, force: true });
     }
   }
+}
+
+/**
+ * 구독 사용량 한도 오류를 알아본다. 실제로 받은 문장(2026-12-01 측정): 「You've hit your 5-hour limit · resets 9:40pm (UTC)」.
+ * 풀리는 시각이 그 모양(시각 + (UTC))이면 이 컴퓨터 시각으로 바꿔 보이고, 다른 모양이면 짐작하지 않고 원문 조각을 그대로 붙인다
+ */
+const LIMIT = /hit your .*limit|usage limit|limit reached/i;
+const RESETS = /resets\s+(\d{1,2})(?::(\d{2}))?\s*([ap]m)\s*\(UTC\)/i;
+export function usageLimitError(text: string, now: Date = new Date()): AiError | null {
+  if (!LIMIT.test(text)) return null;
+  const m = RESETS.exec(text);
+  let when: string | null;
+  if (m) {
+    const h = (Number(m[1]) % 12) + (m[3]!.toLowerCase() === 'pm' ? 12 : 0);
+    const at = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), h, Number(m[2] ?? 0)));
+    if (at.getTime() <= now.getTime()) at.setUTCDate(at.getUTCDate() + 1);
+    const sameDay = at.toDateString() === now.toDateString();
+    when = `${sameDay ? '오늘' : '내일'} ${at.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })}`;
+  } else {
+    when = /resets[^·\n]*/i.exec(text)?.[0]?.trim() ?? null;
+  }
+  return new AiError(
+    'usage_limit',
+    'Claude 구독 사용량 한도에 걸렸어요. 하던 작업은 저장되지 않았어요.',
+    when ? `한도는 ${when}에 풀려요(${m ? '이 컴퓨터 시각' : 'Claude 가 알려 준 그대로'}). 그 뒤에 다시 눌러 주세요.` : '한도가 풀린 뒤(보통 몇 시간 안) 다시 눌러 주세요.',
+  );
 }
 
 /** 아직 지원하지 않는 CLI: 설치 여부만 보여 준다 (11월 어댑터 예정) */

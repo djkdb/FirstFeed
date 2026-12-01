@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeAll, afterAll, describe, expect, it } from 'vitest';
-import { ClaudeCodeProvider, NON_SUBSCRIPTION_ENV, isSubscriptionAuth, subscriptionEnv } from './claude-code.ts';
+import { ClaudeCodeProvider, NON_SUBSCRIPTION_ENV, isSubscriptionAuth, subscriptionEnv, usageLimitError } from './claude-code.ts';
 import type { ProviderRunInput } from '../types.ts';
 
 const FAKE_CLAUDE = `#!/usr/bin/env node
@@ -29,6 +29,8 @@ process.stdin.on('data', (d) => (input += d));
 process.stdin.on('end', () => {
   // 받은 인자는 FAKE_ARGS 파일에 남긴다(구조화 결과 모양은 기존 시험 그대로 두려고). usage 는 2.1.318 실제 봉투의 칸 이름
   if (process.env.FAKE_ARGS) fs.writeFileSync(process.env.FAKE_ARGS, JSON.stringify(args));
+  // 오류 봉투: 2026-12-01 측정 중 실제로 받은 모양(subtype 은 success, is_error 만 true)
+  if (process.env.FAKE_RESULT) { console.log(JSON.stringify({ type: 'result', subtype: 'success', is_error: true, result: process.env.FAKE_RESULT })); return; }
   console.log(JSON.stringify({ type: 'result', is_error: false, result: '', structured_output: { leaked }, total_cost_usd: 0.01, duration_api_ms: 900,
     usage: { input_tokens: 2, cache_creation_input_tokens: 800, cache_read_input_tokens: 1144, output_tokens: 52, output_tokens_details: { thinking_tokens: 7 } } }));
 });
@@ -37,7 +39,7 @@ process.stdin.on('end', () => {
 let dir: string;
 let bin: string;
 let logFile: string;
-const touched = [...NON_SUBSCRIPTION_ENV, 'CLAUDE_CODE_OAUTH_TOKEN', 'FAKE_AUTH_METHOD', 'FAKE_LOG', 'FAKE_ARGS'];
+const touched = [...NON_SUBSCRIPTION_ENV, 'CLAUDE_CODE_OAUTH_TOKEN', 'FAKE_AUTH_METHOD', 'FAKE_LOG', 'FAKE_ARGS', 'FAKE_RESULT'];
 const saved: Record<string, string | undefined> = {};
 const input: ProviderRunInput = { prompt: 'p', jsonSchema: {}, model: 'sonnet', images: [], web: false, timeoutMs: 10_000 };
 const calls = () => (fs.existsSync(logFile) ? fs.readFileSync(logFile, 'utf8').trim().split('\n').filter(Boolean) : []);
@@ -175,5 +177,35 @@ describe('격리 · 시스템 프롬프트 · 사용량 (토큰 줄이기 2026-1
   it('결과 봉투의 usage 를 읽는다', async () => {
     const { out } = await argsOf({});
     expect(out.usage).toEqual({ inputTokens: 2, cacheCreationTokens: 800, cacheReadTokens: 1144, outputTokens: 52, thinkingTokens: 7, costUsd: 0.01, apiMs: 900 });
+  });
+});
+
+describe('구독 사용량 한도(2026-12-01 측정 중 실제로 받은 문장)', () => {
+  const REAL = "You've hit your 5-hour limit · resets 9:40pm (UTC)";
+  const local = (d: Date) => d.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
+
+  it('한도 문장을 알아보고, 풀리는 시각을 이 컴퓨터 시각으로 바꿔 한국어로 안내한다', () => {
+    const now = new Date(Date.UTC(2026, 10, 30, 12, 0));
+    const e = usageLimitError(REAL, now)!;
+    expect(e.kind).toBe('usage_limit');
+    expect(e.message).toContain('저장되지 않았어요');
+    expect(e.hint).toContain(local(new Date(Date.UTC(2026, 10, 30, 21, 40))));
+    expect(e.hint).toContain('이 컴퓨터 시각');
+  });
+  it('그 시각이 이미 지났으면 다음 날로 본다', () => {
+    const now = new Date(Date.UTC(2026, 10, 30, 22, 0));
+    const at = new Date(Date.UTC(2026, 11, 1, 21, 40));
+    const e = usageLimitError(REAL, now)!;
+    expect(e.hint).toContain(local(at));
+    expect(e.hint).toContain(at.toDateString() === now.toDateString() ? '오늘' : '내일');
+  });
+  it('시각 모양이 다르면 짐작하지 않고 원문 조각을 붙이고, 한도 문장이 아니면 알아보지 않는다', () => {
+    expect(usageLimitError("You've hit your weekly limit · resets Mon 9am (Asia/Seoul)")!.hint).toContain('resets Mon 9am (Asia/Seoul)');
+    expect(usageLimitError('Some other error')).toBeNull();
+  });
+  it('CLI 가 오류 봉투로 한도를 알리면 usage_limit 로 던진다(영어 원문 대신 한국어 안내)', async () => {
+    freshLog();
+    process.env.FAKE_RESULT = REAL;
+    await expect(new ClaudeCodeProvider({ bin }).run(input)).rejects.toMatchObject({ kind: 'usage_limit' });
   });
 });

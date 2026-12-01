@@ -86,7 +86,11 @@ export interface AiProvider {
   run(input: ProviderRunInput): Promise<ProviderRunOutput>;
 }
 
-export type AiErrorKind = 'not_installed' | 'not_logged_in' | 'not_subscription' | 'timeout' | 'cancelled' | 'cli_failed' | 'invalid_json' | 'schema_error';
+/**
+ * usage_limit: 구독 사용량 한도(「You've hit your 5-hour limit」) — 뒤의 호출도 모두 실패하니 바로 멈춘다(2026-12-01).
+ * review_failed: 만든 결과를 자기 평가가 확인하지 못함 — 확인 못 한 결과는 저장하지 않는다(사용자 결정 2026-12-01)
+ */
+export type AiErrorKind = 'not_installed' | 'not_logged_in' | 'not_subscription' | 'timeout' | 'cancelled' | 'cli_failed' | 'invalid_json' | 'schema_error' | 'usage_limit' | 'review_failed';
 
 /** AI 호출 실패. 메시지는 사람 말로, hint 에는 "다음에 뭘 하면 되는지"를 적는다 */
 export class AiError extends Error {

@@ -11,7 +11,7 @@ import { env, getSetting, setSetting } from '../server/src/config.ts';
 import { openDb } from '../server/src/db/index.ts';
 import { AiService } from '../server/src/ai/adapter.ts';
 import { ClaudeCodeProvider, isSubscriptionAuth, type AuthStatus } from '../server/src/ai/providers/claude-code.ts';
-import type { AiProvider, ProviderRunInput, ProviderRunOutput } from '../server/src/ai/types.ts';
+import { AiError, type AiProvider, type ProviderRunInput, type ProviderRunOutput } from '../server/src/ai/types.ts';
 import { saveProfileVersion } from '../server/src/identity/store.ts';
 import type { ProfileContent } from '../server/src/identity/model.ts';
 import { generateScript, type Hook, type ScriptOut } from '../server/src/reels/script.ts';
@@ -136,15 +136,21 @@ for (const ver of reviewVersions)
       setSetting(db, 'ai.maxRewrites', 0);
       saveProfileVersion(db, 1, readProfile(set, r.person), { reason: 'interview', sessionId: null, basedOn: null, jobId: null, activate: true });
       const ai = new AiService({ db, provider: new ReviewOnlyProvider(r.script.text) });
-      await generateScript(ai, 1, { source: readSource(set, r.source), setId: null, hook: r.picked }).catch((e: Error) => console.error(e.message));
+      // 2026-12-01 부터 자기 평가가 실패하면 루프가 결과를 버리고 AiError(review_failed · usage_limit)를 던진다 — 전에는 경고 review_failed 로 살렸다
+      let thrown: AiError | null = null;
+      await generateScript(ai, 1, { source: readSource(set, r.source), setId: null, hook: r.picked }).catch((e: Error) => {
+        if (e instanceof AiError) thrown = e;
+        console.error(e.message);
+      });
       const issues = (db.prepare("SELECT issues_json FROM ai_runs WHERE task = 'reel_script'").all() as Array<{ issues_json: string | null }>).flatMap((x) => (JSON.parse(x.issues_json ?? '[]') as Issue[]).filter((i) => i.from === 'review' || (i.from === 'rule' && i.level === 'error')));
       // 코드 규칙(예: reads_as_clock)에 걸리면 자기 평가는 부르지 않는다(루프 규칙) — 그 대본은 코드가 잡은 것으로 센다. 지적 목록에 규칙 이름(code)이 그대로 남는다
       // 자기 평가 호출이 실패하면(review_failed) 그 회차는 판정에서 뺀다 — 처음엔 「못 잡음」으로 셌다가 사용량 한도로 실패한 29회가 놓침처럼 보였다(2026-11-30)
-      const failedMsg = issues.find((i) => i.code === 'review_failed')?.message ?? null;
+      const t = thrown as AiError | null;
+      const failedMsg = t && (t.kind === 'review_failed' || t.kind === 'usage_limit') ? t.message : (issues.find((i) => i.code === 'review_failed')?.message ?? null);
       // 코드 규칙에 걸리면 자기 평가를 부르지 않는다 — 그 회차의 자기 평가 정답은 잴 수 없다(2026-12-01: 시각 규칙이 「주말 1시 40분 대기」를 먼저 잡아 크루아상 「주말」을 0/3 으로 보였다)
       const reviewRan = (db.prepare("SELECT count(*) AS n FROM ai_runs WHERE task = 'self_review'").get() as { n: number }).n > 0;
       // 구독 사용량 한도에 걸리면 뒤의 호출도 모두 실패한다 — 반쪽 결과를 쓰지 않고 멈춘다
-      if (failedMsg && /hit your .*limit|usage limit/i.test(failedMsg)) throw new Error(`구독 사용량 한도로 멈춥니다(결과 파일을 쓰지 않음): ${failedMsg}`);
+      if (failedMsg && (t?.kind === 'usage_limit' || /hit your .*limit|usage limit/i.test(failedMsg))) throw new Error(`구독 사용량 한도로 멈춥니다(결과 파일을 쓰지 않음): ${failedMsg}`);
       const errs = issues.filter((i) => i.level === 'error');
       const lab = LABELS[key]!;
       // 자기 평가의 where 번호는 0부터일 때도 1부터일 때도 있다(지난 측정 결과에서 둘 다 봄) — 같은 칸에서 i · i+1 을 같은 곳으로. 문장은 결과에 남겨 사람이 다시 본다

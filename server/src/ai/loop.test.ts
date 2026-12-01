@@ -6,6 +6,7 @@ import { quoteInSources } from '../rules/grounding.ts';
 import type { Rule } from '../rules/types.ts';
 import { AiService } from './adapter.ts';
 import { generateChecked } from './loop.ts';
+import { AiError } from './types.ts';
 import { FakeProvider, type FakeStep } from './testing/fake-provider.ts';
 
 const SOURCE = '첫 달에 팔로워 1,500명을 모았다.';
@@ -75,10 +76,23 @@ describe('생성 → 규칙 → 자기 평가 → 재작성 루프', () => {
     expect(runs(db)).toMatchObject([{ status: 'rule_error' }, { status: 'rule_error' }, { status: 'rule_error' }]);
   });
 
-  it('자기 평가 호출이 실패해도 코드 규칙을 통과한 결과는 살리고 경고로 남긴다', async () => {
-    const { ai } = setup([good, { text: '평가 불가' }, { text: '여전히 불가' }]);
+  // 사용자 결정 2026-12-01: 확인 못 한 결과는 저장하지 않는다(전에는 경고 review_failed 로 바꿔 살렸다)
+  it('자기 평가가 한 번 실패하면 자기 평가만 다시 부르고, 되면 결과를 돌려준다', async () => {
+    // 자기 평가 1번째: 깨진 JSON → JSON 다시 요청도 깨짐(실패) / 2번째: 통과
+    const { ai, provider } = setup([good, { text: '평가 불가' }, { text: '여전히 불가' }, noIssues]);
     const r = await generateChecked(ai, req);
-    expect(r).toMatchObject({ ok: true, warnings: [{ code: 'review_failed' }] });
+    expect(r).toMatchObject({ ok: true, rewrites: 0 });
+    expect(provider.calls).toHaveLength(4);
+  });
+  it('자기 평가가 다시 불러도 실패하면 결과를 돌려주지 않고 review_failed 로 멈춘다', async () => {
+    const { ai } = setup([good, { text: '불가' }, { text: '불가' }, { text: '불가' }, { text: '불가' }]);
+    await expect(generateChecked(ai, req)).rejects.toMatchObject({ kind: 'review_failed', message: expect.stringContaining('저장하지 않았어요') });
+  });
+  it('자기 평가 중 사용량 한도에 걸리면 다시 부르지 않고 바로 멈춘다', async () => {
+    const limit = new AiError('usage_limit', 'Claude 구독 사용량 한도에 걸렸어요. 하던 작업은 저장되지 않았어요.', '한도가 풀린 뒤 다시 눌러 주세요.');
+    const { ai, provider } = setup([good, { error: limit }]);
+    await expect(generateChecked(ai, req)).rejects.toMatchObject({ kind: 'usage_limit' });
+    expect(provider.calls).toHaveLength(2);
   });
 
   it('selfReview: false 면 자기 평가를 부르지 않는다', async () => {

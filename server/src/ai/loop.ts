@@ -120,21 +120,30 @@ export async function generateChecked<T>(ai: AiService, req: CheckedRequest<T>, 
           undefined,
           ['criteria'],
         );
-        enterStage(job, 'review', { task: req.task });
-        try {
-          const r = await ai.call({ task: 'self_review', prompt: review.text, schema: ReviewSchema, promptRef: review.ref, signal: req.signal }, job, 'review');
-          const reviewIssues = reviewToIssues(r.data);
-          ai.markRun(r.runId, 'ok', reviewIssues);
-          issues.push(...reviewIssues);
-        } catch (err) {
-          if (err instanceof AiError && err.kind === 'cancelled') throw err;
-          // 자기 평가가 실패해도 코드 규칙은 통과했으므로 결과는 살린다. 대신 경고로 남긴다
-          issues.push({
-            level: 'warn',
-            code: 'review_failed',
-            message: `자기 평가를 하지 못했습니다: ${err instanceof Error ? err.message : String(err)}`,
-            from: 'review',
-          });
+        // 자기 평가가 실패하면 확인 못 한 결과를 저장하지 않는다(사용자 결정 2026-12-01). 전에는 경고(review_failed)로 바꿔 살렸는데,
+        // 사용량 한도에 걸린 순간 사실 확인 없는 카드 · 캡션이 조용히 저장됐다(경고는 대부분 화면에 나오지 않음).
+        // 취소 · 사용량 한도는 다시 불러도 소용없어 바로 멈추고, 그 밖의 실패(시간 초과 · 형식 깨짐)는 자기 평가만 ai.reviewRetries 번 더 부른다
+        const reviewRetries = getSetting(ai.db, 'ai.reviewRetries');
+        for (let attempt = 0; ; attempt++) {
+          enterStage(job, 'review', { task: req.task });
+          try {
+            const r = await ai.call({ task: 'self_review', prompt: review.text, schema: ReviewSchema, promptRef: review.ref, signal: req.signal }, job, 'review');
+            const reviewIssues = reviewToIssues(r.data);
+            ai.markRun(r.runId, 'ok', reviewIssues);
+            issues.push(...reviewIssues);
+            break;
+          } catch (err) {
+            if (err instanceof AiError && (err.kind === 'cancelled' || err.kind === 'usage_limit')) throw err;
+            if (attempt < reviewRetries) continue;
+            const why = err instanceof Error ? err.message : String(err);
+            console.warn(`[AI] ${req.task}: 자기 평가 ${attempt + 1}번 실패 — 결과를 저장하지 않습니다: ${why}`);
+            throw new AiError(
+              'review_failed',
+              '만든 결과를 AI 가 확인하지 못해 저장하지 않았어요.',
+              `잠시 뒤 다시 눌러 주세요. 계속 반복되면 설정에서 제한 시간을 늘려 보세요. (원인: ${why.slice(0, 160)})`,
+              { cause: err },
+            );
+          }
         }
       }
 

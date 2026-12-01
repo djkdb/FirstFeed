@@ -63,7 +63,7 @@ for (let run = 1; run <= runs; run++)
     const h = await generateHooks(ai, 1, { source, setId: null }).catch((e: Error) => ({ status: 'error' as const, errors: [e.message], calls: 0, rewrites: 0 }));
     const hookSec = Math.round((Date.now() - t0) / 1000);
     // 구독 사용량 한도에 걸리면 뒤의 회차도 1초 만에 모두 실패한다(2026-11-30 review-v4 2회차) — 반쪽 결과를 쓰지 않고 멈춘다
-    const limitHit = (errs: string[] | null | undefined) => (errs ?? []).find((m) => /hit your .*limit|usage limit/i.test(m));
+    const limitHit = (errs: string[] | null | undefined) => (errs ?? []).find((m) => /hit your .*limit|usage limit|사용량 한도/i.test(m));
     if (h.status !== 'done' && 'errors' in h && limitHit(h.errors)) throw new Error(`구독 사용량 한도로 멈춥니다(결과 파일을 쓰지 않음): ${limitHit(h.errors)}`);
     const hooks = h.status === 'done' ? h.hooks : [];
     if (h.status === 'done') t.hooksOk++;

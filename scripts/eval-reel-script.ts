@@ -62,6 +62,9 @@ for (let run = 1; run <= runs; run++)
     const t0 = Date.now();
     const h = await generateHooks(ai, 1, { source, setId: null }).catch((e: Error) => ({ status: 'error' as const, errors: [e.message], calls: 0, rewrites: 0 }));
     const hookSec = Math.round((Date.now() - t0) / 1000);
+    // 구독 사용량 한도에 걸리면 뒤의 회차도 1초 만에 모두 실패한다(2026-11-30 review-v4 2회차) — 반쪽 결과를 쓰지 않고 멈춘다
+    const limitHit = (errs: string[] | null | undefined) => (errs ?? []).find((m) => /hit your .*limit|usage limit/i.test(m));
+    if (h.status !== 'done' && 'errors' in h && limitHit(h.errors)) throw new Error(`구독 사용량 한도로 멈춥니다(결과 파일을 쓰지 않음): ${limitHit(h.errors)}`);
     const hooks = h.status === 'done' ? h.hooks : [];
     if (h.status === 'done') t.hooksOk++;
     t.hookRewrites += h.rewrites;
@@ -70,6 +73,7 @@ for (let run = 1; run <= runs; run++)
     const t1 = Date.now();
     if (pick) script = await generateScript(ai, 1, { source, setId: null, hook: pick }).catch((e: Error) => ({ status: 'error' as const, errors: [e.message], calls: 0, rewrites: 0 }));
     const scriptSec = Math.round((Date.now() - t1) / 1000);
+    if (script && 'errors' in script && limitHit(script.errors)) throw new Error(`구독 사용량 한도로 멈춥니다(결과 파일을 쓰지 않음): ${limitHit(script.errors)}`);
     const sc = script && script.status === 'done' ? script.script : null;
     if (sc) t.scriptOk++;
     t.scriptRewrites += script?.rewrites ?? 0;

@@ -89,7 +89,7 @@ const readProfile = (set: string, person: string) => {
 type Row = { run: number; source: string; person: string; picked: Hook; script: { text: ScriptOut } };
 const items = inputTags.flatMap((tag) => (JSON.parse(fs.readFileSync(path.join(env.repoRoot, INPUTS[tag]!), 'utf8')) as { rows: Row[] }).rows.map((r) => ({ tag, r })));
 type Issue = { level: string; code: string; where?: string; message: string; from?: string };
-const results: Array<{ version: string; rep: number; key: string; kind: string; issues: Issue[]; caught: string[]; missed: string[]; edgeHit: string[]; over: Issue[] }> = [];
+const results: Array<{ version: string; rep: number; key: string; kind: string; issues: Issue[]; failed: boolean; caught: string[]; missed: string[]; edgeHit: string[]; over: Issue[] }> = [];
 
 for (const ver of reviewVersions)
   for (let rep = 1; rep <= runs; rep++)
@@ -103,6 +103,10 @@ for (const ver of reviewVersions)
       const ai = new AiService({ db, provider: new ReviewOnlyProvider(r.script.text) });
       await generateScript(ai, 1, { source: readSource(set, r.source), setId: null, hook: r.picked }).catch((e: Error) => console.error(e.message));
       const issues = (db.prepare("SELECT issues_json FROM ai_runs WHERE task = 'reel_script'").all() as Array<{ issues_json: string | null }>).flatMap((x) => (JSON.parse(x.issues_json ?? '[]') as Issue[]).filter((i) => i.from === 'review'));
+      // 자기 평가 호출이 실패하면(review_failed) 그 회차는 판정에서 뺀다 — 처음엔 「못 잡음」으로 셌다가 사용량 한도로 실패한 29회가 놓침처럼 보였다(2026-11-30)
+      const failedMsg = issues.find((i) => i.code === 'review_failed')?.message ?? null;
+      // 구독 사용량 한도에 걸리면 뒤의 호출도 모두 실패한다 — 반쪽 결과를 쓰지 않고 멈춘다
+      if (failedMsg && /hit your .*limit|usage limit/i.test(failedMsg)) throw new Error(`구독 사용량 한도로 멈춥니다(결과 파일을 쓰지 않음): ${failedMsg}`);
       const errs = issues.filter((i) => i.level === 'error');
       const lab = LABELS[key]!;
       // 자기 평가의 where 번호는 0부터일 때도 1부터일 때도 있다(지난 측정 결과에서 둘 다 봄) — 같은 칸에서 i · i+1 을 같은 곳으로. 문장은 결과에 남겨 사람이 다시 본다
@@ -118,31 +122,35 @@ for (const ver of reviewVersions)
       const missed = Object.keys(lab.pos).filter((w) => !at(w));
       const edgeHit = Object.keys(lab.edge).filter(at);
       const over = errs.filter((e) => ![...Object.keys(lab.pos), ...Object.keys(lab.edge)].some((w) => same(e.where, w)));
-      results.push({ version: ver, rep, key, kind: KIND[set], issues, caught, missed, edgeHit, over });
-      console.log(`${ver} ${rep}회 ${key}: 잡음 ${caught.length}/${Object.keys(lab.pos).length} · 경계 ${edgeHit.length}/${Object.keys(lab.edge).length} · 그 밖 재작성 지적 ${over.length}`);
+      results.push({ version: ver, rep, key, kind: KIND[set], issues, failed: failedMsg !== null, caught, missed, edgeHit, over });
+      console.log(`${ver} ${rep}회 ${key}:${failedMsg ? ' **평가 실패(판정에서 뺌)**' : ''} 잡음 ${caught.length}/${Object.keys(lab.pos).length} · 경계 ${edgeHit.length}/${Object.keys(lab.edge).length} · 그 밖 재작성 지적 ${over.length}`);
     }
 
 const posTotal = Object.values(LABELS).reduce((n, l) => n + Object.keys(l.pos).length, 0);
 const edgeTotal = Object.values(LABELS).reduce((n, l) => n + Object.keys(l.edge).length, 0);
 const isAdded = (k: string, w: string) => LABELS[k]!.pos[w]!.startsWith('(더함)');
-const table = ['| 기준 판 | 갈래 | 처음 정답 잡음 | 더한 정답 잡음 | 경계 사례를 fact 로 | 그 밖 재작성 지적(대본 수 · 지적 수) | 재작성 지적 없는 대본 |', '|---|---|---|---|---|---|---|'];
+const table = ['| 기준 판 | 갈래 | 처음 정답 잡음 | 더한 정답 잡음 | 경계 사례를 fact 로 | 그 밖 재작성 지적(대본 수 · 지적 수) | 재작성 지적 없는 대본 | 평가 실패(뺌) |', '|---|---|---|---|---|---|---|---|'];
 for (const ver of reviewVersions)
   for (const kind of Object.values(KIND)) {
-    const rs = results.filter((x) => x.version === ver && x.kind === kind);
-    const keys = [...new Set(rs.map((x) => x.key))];
-    const first = keys.reduce((n, k) => n + Object.keys(LABELS[k]!.pos).filter((w) => !isAdded(k, w)).length, 0) * runs;
-    const added = keys.reduce((n, k) => n + Object.keys(LABELS[k]!.pos).filter((w) => isAdded(k, w)).length, 0) * runs;
-    const edge = keys.reduce((n, k) => n + Object.keys(LABELS[k]!.edge).length, 0) * runs;
-    table.push(`| ${ver} | ${kind} | ${rs.reduce((n, x) => n + x.caught.filter((w) => !isAdded(x.key, w)).length, 0)}/${first} | ${rs.reduce((n, x) => n + x.caught.filter((w) => isAdded(x.key, w)).length, 0)}/${added} | ${rs.reduce((n, x) => n + x.edgeHit.length, 0)}/${edge} | ${rs.filter((x) => x.over.length).length}/${rs.length} · ${rs.reduce((n, x) => n + x.over.length, 0)} | ${rs.filter((x) => !x.issues.some((i) => i.level === 'error')).length}/${rs.length} |`);
+    const all = results.filter((x) => x.version === ver && x.kind === kind);
+    const rs = all.filter((x) => !x.failed);
+    const first = rs.reduce((n, x) => n + Object.keys(LABELS[x.key]!.pos).filter((w) => !isAdded(x.key, w)).length, 0);
+    const added = rs.reduce((n, x) => n + Object.keys(LABELS[x.key]!.pos).filter((w) => isAdded(x.key, w)).length, 0);
+    const edge = rs.reduce((n, x) => n + Object.keys(LABELS[x.key]!.edge).length, 0);
+    table.push(`| ${ver} | ${kind} | ${rs.reduce((n, x) => n + x.caught.filter((w) => !isAdded(x.key, w)).length, 0)}/${first} | ${rs.reduce((n, x) => n + x.caught.filter((w) => isAdded(x.key, w)).length, 0)}/${added} | ${rs.reduce((n, x) => n + x.edgeHit.length, 0)}/${edge} | ${rs.filter((x) => x.over.length).length}/${rs.length} · ${rs.reduce((n, x) => n + x.over.length, 0)} | ${rs.filter((x) => !x.issues.some((i) => i.level === 'error')).length}/${rs.length} | ${all.length - rs.length} |`);
   }
-table.push(`| — | 실제 · 비공개 | 자료 없음 | | | | |`);
+table.push(`| — | 실제 · 비공개 | 자료 없음 | | | | | |`);
 // 같은 곳을 회차마다 같게 판정하는가 — 정답마다 「매번 잡음 / 가끔 / 못 잡음」
 for (const ver of reviewVersions) {
   const used = new Set(results.filter((x) => x.version === ver).map((x) => x.key));
   const counts = Object.entries(LABELS)
     .filter(([k]) => used.has(k))
-    .flatMap(([k, l]) => Object.keys(l.pos).map((w) => results.filter((x) => x.version === ver && x.key === k && x.caught.includes(w)).length));
-  table.push('', `${ver} 회차 일관성(정답 ${counts.length}곳 × ${runs}회): 매번 잡음 ${counts.filter((c) => c === runs).length} · 가끔 ${counts.filter((c) => c > 0 && c < runs).length} · 못 잡음 ${counts.filter((c) => c === 0).length}`);
+    .flatMap(([k, l]) => Object.keys(l.pos).map((w) => {
+      const valid = results.filter((x) => x.version === ver && x.key === k && !x.failed);
+      return { n: valid.length, c: valid.filter((x) => x.caught.includes(w)).length };
+    }))
+    .filter((x) => x.n > 0);
+  table.push('', `${ver} 회차 일관성(정답 ${counts.length}곳, 곳마다 평가가 된 회차만): 매번 잡음 ${counts.filter((x) => x.c === x.n).length} · 가끔 ${counts.filter((x) => x.c > 0 && x.c < x.n).length} · 못 잡음 ${counts.filter((x) => x.c === 0).length}`);
 }
 console.log(table.join('\n'));
 

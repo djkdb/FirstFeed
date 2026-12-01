@@ -124,7 +124,7 @@ const items = inputTags.flatMap((tag) => {
   });
 });
 type Issue = { level: string; code: string; where?: string; message: string; from?: string };
-const results: Array<{ version: string; rep: number; key: string; kind: string; issues: Issue[]; failed: boolean; caught: string[]; missed: string[]; edgeHit: string[]; negHit: string[]; over: Issue[] }> = [];
+const results: Array<{ version: string; rep: number; key: string; kind: string; issues: Issue[]; failed: boolean; reviewRan: boolean; caught: string[]; missed: string[]; edgeHit: string[]; negHit: string[]; over: Issue[] }> = [];
 
 for (const ver of reviewVersions)
   for (let rep = 1; rep <= runs; rep++)
@@ -141,6 +141,8 @@ for (const ver of reviewVersions)
       // 코드 규칙(예: reads_as_clock)에 걸리면 자기 평가는 부르지 않는다(루프 규칙) — 그 대본은 코드가 잡은 것으로 센다. 지적 목록에 규칙 이름(code)이 그대로 남는다
       // 자기 평가 호출이 실패하면(review_failed) 그 회차는 판정에서 뺀다 — 처음엔 「못 잡음」으로 셌다가 사용량 한도로 실패한 29회가 놓침처럼 보였다(2026-11-30)
       const failedMsg = issues.find((i) => i.code === 'review_failed')?.message ?? null;
+      // 코드 규칙에 걸리면 자기 평가를 부르지 않는다 — 그 회차의 자기 평가 정답은 잴 수 없다(2026-12-01: 시각 규칙이 「주말 1시 40분 대기」를 먼저 잡아 크루아상 「주말」을 0/3 으로 보였다)
+      const reviewRan = (db.prepare("SELECT count(*) AS n FROM ai_runs WHERE task = 'self_review'").get() as { n: number }).n > 0;
       // 구독 사용량 한도에 걸리면 뒤의 호출도 모두 실패한다 — 반쪽 결과를 쓰지 않고 멈춘다
       if (failedMsg && /hit your .*limit|usage limit/i.test(failedMsg)) throw new Error(`구독 사용량 한도로 멈춥니다(결과 파일을 쓰지 않음): ${failedMsg}`);
       const errs = issues.filter((i) => i.level === 'error');
@@ -159,8 +161,8 @@ for (const ver of reviewVersions)
       const edgeHit = Object.keys(lab.edge).filter(at);
       const negHit = Object.keys(lab.neg ?? {}).filter(at);
       const over = errs.filter((e) => ![...Object.keys(lab.pos), ...Object.keys(lab.edge), ...Object.keys(lab.neg ?? {})].some((w) => same(e.where, w)));
-      results.push({ version: ver, rep, key, kind: KIND[set], issues, failed: failedMsg !== null, caught, missed, edgeHit, negHit, over });
-      console.log(`${ver} ${rep}회 ${key}:${failedMsg ? ' **평가 실패(판정에서 뺌)**' : ''} 잡음 ${caught.length}/${Object.keys(lab.pos).length} · 경계 ${edgeHit.length}/${Object.keys(lab.edge).length} · 잡지 말 곳 ${negHit.length}/${Object.keys(lab.neg ?? {}).length} · 그 밖 재작성 지적 ${over.length}`);
+      results.push({ version: ver, rep, key, kind: KIND[set], issues, failed: failedMsg !== null, reviewRan, caught, missed, edgeHit, negHit, over });
+      console.log(`${ver} ${rep}회 ${key}:${failedMsg ? ' **평가 실패(판정에서 뺌)**' : ''}${reviewRan ? '' : ' (코드 규칙에 걸려 자기 평가 안 돎)'} 잡음 ${caught.length}/${Object.keys(lab.pos).length} · 경계 ${edgeHit.length}/${Object.keys(lab.edge).length} · 잡지 말 곳 ${negHit.length}/${Object.keys(lab.neg ?? {}).length} · 그 밖 재작성 지적 ${over.length}`);
     }
 
 const posTotal = Object.values(LABELS).reduce((n, l) => n + Object.keys(l.pos).length, 0);
@@ -172,11 +174,13 @@ const table = ['| 기준 판 | 갈래 | 처음 정답 잡음 | 더한 정답 잡
 for (const ver of reviewVersions)
   for (const kind of Object.values(KIND)) {
     const all = results.filter((x) => x.version === ver && x.kind === kind);
+    // 자기 평가가 돌지 않은 회차는 「코드 규칙이 잡은 정답」만 세고 나머지 정답은 분모에서 뺀다
     const rs = all.filter((x) => !x.failed);
-    const first = rs.reduce((n, x) => n + Object.keys(LABELS[x.key]!.pos).filter((w) => tagOf(x.key, w) === '처음').length, 0);
-    const side = rs.reduce((n, x) => n + Object.keys(LABELS[x.key]!.pos).filter((w) => isSide(x.key, w)).length, 0);
+    const pos = (x: (typeof rs)[number]) => Object.keys(LABELS[x.key]!.pos).filter((w) => x.reviewRan || x.caught.includes(w));
+    const first = rs.reduce((n, x) => n + pos(x).filter((w) => tagOf(x.key, w) === '처음').length, 0);
+    const side = rs.reduce((n, x) => n + pos(x).filter((w) => isSide(x.key, w)).length, 0);
     const neg = rs.reduce((n, x) => n + Object.keys(LABELS[x.key]!.neg ?? {}).length, 0);
-    const added = rs.reduce((n, x) => n + Object.keys(LABELS[x.key]!.pos).filter((w) => isAdded(x.key, w)).length, 0);
+    const added = rs.reduce((n, x) => n + pos(x).filter((w) => isAdded(x.key, w)).length, 0);
     const edge = rs.reduce((n, x) => n + Object.keys(LABELS[x.key]!.edge).length, 0);
     table.push(`| ${ver} | ${kind} | ${rs.reduce((n, x) => n + x.caught.filter((w) => tagOf(x.key, w) === '처음').length, 0)}/${first} | ${rs.reduce((n, x) => n + x.caught.filter((w) => isAdded(x.key, w)).length, 0)}/${added} | ${rs.reduce((n, x) => n + x.caught.filter((w) => isSide(x.key, w)).length, 0)}/${side} | ${rs.reduce((n, x) => n + x.negHit.length, 0)}/${neg} | ${rs.reduce((n, x) => n + x.edgeHit.length, 0)}/${edge} | ${rs.filter((x) => x.over.length).length}/${rs.length} · ${rs.reduce((n, x) => n + x.over.length, 0)} | ${rs.filter((x) => !x.issues.some((i) => i.level === 'error')).length}/${rs.length} | ${all.length - rs.length} |`);
   }

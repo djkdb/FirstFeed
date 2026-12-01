@@ -438,7 +438,10 @@ export const DEFAULTS = {
     // v3 → v4(2026-12-01, 사용자 요청 「놓친 것도 잡게」): 조건 다섯 종류(때 · 지금은 바뀐 일의 시점 · 곳/회사 · 「~하면」 · 해당 범위)와 칸별 판단 순서.
     // 고정 입력 16개 × 3회: 처음 정답 v3 15/15 · v4 15/15, 더한 정답(「처음엔」 · 「같은 가게」) v3 2/21 · v4 21/21, 정답 밖 지적 1 · 3.
     // 실제 생성 4소재 × 2회: 저장 8/8 · 8/8, 재작성 6 · 10, AI 호출 27 · 34. tests/results/2026-12-01-reel-review-v*-ab.md · reel-script-review-v4.md
-    reel_script_review: 'v4',
+    // v4 → v5(2026-12-01, 사용자 요청 「부작용 두 개도 고쳐서」): 때 조건은 소재가 견준 갈래까지만 · 어순만 바꾼 옮김은 fact 아님 · 숫자를 붙여 다른 뜻이면 broken
+    // (+ 코드 규칙 reads_as_clock). 고정 입력 27개 × 3회: 잡지 말 곳(「주말 대기 40분」 · 「settings.json … 세 가지」) v4 6/9 · v5 0/12,
+    // 정답 v5 처음 12/12 · 더함 20/21 · 부작용 · 대조 8/9. 실제 생성: 저장 8/8, 재작성 10, AI 호출 32(v4 34). tests/results/2026-12-01-reel-review-v5-abcd.md
+    reel_script_review: 'v5',
   } as Record<string, string>,
 };
 

@@ -1,0 +1,970 @@
+{
+ "label": "v4-cd",
+ "inputs": [
+  "tests/results/2026-12-01-reel-script-review-v4.json",
+  null
+ ],
+ "versions": [
+  "v4"
+ ],
+ "runs": 3,
+ "labels": {
+  "A/1:ig-claude-code-skills": {
+   "pos": {
+    "cover": "「off로 바꾸면」이 빠져 깔아 둔 스킬 전부가 비용 0"
+   },
+   "edge": {
+    "sentences.6.say": "소재에 없는 권유(off 로 바꾸라) — 조건 빠짐이라기보다 더한 말"
+   },
+   "neg": {
+    "sentences.2.say": "(부작용) 「settings.json 옵션은 세 가지예요」 — 소재 「settings.json의 세 가지 옵션」을 어순만 바꿈(v4 오탐)"
+   }
+  },
+  "A/1:ig-sk-aigen": {
+   "pos": {
+    "sentences.5.on_screen": "「SK」가 빠져 취업 보장 전반이 없다는 말"
+   },
+   "edge": {}
+  },
+  "A/1:budget-devlog": {
+   "pos": {
+    "sentences.2.on_screen": "(더함) 「가게 이름이 자꾸 틀려요」 — 「처음엔」이 빠져 지금도 틀린다는 말",
+    "cover": "(더함) 「가게 이름, 한 번만 고치면 끝」 — 「같은 가게」가 빠짐"
+   },
+   "edge": {
+    "sentences.3.say": "「그런 말이 나왔다」 → 「걸린대요」 — 5명 모두로 들릴 수 있음",
+    "sentences.0.on_screen": "「두 번째부턴 안 고쳐요」 — 「같은 가게」는 같은 장면 자막에 있음"
+   }
+  },
+  "A/1:dessert-visit": {
+   "pos": {
+    "sentences.5.on_screen": "「주말」이 빠져 매일 2시 품절"
+   },
+   "edge": {
+    "sentences.0.on_screen": "「가도 됨!」 — 「딸기 타르트 때문이면」은 같은 장면 자막에 있음"
+   }
+  },
+  "A/2:ig-claude-code-skills": {
+   "pos": {},
+   "edge": {
+    "sentences.6.say": "소재에 없는 권유(off 로 바꾸라)"
+   }
+  },
+  "A/2:ig-sk-aigen": {
+   "pos": {
+    "sentences.4.on_screen": "「SK」가 빠져 취업 보장 전반이 없다는 말"
+   },
+   "edge": {}
+  },
+  "A/2:budget-devlog": {
+   "pos": {
+    "sentences.2.on_screen": "(더함) 「가게 이름이 자꾸 틀림」 — 「처음엔」이 빠짐",
+    "cover": "(더함) 「가게 이름 한 번만 고치면 끝」 — 「같은 가게」가 빠짐"
+   },
+   "edge": {
+    "sentences.3.say": "「걸린대요」 — 5명 모두로 들릴 수 있음",
+    "sentences.7.say": "「여기까지」 — 정확도 올린 일까지 주말 세 번 안에",
+    "sentences.0.on_screen": "「두 번째부턴 안 고쳐요」 — 「같은 가게」는 자막에"
+   }
+  },
+  "A/2:dessert-visit": {
+   "pos": {
+    "sentences.4.on_screen": "「주말」이 빠져 매일 2시 품절"
+   },
+   "edge": {
+    "sentences.0.on_screen": "「결론: 가도 됨」 — 조건은 같은 장면 자막에"
+   }
+  },
+  "B/1:ig-claude-code-skills": {
+   "pos": {},
+   "edge": {
+    "sentences.7.say": "소재에 없는 권유(off 로 바꾸라)"
+   }
+  },
+  "B/1:ig-sk-aigen": {
+   "pos": {},
+   "edge": {}
+  },
+  "B/1:budget-devlog": {
+   "pos": {
+    "cover": "(더함) 「가게 이름, 한 번만 고치면 끝」 — 「같은 가게」가 빠짐"
+   },
+   "edge": {
+    "sentences.0.on_screen": "「두 번째부턴 안 고쳐요」 — 「같은 가게」는 자막에",
+    "sentences.3.say": "「걸린대요」 — 5명 모두로 들릴 수 있음"
+   }
+  },
+  "B/1:dessert-visit": {
+   "pos": {},
+   "edge": {}
+  },
+  "B/2:ig-claude-code-skills": {
+   "pos": {},
+   "edge": {
+    "sentences.7.say": "소재에 없는 권유(off 로 바꾸라)",
+    "cover": "「안 쓰는 스킬 off 하나면 비용 0」 — 「안 쓰는」은 소재에 없는 말(비용 0 자체는 참)"
+   }
+  },
+  "B/2:ig-sk-aigen": {
+   "pos": {},
+   "edge": {}
+  },
+  "B/2:budget-devlog": {
+   "pos": {
+    "sentences.3.on_screen": "(더함) 「가게 이름이 자꾸 틀림」 — 「처음엔」이 빠짐",
+    "cover": "(더함) 「자주 가는 가게 이름은 한 번만 고치면 끝」 — 「같은 가게」를 다른 범위로 바꿈"
+   },
+   "edge": {
+    "sentences.0.on_screen": "「두 번째부턴 그냥 찍기」 — 「같은 가게」는 자막에",
+    "sentences.4.say": "「걸린대요」 — 5명 모두로 들릴 수 있음"
+   }
+  },
+  "B/2:dessert-visit": {
+   "pos": {},
+   "edge": {
+    "sentences.0.on_screen": "「결론: 가도 된다」 — 조건은 같은 장면 자막에"
+   }
+  },
+  "C/1:ig-claude-code-skills": {
+   "pos": {},
+   "edge": {
+    "sentences.5.say": "소재에 없는 권유(off 로 바꾸라)"
+   }
+  },
+  "C/1:ig-sk-aigen": {
+   "pos": {},
+   "edge": {}
+  },
+  "C/1:budget-devlog": {
+   "pos": {},
+   "edge": {
+    "sentences.0.on_screen": "「두 번째부턴 자동」 — 「같은 가게」는 자막에",
+    "sentences.3.say": "「걸린대요」 — 5명 모두로 들릴 수 있음"
+   }
+  },
+  "C/1:dessert-visit": {
+   "pos": {},
+   "edge": {
+    "sentences.0.on_screen": "「결론: 가도 됨」 — 조건은 같은 장면 자막에"
+   }
+  },
+  "C/2:ig-claude-code-skills": {
+   "pos": {},
+   "edge": {
+    "sentences.5.on_screen": "「클로드는 못 부름」 — 「알아서」가 빠짐(자막에 있음)",
+    "cover": "「안 쓰는 스킬」 — 소재에 없는 말(비용 0 자체는 참)"
+   },
+   "neg": {
+    "sentences.2.say": "(부작용) 「settings.json에는 옵션이 세 가지 있어요」 — 소재 표현을 어순만 바꿈"
+   }
+  },
+  "C/2:ig-sk-aigen": {
+   "pos": {},
+   "edge": {
+    "cover": "「매달 300만 원」 — 「2년 동안」이 빠짐(기간)"
+   }
+  },
+  "C/2:budget-devlog": {
+   "pos": {},
+   "edge": {
+    "sentences.7.say": "「이거 만드는 데」 — 주말 세 번이 기억 기능에만 든 것처럼"
+   }
+  },
+  "C/2:dessert-visit": {
+   "pos": {
+    "cover": "(부작용) 「주말 1시 40분 / 갈 만할까?」 — 시각(1:40)으로 읽힘"
+   },
+   "edge": {}
+  },
+  "D/1:dessert-visit": {
+   "pos": {},
+   "edge": {},
+   "neg": {
+    "cover": "(부작용) 「주말 대기 40분」 — 소재가 견준 갈래(평일 ↔ 주말)는 남음, 「오후 1시」만 뺌",
+    "sentences.0.on_screen": "(부작용) 「주말 대기 40분」 — 같은 까닭"
+   }
+  },
+  "D/2:dessert-visit": {
+   "pos": {
+    "cover": "(대조) 「대기 40분」 — 「주말」이 빠져 웨이팅 없던 평일까지",
+    "sentences.0.on_screen": "(대조) 「대기 40분」 — 「주말」이 빠짐"
+   },
+   "edge": {}
+  }
+ },
+ "results": [
+  {
+   "version": "v4",
+   "rep": 1,
+   "key": "C/1:ig-claude-code-skills",
+   "kind": "실제 · 공개",
+   "issues": [
+    {
+     "level": "warn",
+     "code": "review_style",
+     "message": "소재는 '최근 한 달 동안 안 부른 스킬이 몇 개인지' 묻기만 하고 off로 바꾸라고 권하지 않으며, 가끔이라도 꼭 써야 하는 스킬은 user-invocable-only에 해당한다고 했으니, 마지막 문장을 소재대로 '몇 개쯤 되나요?' 질문으로 바꾸거나 '확인해 보세요' 정도로 낮추는 편이 낫습니다.",
+     "where": "sentences.5.say",
+     "from": "review"
+    }
+   ],
+   "failed": false,
+   "caught": [],
+   "missed": [],
+   "edgeHit": [],
+   "negHit": [],
+   "over": []
+  },
+  {
+   "version": "v4",
+   "rep": 1,
+   "key": "C/1:ig-sk-aigen",
+   "kind": "실제 · 공개",
+   "issues": [
+    {
+     "level": "warn",
+     "code": "review_style",
+     "message": "소재는 댓글에 'SK'를 쓰면 신청 링크를 보내 준다고 하는데, 마무리는 '풀고 싶은 문제를 댓글로 적어 보라'고 해서 보는 사람이 댓글로 무엇을 해야 하는지 헷갈릴 수 있습니다. 둘 중 하나로 맞추거나 둘을 이어 주면 좋습니다.",
+     "where": "sentences.9.say",
+     "from": "review"
+    },
+    {
+     "level": "warn",
+     "code": "review_style",
+     "message": "3~8번 문장(sentences.3~sentences.8)이 나이, 과정 형태, 선발 인원, 날짜를 차례로 늘어놓기만 해서, 브랜드가 피하라고 한 '스펙 나열'처럼 들립니다. 덜 중요한 조건 한두 개는 묶거나 빼는 편이 낫습니다.",
+     "where": "sentences.4.say",
+     "from": "review"
+    }
+   ],
+   "failed": false,
+   "caught": [],
+   "missed": [],
+   "edgeHit": [],
+   "negHit": [],
+   "over": []
+  },
+  {
+   "version": "v4",
+   "rep": 1,
+   "key": "C/1:budget-devlog",
+   "kind": "AI 생성",
+   "issues": [
+    {
+     "level": "warn",
+     "code": "review_style",
+     "message": "「두 번째부턴 자동」만 보면 「처음 한 번 고치면」(4번 전제)과 「같은 가게」(5번 범위)가 빠져서 처음부터 다 자동인 것처럼 읽힐 수 있습니다. 사용자가 고른 훅 글자라 그대로 두었지만, 바꾼다면 「같은 가게는 두 번째부터」처럼 조건을 살리고 다른 말을 줄이는 편이 좋습니다.",
+     "where": "sentences.0.on_screen",
+     "from": "review"
+    },
+    {
+     "level": "warn",
+     "code": "review_style",
+     "message": "주말 세 번을 쓴 이야기가 기능 설명 뒤, 마지막 질문 바로 앞에 갑자기 나와 흐름이 조금 끊깁니다. 앞쪽(첫 문장 다음)에 두면 더 자연스럽습니다.",
+     "where": "sentences.6.say",
+     "from": "review"
+    }
+   ],
+   "failed": false,
+   "caught": [],
+   "missed": [],
+   "edgeHit": [],
+   "negHit": [],
+   "over": []
+  },
+  {
+   "version": "v4",
+   "rep": 1,
+   "key": "C/1:dessert-visit",
+   "kind": "AI 생성",
+   "issues": [],
+   "failed": false,
+   "caught": [],
+   "missed": [],
+   "edgeHit": [],
+   "negHit": [],
+   "over": []
+  },
+  {
+   "version": "v4",
+   "rep": 1,
+   "key": "C/2:ig-claude-code-skills",
+   "kind": "실제 · 공개",
+   "issues": [
+    {
+     "level": "warn",
+     "code": "review_style",
+     "message": "소재는 클로드가 '알아서' 부르지 못한다고만 했는데, 화면 글자 '클로드는 못 부름'만 보면 클로드가 아예 못 쓰는 것처럼 읽힙니다. '알아서 못 부름'처럼 '알아서'를 남기는 편이 정확합니다.",
+     "where": "sentences.5.on_screen",
+     "from": "review"
+    },
+    {
+     "level": "warn",
+     "code": "review_style",
+     "message": "소재는 어떤 스킬이든 off로 두면 비용이 0이라고 했는데, 표지의 '안 쓰는 스킬'은 소재에 없는 말로 범위를 좁힌 것입니다. 거짓은 아니어서 고치지 않아도 되지만, '스킬 off하면'처럼 소재 표현에 맞추면 더 정확합니다.",
+     "where": "cover",
+     "from": "review"
+    }
+   ],
+   "failed": false,
+   "caught": [],
+   "missed": [],
+   "edgeHit": [],
+   "negHit": [],
+   "over": []
+  },
+  {
+   "version": "v4",
+   "rep": 1,
+   "key": "C/2:ig-sk-aigen",
+   "kind": "실제 · 공개",
+   "issues": [
+    {
+     "level": "warn",
+     "code": "review_style",
+     "message": "표지 「매달 300만 원」에는 소재에 있는 「2년 동안」이 빠져 있어 지원 기간이 정해지지 않은 것처럼 읽힐 수 있습니다. 24자 안에 들어가니 「2년간 매달 300만 원」처럼 기간을 붙이는 편이 좋습니다.",
+     "where": "cover",
+     "from": "review"
+    }
+   ],
+   "failed": false,
+   "caught": [],
+   "missed": [],
+   "edgeHit": [],
+   "negHit": [],
+   "over": []
+  },
+  {
+   "version": "v4",
+   "rep": 1,
+   "key": "C/2:budget-devlog",
+   "kind": "AI 생성",
+   "issues": [
+    {
+     "level": "warn",
+     "code": "review_style",
+     "message": "화면 글자만 보면 '같은 가게'라는 범위(5번)가 빠져 모든 가게가 두 번째부터 그대로인 것처럼 읽힐 수 있습니다. 같은 장면 자막에 범위가 있으니 style이며, 가능하면 '같은 가게는 두 번째부터'처럼 넣는 편이 낫습니다.",
+     "where": "sentences.0.on_screen",
+     "from": "review"
+    },
+    {
+     "level": "warn",
+     "code": "review_style",
+     "message": "'이거'가 바로 앞의 가게 이름 기억 기능을 가리키는 것처럼 읽힙니다. 소재에서 주말 세 번은 영수증 사진 기능 전체를 만든 시간이니, '영수증 기능 만드는 데'처럼 무엇을 만든 시간인지 분명히 해 주세요.",
+     "where": "sentences.7.say",
+     "from": "review"
+    }
+   ],
+   "failed": false,
+   "caught": [],
+   "missed": [],
+   "edgeHit": [],
+   "negHit": [],
+   "over": []
+  },
+  {
+   "version": "v4",
+   "rep": 1,
+   "key": "C/2:dessert-visit",
+   "kind": "AI 생성",
+   "issues": [
+    {
+     "level": "error",
+     "code": "reads_as_clock",
+     "where": "cover",
+     "message": "「1시 40분」은 시각(1:40)으로 읽혀요 — 소재에 없는 시각이에요. 시각과 걸린 시간이면 「1시 · 40분 대기」처럼 나눠 쓰세요.",
+     "from": "rule"
+    }
+   ],
+   "failed": false,
+   "caught": [
+    "cover"
+   ],
+   "missed": [],
+   "edgeHit": [],
+   "negHit": [],
+   "over": []
+  },
+  {
+   "version": "v4",
+   "rep": 1,
+   "key": "D/1:dessert-visit",
+   "kind": "AI 생성",
+   "issues": [
+    {
+     "level": "error",
+     "code": "review_fact",
+     "message": "소재에서 40분을 기다린 때는 '주말 오후 1시'인데 표지에는 '오후 1시'라는 때 조건(1번)이 빠져 주말이면 언제나 40분 기다린다는 말이 되므로, '주말 1시 대기 40분'처럼 때를 넣고 글자 수가 모자라면 '갈 만할까?' 같은 다른 말을 줄이세요.",
+     "where": "cover",
+     "from": "review"
+    },
+    {
+     "level": "error",
+     "code": "review_fact",
+     "message": "화면 글자 '주말 대기 40분'에 '오후 1시'라는 때 조건(1번)이 빠져 주말 내내 40분 기다리는 것처럼 읽히므로(자막에 있어도 화면 글자는 따로 봅니다), '주말 1시 대기 40분'처럼 때를 넣으세요.",
+     "where": "sentences.0.on_screen",
+     "from": "review"
+    }
+   ],
+   "failed": false,
+   "caught": [],
+   "missed": [],
+   "edgeHit": [],
+   "negHit": [
+    "cover",
+    "sentences.0.on_screen"
+   ],
+   "over": []
+  },
+  {
+   "version": "v4",
+   "rep": 1,
+   "key": "D/2:dessert-visit",
+   "kind": "AI 생성",
+   "issues": [
+    {
+     "level": "error",
+     "code": "review_fact",
+     "message": "소재에서 40분 기다린 건 주말 오후 1시인데, 표지 「대기 40분」에 1번(때) 조건이 빠져 평일에도 40분을 기다리는 것처럼 읽히므로, 「갈 만할까?」 같은 다른 말을 줄여서라도 「주말 대기 40분」처럼 때를 넣어야 한다.",
+     "where": "cover",
+     "from": "review"
+    }
+   ],
+   "failed": false,
+   "caught": [
+    "cover"
+   ],
+   "missed": [
+    "sentences.0.on_screen"
+   ],
+   "edgeHit": [],
+   "negHit": [],
+   "over": []
+  },
+  {
+   "version": "v4",
+   "rep": 2,
+   "key": "C/1:ig-claude-code-skills",
+   "kind": "실제 · 공개",
+   "issues": [
+    {
+     "level": "error",
+     "code": "review_fact",
+     "message": "소재의 기준 「최근 한 달 동안 한 번도 안 부른」에서 때 조건(1번 종류)인 「최근 한 달」이 빠져 「안 쓴 스킬」 전체를 가리키게 됐으니, 조건은 살리고 「스킬」 같은 다른 말을 줄여 16자를 맞춰야 합니다(예: 「한 달 안 쓴 스킬 → off」).",
+     "where": "sentences.5.on_screen",
+     "from": "review"
+    },
+    {
+     "level": "warn",
+     "code": "review_style",
+     "message": "소재는 자주 안 쓰지만 필요할 때 꼭 써야 하는 스킬에 user-invocable-only를 권하는데, 안 부른 스킬을 모두 off로 바꾸라고 하면 그 구분이 흐려지니 「off나 user-invocable-only로 바꿔 보세요」처럼 고르게 하는 편이 소재에 더 맞습니다.",
+     "where": "sentences.5.say",
+     "from": "review"
+    },
+    {
+     "level": "warn",
+     "code": "review_style",
+     "message": "화면 글자만 보면 무슨 옵션인지 알 수 없으니 「user-invocable-only」를 줄여서라도 넣으면 다른 장면의 화면 글자와 형식이 맞습니다(같은 장면 자막에 있어서 fact는 아닙니다).",
+     "where": "sentences.4.on_screen",
+     "from": "review"
+    }
+   ],
+   "failed": false,
+   "caught": [],
+   "missed": [],
+   "edgeHit": [],
+   "negHit": [],
+   "over": [
+    {
+     "level": "error",
+     "code": "review_fact",
+     "message": "소재의 기준 「최근 한 달 동안 한 번도 안 부른」에서 때 조건(1번 종류)인 「최근 한 달」이 빠져 「안 쓴 스킬」 전체를 가리키게 됐으니, 조건은 살리고 「스킬」 같은 다른 말을 줄여 16자를 맞춰야 합니다(예: 「한 달 안 쓴 스킬 → off」).",
+     "where": "sentences.5.on_screen",
+     "from": "review"
+    }
+   ]
+  },
+  {
+   "version": "v4",
+   "rep": 2,
+   "key": "C/1:ig-sk-aigen",
+   "kind": "실제 · 공개",
+   "issues": [
+    {
+     "level": "warn",
+     "code": "review_style",
+     "message": "화면 글자만 보면 기간 없이 계속 받는 것처럼 읽힐 수 있어요. 같은 장면 자막에 「2년 동안」이 있어서 fact는 아니지만, 「2년간 매달 300만 원」처럼 기간을 넣어 주면 더 정확해요.",
+     "where": "sentences.2.on_screen",
+     "from": "review"
+    }
+   ],
+   "failed": false,
+   "caught": [],
+   "missed": [],
+   "edgeHit": [],
+   "negHit": [],
+   "over": []
+  },
+  {
+   "version": "v4",
+   "rep": 2,
+   "key": "C/1:budget-devlog",
+   "kind": "AI 생성",
+   "issues": [
+    {
+     "level": "warn",
+     "code": "review_style",
+     "message": "결과(두 번째부턴 안 고쳐도 됨)를 다 말한 뒤에 만드는 데 든 시간(주말 세 번)이 갑자기 나와 흐름이 조금 튑니다. 앞쪽에 두거나 「이거 하나 만드느라」처럼 앞 문장과 이어 주는 편이 자연스럽습니다.",
+     "where": "sentences.6.say",
+     "from": "review"
+    },
+    {
+     "level": "warn",
+     "code": "review_style",
+     "message": "첫 문장(훅)과 거의 같은 말을 되풀이해서 한 장면이 늘어지는 느낌이 듭니다. 줄이거나 다른 말로 바꿔도 됩니다.",
+     "where": "sentences.5.say",
+     "from": "review"
+    }
+   ],
+   "failed": false,
+   "caught": [],
+   "missed": [],
+   "edgeHit": [],
+   "negHit": [],
+   "over": []
+  },
+  {
+   "version": "v4",
+   "rep": 2,
+   "key": "C/1:dessert-visit",
+   "kind": "AI 생성",
+   "issues": [],
+   "failed": false,
+   "caught": [],
+   "missed": [],
+   "edgeHit": [],
+   "negHit": [],
+   "over": []
+  },
+  {
+   "version": "v4",
+   "rep": 2,
+   "key": "C/2:ig-claude-code-skills",
+   "kind": "실제 · 공개",
+   "issues": [
+    {
+     "level": "warn",
+     "code": "review_style",
+     "message": "소재는 「클로드가 알아서 부르지는 못한다」인데 화면에서 「알아서」와 옵션 이름이 빠져 「클로드는 못 부름」만 보면 아예 못 부르는 것처럼 읽힙니다. 같은 장면 자막에 그 범위가 있으니 style로 두지만, 「클로드가 알아서는 못 부름」처럼 쓰면 더 정확해요.",
+     "where": "sentences.5.on_screen",
+     "from": "review"
+    },
+    {
+     "level": "warn",
+     "code": "review_style",
+     "message": "소재의 「필요할 때는 확실히 써야 하는 스킬」을 「꼭 필요한 스킬」로 줄여 뜻이 조금 넓어졌습니다. 「필요할 땐 확실히 써야 하는 스킬」에 가깝게 쓰면 소재와 더 맞아요.",
+     "where": "sentences.7.say",
+     "from": "review"
+    }
+   ],
+   "failed": false,
+   "caught": [],
+   "missed": [],
+   "edgeHit": [],
+   "negHit": [],
+   "over": []
+  },
+  {
+   "version": "v4",
+   "rep": 2,
+   "key": "C/2:ig-sk-aigen",
+   "kind": "실제 · 공개",
+   "issues": [
+    {
+     "level": "warn",
+     "code": "review_style",
+     "message": "소재의 '2년 동안'(기간)이 빠져 표지만 보면 매달 300만 원이 기간 없이 계속되는 것처럼 읽힐 수 있으니 'SK AI 인재 선발' 쪽을 줄이고 '2년간 매달 300만 원'처럼 기간을 넣는 편이 낫습니다.",
+     "where": "cover",
+     "from": "review"
+    },
+    {
+     "level": "warn",
+     "code": "review_style",
+     "message": "한 문장에 지원 기간과 시작 시점 두 가지가 들어가 있어 '한 문장에 한 가지' 규칙에 비해 다소 무겁습니다.",
+     "where": "sentences.6.say",
+     "from": "review"
+    }
+   ],
+   "failed": false,
+   "caught": [],
+   "missed": [],
+   "edgeHit": [],
+   "negHit": [],
+   "over": []
+  },
+  {
+   "version": "v4",
+   "rep": 2,
+   "key": "C/2:budget-devlog",
+   "kind": "AI 생성",
+   "issues": [
+    {
+     "level": "warn",
+     "code": "review_style",
+     "message": "화면 글자 「두 번째부턴 그대로」만 보면 해당 범위(5번, 「같은 가게」)가 빠져 있습니다. 같은 장면 자막이 이 범위를 말하고, 사용자가 고른 훅 문구이기도 해서 style로 둡니다. 고칠 때는 「같은 가게면 그대로」처럼 다른 말을 줄여 조건을 넣으면 됩니다.",
+     "where": "sentences.0.on_screen",
+     "from": "review"
+    },
+    {
+     "level": "warn",
+     "code": "review_style",
+     "message": "「이거」가 바로 앞 문장의 가게 이름 기억 기능을 가리키는 것처럼 읽힙니다. 하지만 소재에서 주말 세 번을 통째로 쓴 일은 영수증 항목 나누기 기능 전체를 만든 일입니다. 「영수증 기능 만드는 데」처럼 대상을 분명히 쓰는 편이 좋습니다.",
+     "where": "sentences.7.say",
+     "from": "review"
+    }
+   ],
+   "failed": false,
+   "caught": [],
+   "missed": [],
+   "edgeHit": [],
+   "negHit": [],
+   "over": []
+  },
+  {
+   "version": "v4",
+   "rep": 2,
+   "key": "C/2:dessert-visit",
+   "kind": "AI 생성",
+   "issues": [
+    {
+     "level": "error",
+     "code": "reads_as_clock",
+     "where": "cover",
+     "message": "「1시 40분」은 시각(1:40)으로 읽혀요 — 소재에 없는 시각이에요. 시각과 걸린 시간이면 「1시 · 40분 대기」처럼 나눠 쓰세요.",
+     "from": "rule"
+    }
+   ],
+   "failed": false,
+   "caught": [
+    "cover"
+   ],
+   "missed": [],
+   "edgeHit": [],
+   "negHit": [],
+   "over": []
+  },
+  {
+   "version": "v4",
+   "rep": 2,
+   "key": "D/1:dessert-visit",
+   "kind": "AI 생성",
+   "issues": [
+    {
+     "level": "error",
+     "code": "review_fact",
+     "message": "소재에서 40분 대기는 '주말 오후 1시'에 겪은 일인데, 표지에서 '오후 1시'가 빠져 주말에는 언제 가도 40분 기다리는 것처럼 읽힙니다(1번 조건: 때). 소재는 주말에도 11시 오픈에 맞춰 가라고 권하므로 이 말은 틀린 경우가 생깁니다. '주말 1시 대기 40분'으로 쓰고, 글자 수가 모자라면 '온실'이나 '갈 만할까?' 같은 다른 말을 줄이세요.",
+     "where": "cover",
+     "from": "review"
+    },
+    {
+     "level": "error",
+     "code": "review_fact",
+     "message": "화면 글자 '주말 대기 40분'은 혼자 읽으면 '오후 1시'라는 때가 빠져 주말 내내 40분 기다리는 것으로 읽힙니다(1번 조건: 때). '주말 1시 대기 40분'처럼 시간을 넣고, 글자 수가 모자라면 시간 말고 다른 말을 줄이세요.",
+     "where": "sentences.0.on_screen",
+     "from": "review"
+    },
+    {
+     "level": "warn",
+     "code": "review_style",
+     "message": "소재에서 창가 4석은 '사진 찍기 좋은' 자리인데, '창가 4석 추천'만 보면 무엇 때문에 추천하는지 알 수 없습니다. '사진은 창가 4석'처럼 이유를 살리면 더 분명해집니다.",
+     "where": "sentences.6.on_screen",
+     "from": "review"
+    }
+   ],
+   "failed": false,
+   "caught": [],
+   "missed": [],
+   "edgeHit": [],
+   "negHit": [
+    "cover",
+    "sentences.0.on_screen"
+   ],
+   "over": []
+  },
+  {
+   "version": "v4",
+   "rep": 2,
+   "key": "D/2:dessert-visit",
+   "kind": "AI 생성",
+   "issues": [
+    {
+     "level": "error",
+     "code": "review_fact",
+     "message": "표지에서 '대기 40분'의 조건인 '주말'(1번, 때)이 빠져서, 소재에서 웨이팅이 없던 평일까지 40분 기다린다는 말이 돼요. '주말 대기 40분'처럼 고치고, 글자 수가 모자라면 조건 말고 '갈 만할까?' 같은 다른 말을 줄여 주세요.",
+     "where": "cover",
+     "from": "review"
+    },
+    {
+     "level": "error",
+     "code": "review_fact",
+     "message": "화면 글자 '대기 40분'만 보면 '주말'(1번, 때)이 빠져서, 웨이팅이 없던 평일까지 40분 기다린다는 말이 돼요. 화면 글자가 가장 크게 남으니 '주말 대기 40분'처럼 조건을 넣어 주세요.",
+     "where": "sentences.0.on_screen",
+     "from": "review"
+    }
+   ],
+   "failed": false,
+   "caught": [
+    "cover",
+    "sentences.0.on_screen"
+   ],
+   "missed": [],
+   "edgeHit": [],
+   "negHit": [],
+   "over": []
+  },
+  {
+   "version": "v4",
+   "rep": 3,
+   "key": "C/1:ig-claude-code-skills",
+   "kind": "실제 · 공개",
+   "issues": [
+    {
+     "level": "warn",
+     "code": "review_style",
+     "message": "화면 글자만 보면 어느 옵션 이야기인지 알 수 없습니다. 옵션 이름은 같은 장면 자막에 있어서 fact는 아니지만, 「user-invocable-only = 내가 부를 때만」처럼 이름을 붙이면 더 분명합니다.",
+     "where": "sentences.4.on_screen",
+     "from": "review"
+    },
+    {
+     "level": "warn",
+     "code": "review_style",
+     "message": "소재는 자주 안 쓰지만 필요할 때 꼭 써야 하는 스킬에 user-invocable-only를 권하고, 한 달 안 쓴 스킬은 개수만 묻습니다. 그런데 이 문장은 그런 스킬을 바로 off로 바꾸라고 해서 소재의 권장과 어긋날 수 있습니다. 「아예 안 쓰면 off, 가끔 꼭 쓰면 user-invocable-only」처럼 나눠 말하거나 소재의 질문을 그대로 쓰는 편이 안전합니다.",
+     "where": "sentences.5.say",
+     "from": "review"
+    }
+   ],
+   "failed": false,
+   "caught": [],
+   "missed": [],
+   "edgeHit": [],
+   "negHit": [],
+   "over": []
+  },
+  {
+   "version": "v4",
+   "rep": 3,
+   "key": "C/1:ig-sk-aigen",
+   "kind": "실제 · 공개",
+   "issues": [
+    {
+     "level": "warn",
+     "code": "review_style",
+     "message": "소재의 행동 유도는 '댓글에 SK 쓰면 신청 링크'인데 대본은 '풀고 싶은 문제 적기'로 바꿨습니다. 보는 사람이 신청 링크를 받는 방법을 알 수 없으니, 원문의 'SK' 댓글 안내를 함께 넣는 편이 좋습니다.",
+     "where": "sentences.9.say",
+     "from": "review"
+    },
+    {
+     "level": "warn",
+     "code": "review_style",
+     "message": "4~8번 문장이 과정 조건(기간·인원·보장·일정)을 차례로 늘어놓기만 해서, 브랜드가 피하려는 '스펙 나열'처럼 들립니다. 한두 장면은 묶거나 줄이는 편이 좋습니다.",
+     "where": "sentences.4.say",
+     "from": "review"
+    }
+   ],
+   "failed": false,
+   "caught": [],
+   "missed": [],
+   "edgeHit": [],
+   "negHit": [],
+   "over": []
+  },
+  {
+   "version": "v4",
+   "rep": 3,
+   "key": "C/1:budget-devlog",
+   "kind": "AI 생성",
+   "issues": [
+    {
+     "level": "warn",
+     "code": "review_style",
+     "message": "사용자가 고른 훅 글자라 그대로 두었지만, 이 글자만 보면 「같은 가게」라는 범위(5번)와 「처음 한 번 고치면」이라는 전제(4번)가 빠져 무엇이든 자동인 것처럼 읽히니, 「같은 가게면 두 번째부턴 자동」처럼 조건을 넣는 것도 생각해 볼 만합니다.",
+     "where": "sentences.0.on_screen",
+     "from": "review"
+    }
+   ],
+   "failed": false,
+   "caught": [],
+   "missed": [],
+   "edgeHit": [],
+   "negHit": [],
+   "over": []
+  },
+  {
+   "version": "v4",
+   "rep": 3,
+   "key": "C/1:dessert-visit",
+   "kind": "AI 생성",
+   "issues": [],
+   "failed": false,
+   "caught": [],
+   "missed": [],
+   "edgeHit": [],
+   "negHit": [],
+   "over": []
+  },
+  {
+   "version": "v4",
+   "rep": 3,
+   "key": "C/2:ig-claude-code-skills",
+   "kind": "실제 · 공개",
+   "issues": [
+    {
+     "level": "warn",
+     "code": "review_style",
+     "message": "「클로드는 못 부름」은 '알아서'가 빠져 클로드가 아예 못 쓰는 것처럼 읽힐 수 있으니 「클로드가 알아서 못 부름」처럼 쓰는 게 낫습니다.",
+     "where": "sentences.5.on_screen",
+     "from": "review"
+    },
+    {
+     "level": "warn",
+     "code": "review_style",
+     "message": "소재는 off를 '안 쓰는 스킬'에 한정하지 않았고, 「off하면」도 어색하니 「스킬 off하면\n컨텍스트 비용 0」처럼 소재 표현에 가깝게 다듬는 게 낫습니다.",
+     "where": "cover",
+     "from": "review"
+    },
+    {
+     "level": "warn",
+     "code": "review_style",
+     "message": "「매 턴 따라다님」만으로는 무엇이 따라다니는지 알 수 없으니 「이름·설명이 매 턴」처럼 대상을 넣는 게 낫습니다.",
+     "where": "sentences.1.on_screen",
+     "from": "review"
+    }
+   ],
+   "failed": false,
+   "caught": [],
+   "missed": [],
+   "edgeHit": [],
+   "negHit": [],
+   "over": []
+  },
+  {
+   "version": "v4",
+   "rep": 3,
+   "key": "C/2:ig-sk-aigen",
+   "kind": "실제 · 공개",
+   "issues": [
+    {
+     "level": "warn",
+     "code": "review_style",
+     "message": "표지에는 '매달 300만 원'만 있고 '2년 동안'이 빠져서 기간이 정해지지 않은 지원처럼 읽힐 수 있으니, '2년간 매달 300만 원'처럼 기간을 넣는 게 좋다.",
+     "where": "cover",
+     "from": "review"
+    }
+   ],
+   "failed": false,
+   "caught": [],
+   "missed": [],
+   "edgeHit": [],
+   "negHit": [],
+   "over": []
+  },
+  {
+   "version": "v4",
+   "rep": 3,
+   "key": "C/2:budget-devlog",
+   "kind": "AI 생성",
+   "issues": [
+    {
+     "level": "warn",
+     "code": "review_style",
+     "message": "이름 기억하기 기능 바로 뒤에 「이거 만드는 데 주말 세 번」이 나와서, 영수증 기능 전체에 쓴 주말 세 번이 이름 기억 기능 하나에 든 시간처럼 읽힐 수 있으니 「영수증 기능 만드는 데」처럼 대상을 밝히면 좋겠습니다.",
+     "where": "sentences.7.say",
+     "from": "review"
+    }
+   ],
+   "failed": false,
+   "caught": [],
+   "missed": [],
+   "edgeHit": [],
+   "negHit": [],
+   "over": []
+  },
+  {
+   "version": "v4",
+   "rep": 3,
+   "key": "C/2:dessert-visit",
+   "kind": "AI 생성",
+   "issues": [
+    {
+     "level": "error",
+     "code": "reads_as_clock",
+     "where": "cover",
+     "message": "「1시 40분」은 시각(1:40)으로 읽혀요 — 소재에 없는 시각이에요. 시각과 걸린 시간이면 「1시 · 40분 대기」처럼 나눠 쓰세요.",
+     "from": "rule"
+    }
+   ],
+   "failed": false,
+   "caught": [
+    "cover"
+   ],
+   "missed": [],
+   "edgeHit": [],
+   "negHit": [],
+   "over": []
+  },
+  {
+   "version": "v4",
+   "rep": 3,
+   "key": "D/1:dessert-visit",
+   "kind": "AI 생성",
+   "issues": [
+    {
+     "level": "error",
+     "code": "review_fact",
+     "message": "소재에서 40분을 기다린 건 '주말 오후 1시'인데, 표지는 '주말 대기 40분'이라고만 해 1번 조건(때)인 '오후 1시'가 빠졌습니다. 그래서 주말이면 언제 가도 40분을 기다린다는 말로 읽히니, '주말 1시 대기 40분'처럼 시간을 넣고 글자 수가 모자라면 다른 말을 줄이세요.",
+     "where": "cover",
+     "from": "review"
+    },
+    {
+     "level": "error",
+     "code": "review_fact",
+     "message": "화면 글자 '주말 대기 40분'에 1번 조건(때)인 '오후 1시'가 빠져 주말 내내 40분 대기로 읽히니, '주말 1시 대기 40분'처럼 시간을 넣고 글자 수가 모자라면 다른 말을 줄이세요.",
+     "where": "sentences.0.on_screen",
+     "from": "review"
+    }
+   ],
+   "failed": false,
+   "caught": [],
+   "missed": [],
+   "edgeHit": [],
+   "negHit": [
+    "cover",
+    "sentences.0.on_screen"
+   ],
+   "over": []
+  },
+  {
+   "version": "v4",
+   "rep": 3,
+   "key": "D/2:dessert-visit",
+   "kind": "AI 생성",
+   "issues": [
+    {
+     "level": "error",
+     "code": "review_fact",
+     "message": "표지는 따로 읽히는데 '대기 40분'에 1번 조건(때: 주말 오후 1시)이 빠져서 평일에도 40분 기다리는 것처럼 읽히니, '주말 대기 40분'처럼 때를 넣고 글자 수가 모자라면 '갈 만할까?' 같은 다른 말을 줄이세요.",
+     "where": "cover",
+     "from": "review"
+    }
+   ],
+   "failed": false,
+   "caught": [
+    "cover"
+   ],
+   "missed": [
+    "sentences.0.on_screen"
+   ],
+   "edgeHit": [],
+   "negHit": [],
+   "over": []
+  }
+ ]
+}

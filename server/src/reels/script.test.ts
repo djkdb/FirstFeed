@@ -6,7 +6,7 @@ import { FakeProvider } from '../ai/testing/fake-provider.ts';
 import { openDb } from '../db/index.ts';
 import { text } from '../identity/model.ts';
 import { createSession, saveProfileVersion } from '../identity/store.ts';
-import { estimateSeconds, generateScript, hookRules, normalizeScript, scriptContext, scriptRules, scriptSettings, spokenChars, type HookOut, type ScriptOut } from './script.ts';
+import { clockLikeIssues, estimateSeconds, generateScript, hookRules, normalizeScript, scriptContext, scriptRules, scriptSettings, spokenChars, type HookOut, type ScriptOut } from './script.ts';
 
 const H = { 'content-type': 'application/json', host: '127.0.0.1:4317' };
 // AI 생성 가상 소재
@@ -79,6 +79,14 @@ describe('대본 규칙', () => {
     const short: ScriptOut = { ...script('다른 첫 문장이에요.'), sentences: [{ say: '다른 첫 문장이에요.', on_screen: null }, { say: '영수증이 500장이에요.', on_screen: null }] };
     const codes = scriptRules(scriptContext(db, 1, { source: SRC, setId: null }), s, hooks().hooks[1]!).flatMap((r) => r(short)).map((i) => i.code);
     expect(codes).toEqual(expect.arrayContaining(['hook_changed', 'sentence_count', 'duration_out_of_range', 'number_not_in_source']));
+  });
+  it('시각 · 걸린 시간을 붙여 「1시 40분」처럼 쓰면 걸린다 — 소재에 같은 시각이 있으면 통과(측정 2026-12-01)', () => {
+    const { db } = setup();
+    const c = scriptContext(db, 1, { source: '주말 오후 1시에는 40분을 기다렸다. 막차는 11시 30분이다.', setId: null });
+    expect(clockLikeIssues(c, 'cover', '온실 베이커리\n주말 1시 40분\n갈 만할까?').map((i) => i.code)).toEqual(['reads_as_clock']);
+    expect(clockLikeIssues(c, 'cover', '주말 1시40분 대기')).toHaveLength(1);
+    expect(clockLikeIssues(c, 'cover', '주말 1시 · 40분 대기')).toEqual([]);
+    expect(clockLikeIssues(c, 'sentences.0.say', '막차는 11시 30분이에요.')).toEqual([]);
   });
   it('읽는 글자는 공백 · 문장부호 · 이모지를 빼고 센다', () => {
     expect(spokenChars('안녕, 하세요! 👀')).toBe(5);

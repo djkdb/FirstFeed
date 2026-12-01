@@ -85,8 +85,26 @@ export function hookRules(c: ScriptContext, s: Settings): Rule<HookOut>[] {
   ];
 }
 
+/**
+ * 「1시 40분」처럼 시각 · 걸린 시간 두 숫자를 붙여 쓰면 시각(1:40)으로 읽힌다 — 숫자 하나하나는 소재에 있어 근거 규칙은 통과한다.
+ * 계기(2026-12-01 자기 평가 v4 측정): 「주말 1시 40분 / 갈 만할까?」 표지가 저장됐다(소재: 주말 오후 1시에 40분을 기다렸다).
+ * 소재에 같은 「N시 M분」이 있으면(진짜 시각) 통과
+ */
+const CLOCK = /(\d{1,2})\s*시\s*(\d{1,2})\s*분/g;
+export function clockLikeIssues(c: ScriptContext, where: string, text: string): Issue[] {
+  const src = [...c.grounding.source, ...(c.grounding.userInput ?? [])].map(normalizeForQuote).join('\n');
+  return [...text.matchAll(CLOCK)]
+    .filter((m) => !src.includes(`${m[1]}시${m[2]}분`))
+    .map((m) => issue(where, 'reads_as_clock', `「${m[0]}」은 시각(${m[1]}:${m[2]!.padStart(2, '0')})으로 읽혀요 — 소재에 없는 시각이에요. 시각과 걸린 시간이면 「${m[1]}시 · ${m[2]}분 대기」처럼 나눠 쓰세요.`));
+}
+
 export function scriptRules(c: ScriptContext, s: Settings, hook: Hook): Rule<ScriptOut>[] {
   return [
+    // 붙여 쓴 시각처럼 읽히는 숫자 — 말 · 화면 글자 · 표지 모두
+    (d) => [
+      ...d.sentences.flatMap((x, i) => [...clockLikeIssues(c, `sentences.${i}.say`, x.say), ...(x.on_screen ? clockLikeIssues(c, `sentences.${i}.on_screen`, x.on_screen) : [])]),
+      ...clockLikeIssues(c, 'cover', d.cover),
+    ],
     (d) => {
       const out: Issue[] = [];
       d.sentences.forEach((x, i) => {

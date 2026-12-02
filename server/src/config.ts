@@ -318,6 +318,8 @@ export const DEFAULTS = {
   'reels.motion': { minHoldFrames: 12, subtitleMaxEnter: 8, subtitleMaxExit: 6, maxEnterFrames: 30, maxExitFrames: 20, maxTransitionFrames: 20, maxEmphasis: 2 },
   /** 선택 기능 받아쓰기(faster-whisper) 모델 — 클수록 정확하고 느리다(결정 2026-11-06) */
   'reels.whisperModel': 'small',
+  /** 받아쓰기 프로그램이 「없음」이었을 때 다시 확인하기까지(초) — 확인마다 python3 를 띄워서, 릴스 화면을 열 때마다 하지 않는다. 「있음」은 다시 확인하지 않는다 */
+  'reels.whisperRecheckSeconds': 30,
   /**
    * 성과 분석(FR-IN-2~6 · 사용자 결정 2026-11-22). 숫자는 앱이 Metricool 공식 MCP 서버에서 직접 받는다(AI 를 거치지 않음).
    * mcpUrl 은 2026-11-22 에 확인한 주소(인증 없이 POST → 401 + resource_metadata). 인증 서버 주소는 실행할 때 메타데이터에서 읽는다

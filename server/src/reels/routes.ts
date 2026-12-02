@@ -112,7 +112,7 @@ export function reelRoutes(ai: AiService, jobs: JobStore, dataDir = env.dataDir,
       },
     )
     .get('/', async (c) =>
-      c.json({ reels: listReels(db, BRAND_ID), brand: reelBrand(db, BRAND_ID), guide: guide(), fonts: FONTS.map((f) => ({ id: f.id, name: f.name })), whisper: await hasWhisper(), browser: remotionBrowser() !== null, motionLimits: getSetting(db, 'reels.motion') }),
+      c.json({ reels: listReels(db, BRAND_ID), brand: reelBrand(db, BRAND_ID), guide: guide(), fonts: FONTS.map((f) => ({ id: f.id, name: f.name })), whisper: await hasWhisper({ recheckSeconds: getSetting(db, 'reels.whisperRecheckSeconds') }), browser: remotionBrowser() !== null, motionLimits: getSetting(db, 'reels.motion') }),
     )
     .post(
       '/',
@@ -277,7 +277,7 @@ export function reelRoutes(ai: AiService, jobs: JobStore, dataDir = env.dataDir,
         return b.success ? b.data : c.json(bad('받아쓸 파일을 고르세요.'), 400);
       }),
       async (c) => {
-        if (!(await hasWhisper())) return c.json(bad('받아쓰기 프로그램(faster-whisper)이 없어요.', '선택 기능이에요. 쓰려면 터미널에서 `pip install faster-whisper` 를 실행한 뒤 다시 누르세요.'), 400);
+        if (!(await hasWhisper({ recheckSeconds: 0, fresh: true }))) return c.json(bad('받아쓰기 프로그램(faster-whisper)이 없어요.', '선택 기능이에요. 쓰려면 터미널에서 `pip install faster-whisper` 를 실행한 뒤 다시 누르세요.'), 400);
         const full = mediaPath(dataDir, id(c), c.req.valid('json').file);
         if (!full) return c.json(bad('파일을 찾지 못했어요.'), 404);
         try {

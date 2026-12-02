@@ -13,6 +13,7 @@ import { contrast, themeColors } from './color.ts';
 import { defaultTextStyle, estimateTextBox, inside, newReelDoc, scriptToSubtitles, snap, splitClip, totalFrames, type ReelDoc } from './model.ts';
 import { sniffMedia } from './media.ts';
 import { textColor } from './textColor.ts';
+import { hasWhisper } from './transcribe.ts';
 
 const H = { host: 'localhost:4317' };
 const J = { ...H, 'content-type': 'application/json' };
@@ -83,6 +84,20 @@ describe('올리기 형식 — 이름 · 확장자를 믿지 않는다', () => {
     expect(sniffMedia(Buffer.from('\x00\x00\x00\x14ftypqt  ', 'latin1'))).toEqual({ ext: 'mov', kind: 'video' });
     expect(sniffMedia(Buffer.from('ID3\x04', 'latin1'))).toEqual({ ext: 'mp3', kind: 'audio' });
     expect(sniffMedia(Buffer.from('<script>', 'latin1'))).toBeNull();
+  });
+});
+
+describe('받아쓰기 설치 확인 — 화면을 열 때마다 python3 를 띄우지 않는다', () => {
+  it('같은 확인은 기억한 결과를 쓰고, fresh 는 새로 · 「없음」은 recheckSeconds 가 지나야 다시 본다', async () => {
+    const t0 = 1_000_000;
+    const a = hasWhisper({ recheckSeconds: 30, fresh: true, now: t0 });
+    expect(hasWhisper({ recheckSeconds: 30, now: t0 + 1000 })).toBe(a);
+    const found = await a;
+    const later = hasWhisper({ recheckSeconds: 30, now: t0 + 31_000 });
+    // 있으면 계속 같은 결과, 없으면 30초 뒤에 다시 확인(이 컴퓨터에 깔렸는지에 따라 둘 중 하나)
+    if (found) expect(later).toBe(a);
+    else expect(later).not.toBe(a);
+    expect(hasWhisper({ recheckSeconds: 30, fresh: true, now: t0 + 32_000 })).not.toBe(later);
   });
 });
 

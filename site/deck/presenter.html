@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>발표자 창 — FirstFeed</title>
+<meta name="robots" content="noindex">
+<!-- 발표자 창: 발표 화면(index.html)에서 P 를 누르면 열린다. 같은 브라우저의 BroadcastChannel 로 지금 장 · 노트를 받고, 여기서 넘겨도 된다 -->
+<style>
+  @font-face{font-family:"Pretendard";src:url("vendor/fonts/PretendardVariable.woff2") format("woff2");font-weight:100 900}
+  body{margin:0;background:#0b0d14;color:#eef1f8;font-family:"Pretendard",sans-serif;display:grid;grid-template-rows:auto 1fr auto;height:100vh}
+  header{display:flex;align-items:center;gap:20px;padding:18px 26px;border-bottom:1px solid #20263a;font-size:18px}
+  #pos{font-variant-numeric:tabular-nums;color:#699EFE;font-weight:700}
+  #label{font-size:26px;font-weight:800}
+  #timer{margin-left:auto;font-variant-numeric:tabular-nums;font-size:28px;font-weight:700}
+  main{padding:26px 30px;overflow:auto}
+  #notes{font-size:30px;line-height:1.6;max-width:62ch;white-space:pre-wrap}
+  footer{display:flex;align-items:center;gap:14px;padding:16px 26px;border-top:1px solid #20263a;color:#8D97AE;font-size:18px}
+  button{font:inherit;font-size:20px;padding:12px 22px;border-radius:12px;border:1px solid #2c3550;background:#151a2a;color:#eef1f8;cursor:pointer}
+  button.main{background:#007EEC;border-color:#007EEC}
+  #wait{color:#8D97AE}
+</style>
+</head>
+<body>
+<header><span id="pos">— / —</span><span id="label">발표 화면을 기다리는 중</span><span id="timer">00:00</span></header>
+<main><div id="notes"><span id="wait">발표 화면(index.html)을 같은 브라우저에서 열어 두세요.</span></div></main>
+<footer>다음 장: <b id="next">—</b><span style="flex:1"></span><button id="prev">← 이전</button><button id="nextb" class="main">다음 →</button><button id="reset">시간 다시</button></footer>
+<script>
+  const bc = new BroadcastChannel('firstfeed-deck');
+  const $ = (id) => document.getElementById(id);
+  bc.onmessage = (e) => {
+    const d = e.data; if (d?.type !== 'state') return;
+    $('pos').textContent = `${d.i + 1} / ${d.n} · 단계 ${d.step + 1}/${d.steps}`;
+    $('label').textContent = d.label; $('notes').textContent = d.notes || '(노트 없음)'; $('next').textContent = d.next;
+  };
+  bc.postMessage({ type: 'hello' });
+  $('prev').onclick = () => bc.postMessage({ type: 'prev' });
+  $('nextb').onclick = () => bc.postMessage({ type: 'next' });
+  addEventListener('keydown', (e) => {
+    if (['ArrowRight', ' ', 'PageDown', 'Enter'].includes(e.key)) { e.preventDefault(); bc.postMessage({ type: 'next' }); }
+    if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); bc.postMessage({ type: 'prev' }); }
+  });
+  let t0 = Date.now();
+  $('reset').onclick = () => (t0 = Date.now());
+  setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); $('timer').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }, 500);
+</script>
+</body>
+</html>

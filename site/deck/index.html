@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FirstFeed — 최종 발표</title>
+<meta name="robots" content="noindex">
+<!--
+  최종 발표 자료 — 시안 4장(2026-12-02, 사용자 지시 「ppt 작업도 html three js로 · 2500 · 5000 기념 릴스, zero 시리즈 소개 릴스 느낌」).
+  결: 운영자 계정 릴스(insta_auto 레포의 2,500 쇼릴 · Z 시리즈 시작 쇼릴 · UN 시리즈를 프레임으로 찍어 본 것)에서 가져온 것은 보이는 문법뿐 —
+  남색 검정 바탕 + 별가루 · 위 HUD(계정 · 세 칸 · 가는 선 · 고정폭 장 번호) · 점이 모여 숫자/글자가 됨 · 빛 번짐 · 큰 숫자 + 작은 고정폭 출처 · 세 칸 로고.
+  코드는 그 레포에서 가져오지 않고 새로 짰다. 색은 계정 파랑 세 칸(#A7C2FE · #699EFE · #007EEC)만.
+  숫자는 레포에서 센 값만(장마다 출처 · 센 날짜). 인터넷 없이도 돌도록 three.js(MIT) · 글꼴(OFL)은 vendor/ 에 같이 둔다.
+  넘기기: → · 스페이스 · 클릭(오른쪽 절반) / ← · 클릭(왼쪽 절반) / R 다시 재생 / F 전체 화면. 주소 #2 로 바로 그 장.
+-->
+<style>
+  @font-face{font-family:"Pretendard";src:url("vendor/fonts/PretendardVariable.woff2") format("woff2");font-weight:100 900;font-display:block}
+  @font-face{font-family:"JBM";src:url("vendor/fonts/JetBrainsMono-latin-var.woff2") format("woff2");font-weight:100 800;font-display:block}
+  :root{
+    --c1:#A7C2FE;--c2:#699EFE;--c3:#007EEC;--bg:#04060C;--ink:#F4F6FB;--muted:#8E9AB5;--dim:#56607A;
+    --kr:"Pretendard",-apple-system,"Apple SD Gothic Neo",sans-serif;
+    /* JetBrains Mono 에는 한글이 없어 한글은 Pretendard 로 떨어지게 */
+    --mono:"JBM","Pretendard",ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#000;overflow:hidden}
+  body{color:var(--ink);font-family:var(--kr);-webkit-font-smoothing:antialiased;word-break:keep-all}
+  /* 1920×1080 판을 창에 맞춰 줄이고 남는 곳은 검정 */
+  #stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;margin:-540px 0 0 -960px;background:var(--bg);overflow:hidden;transform-origin:50% 50%;cursor:default}
+  #gl{position:absolute;inset:0;width:1920px;height:1080px;display:block}
+  #vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 50%,transparent 55%,rgba(0,0,0,.55) 100%)}
+
+  /* HUD — 릴스 위 테의 결: 계정 · 세 칸 · 가는 선 · 장 번호 */
+  #hud{position:absolute;inset:0;pointer-events:none;z-index:20;color:var(--c1)}
+  #hud .t{position:absolute;top:52px;font:600 22px/1 var(--mono);letter-spacing:.06em}
+  #hud .l{left:80px}
+  #hud .r{right:80px;display:flex;align-items:center;gap:14px}
+  #hud .mini{display:flex;gap:4px}
+  #hud .mini i{width:12px;height:12px;display:block}
+  #hud .rule{position:absolute;left:80px;right:80px;top:92px;height:1.5px;background:currentColor;opacity:.3;transform-origin:0 0}
+  #hud .chap{position:absolute;left:80px;top:112px;font:500 18px/1 var(--mono);letter-spacing:.08em;opacity:.6}
+  #hud .bar{position:absolute;left:80px;right:80px;bottom:44px;height:2px;background:rgba(167,194,254,.12)}
+  #hud .bar i{position:absolute;inset:0;background:var(--c2);transform-origin:0 0;transform:scaleX(0)}
+
+  .slide{position:absolute;inset:0;z-index:10;visibility:hidden}
+  .slide.on{visibility:visible}
+  .ab{position:absolute;will-change:transform,opacity}
+  .ctr{left:0;right:0;text-align:center}
+  .ch{display:inline-block;white-space:pre;will-change:transform,opacity}
+  .kick{font:500 22px/1 var(--mono);letter-spacing:.08em;color:var(--c2)}
+  .src{font:500 19px/1.5 var(--mono);color:var(--dim);letter-spacing:.02em}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+  /* 1 표지 */
+  .cover-line{top:690px;font:700 54px/1.25 var(--kr);letter-spacing:-.02em}
+  .cover-line b{color:var(--c1);font-weight:700}
+  .cover-sub{top:790px;font:500 22px/1 var(--mono);letter-spacing:.06em;color:var(--muted)}
+
+  /* 2 숫자 — 기념 릴스의 「저장 5,541」 결 */
+  .h2{font:700 56px/1.2 var(--kr);letter-spacing:-.025em}
+  .h2 .g{color:var(--dim)}
+  .stats{left:120px;right:120px;top:380px;display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
+  .stat .ic{display:block;margin:0 auto 18px;width:52px;height:52px;color:var(--c1)}
+  .stat .lab{font:600 30px/1 var(--kr);color:var(--c2)}
+  .stat .num{margin-top:18px;font:800 156px/1 var(--kr);letter-spacing:-.03em;font-variant-numeric:tabular-nums;text-shadow:0 0 34px rgba(105,158,254,.55),0 0 2px rgba(255,255,255,.6)}
+  .stat .num small{font-size:44px;font-weight:700;letter-spacing:0;margin-left:6px;color:var(--ink)}
+  .stat .src{margin-top:22px}
+  .say{top:880px;font:600 34px/1.4 var(--kr);color:var(--muted);letter-spacing:-.015em}
+  .say b{color:var(--ink);font-weight:700}
+
+  /* 3 사례 — 큰 숫자는 점으로, 의심은 하나씩 */
+  .case-h{left:120px;top:232px;width:820px}
+  .hyp{left:120px;width:780px;display:grid;grid-template-columns:150px 1fr;gap:22px;align-items:start}
+  .hyp .tag{font:600 22px/1.5 var(--mono);color:var(--c2);padding-top:6px}
+  .hyp .tag.x{color:var(--dim)}
+  .hyp b{display:block;font:700 34px/1.3 var(--kr);letter-spacing:-.02em}
+  .hyp b s{text-decoration-thickness:3px;text-decoration-color:rgba(142,154,181,.8);color:var(--muted)}
+  .hyp span{display:block;margin-top:8px;font:500 24px/1.5 var(--kr);color:var(--muted)}
+  .hyp.ok b{color:var(--c1)}
+  .num-lab{left:1060px;width:700px;text-align:center;top:300px;font:600 28px/1 var(--kr);color:var(--c2)}
+  .num-unit{left:1060px;width:700px;text-align:center;top:690px;font:600 30px/1 var(--kr);color:var(--muted)}
+  .num-unit b{color:var(--ink)}
+  .lesson{left:120px;right:120px;top:930px;font:600 28px/1.4 var(--kr);color:var(--muted)}
+  .lesson b{color:var(--ink)}
+
+  /* 4 끝 */
+  .end-links{top:780px;font:500 24px/1.8 var(--mono);color:var(--muted);letter-spacing:.03em}
+  .end-links b{color:var(--c1);font-weight:600}
+  .end-q{top:880px;font:600 30px/1 var(--kr);color:var(--ink)}
+
+  #hint{position:fixed;right:14px;bottom:10px;font:500 12px/1 var(--mono);color:#444b5c;z-index:30;pointer-events:none}
+  body.cap #hint{display:none}
+</style>
+</head>
+<body>
+<div id="stage" aria-roledescription="발표 자료">
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <div id="vignette"></div>
+
+  <div id="hud" aria-hidden="true">
+    <div class="t l">@zun_it_ · FirstFeed</div>
+    <div class="t r"><span class="mini"><i style="background:var(--c1)"></i><i style="background:var(--c2)"></i><i style="background:var(--c3)"></i></span><span id="hud-r">CUVIC 2026</span></div>
+    <div class="rule" id="hud-rule"></div>
+    <div class="chap" id="hud-chap">01 / 04</div>
+    <div class="bar"><i id="hud-bar"></i></div>
+  </div>
+
+  <!-- 1 표지: 세 칸이 날아와 자리 잡고, 점이 모여 「FirstFeed」 -->
+  <section class="slide" data-k="cover" data-label="표지" aria-label="표지">
+    <h1 class="sr">FirstFeed — 올리기 전에, 30일 뒤 내 계정부터</h1>
+    <div class="ab ctr cover-line" data-at="2.3" data-split>올리기 전에, <b>30일 뒤 내 계정</b>부터.</div>
+    <div class="ab ctr cover-sub" data-at="3.1">CUVIC 바이브 코딩 대회 · 최종 발표 · 이성준</div>
+  </section>
+
+  <!-- 2 숫자: 만든 과정 — 기념 릴스처럼 숫자가 굴러 올라간다 -->
+  <section class="slide" data-k="stats" data-label="⑤ 회고 · 과정 숫자" aria-label="만든 과정을 숫자로">
+    <div class="ab kick" style="left:120px;top:190px" data-at="0.1">⑤ 회고 · 2026-12-02 기준</div>
+    <h2 class="ab h2" style="left:120px;top:232px" data-at="0.25" data-split>만든 과정을, <span class="g">숫자로.</span></h2>
+    <div class="ab stats">
+      <div class="stat" data-at="0.6">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v6.8M12 15.2V22"/></svg>
+        <div class="lab">커밋</div>
+        <div class="num"><span data-count="491" data-at="0.7">0</span></div>
+        <div class="src">git rev-list --count HEAD</div>
+      </div>
+      <div class="stat" data-at="1.2">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg>
+        <div class="lab">개발 일지</div>
+        <div class="num"><span data-count="62" data-at="1.3">0</span><small>편</small></div>
+        <div class="src">docs/devlog/2026-*.md</div>
+      </div>
+      <div class="stat" data-at="1.8">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/></svg>
+        <div class="lab">겪은 오류</div>
+        <div class="num"><span data-count="34" data-at="1.9">0</span><small>개</small></div>
+        <div class="src">docs/errors.md · 원인의 모양으로</div>
+      </div>
+    </div>
+    <div class="ab ctr say" data-at="3.2">「AI가 다 했다」도, 「내가 다 짰다」도 아니다 — <b>시킨 것 · 확인한 것 · 멈춰 세운 것</b>.</div>
+  </section>
+
+  <!-- 3 사례: 360초 제한 호출이 4,172초 — 큰 숫자는 점으로, 의심을 하나씩 지운다 -->
+  <section class="slide" data-k="case" data-label="④ 트러블슈팅 · 사례 1" aria-label="트러블슈팅 사례 1">
+    <div class="ab kick" style="left:120px;top:190px" data-at="0.1">④ 트러블슈팅 · 사례 1</div>
+    <h2 class="ab h2 case-h" data-at="0.25" data-split>「opus가 느리다」고 <span class="g">읽었다.</span></h2>
+    <div class="ab num-lab" data-at="0.4">제한 360초 호출에 찍힌 시간</div>
+    <p class="sr">제한 360초 호출이 4,172초로 기록됐다.</p>
+    <div class="ab num-unit" data-at="1.9"><b>초</b> · 제한의 11배가 넘는다</div>
+    <div class="ab hyp" style="top:380px" data-at="2.4" data-strike="3.4">
+      <div class="tag x">의심 1 ✕</div>
+      <div><b><s>opus가 특정 시간대에 늦다</s></b><span>한도 사용률이 5% — 한도도 아니었다</span></div>
+    </div>
+    <div class="ab hyp" style="top:540px" data-at="3.8" data-strike="4.8">
+      <div class="tag x">의심 2 ✕</div>
+      <div><b><s>단조 시계는 잠든 동안 멈춘다</s></b><span>SIGSTOP 8초 실험 — 단조 시계도 8,971ms 흘렀다</span></div>
+    </div>
+    <div class="ab hyp ok" style="top:700px" data-at="5.3">
+      <div class="tag">원인 ✓</div>
+      <div><b>덮개를 닫아 잠들었다</b><span>멈춘 건 프로세스 — pmset 로그에 Clamshell Sleep</span></div>
+    </div>
+    <div class="ab lesson" data-at="6.4">다시 안 겪게: <b>측정 도구를 고치면, 그 상황을 일부러 만들어 확인한다.</b></div>
+    <div class="ab src" style="left:120px;top:990px" data-at="6.6">docs/contest/트러블슈팅-사례.md · devlog 2026-10-14-03 · 2026-10-15-02</div>
+  </section>
+
+  <!-- 4 끝: 점이 모여 「고맙습니다」, 세 칸이 차례로 켜진다 -->
+  <section class="slide" data-k="end" data-label="마무리" aria-label="마무리">
+    <h2 class="sr">고맙습니다</h2>
+    <div class="ab ctr end-links" data-at="2.2"><b>github.com/djkdb/FirstFeed</b> · djkdb.github.io/FirstFeed · @zun_it_</div>
+    <div class="ab ctr end-q" data-at="2.8">질문 받겠습니다.</div>
+  </section>
+</div>
+<div id="hint">← → 넘기기 · R 다시 · F 전체 화면</div>
+
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/jsm/"}}</script>
+<script type="module" src="deck.js"></script>
+</body>
+</html>

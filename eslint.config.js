@@ -5,12 +5,18 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['**/node_modules/**', '**/dist/**', 'data/**', 'exports/**', 'tests/fixtures/**'] },
+  // site/deck/vendor 는 가져온 three.js · 글꼴(우리 코드 아님)
+  { ignores: ['**/node_modules/**', '**/dist/**', 'data/**', 'exports/**', 'tests/fixtures/**', 'site/deck/vendor/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
     files: ['server/**/*.ts', 'scripts/**/*.ts', '*.config.{js,ts}'],
     languageOptions: { globals: globals.node },
+  },
+  {
+    // 발표 자료(브라우저에서 바로 도는 모듈)
+    files: ['site/**/*.js'],
+    languageOptions: { globals: globals.browser },
   },
   {
     files: ['app/**/*.{ts,tsx}'],

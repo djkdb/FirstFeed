@@ -32,7 +32,8 @@
   #light{position:absolute;left:0;top:0;width:1500px;height:1100px;margin:-550px 0 0 -750px;border-radius:50%;pointer-events:none;
     background:radial-gradient(closest-side,rgba(74,120,230,.42),rgba(40,80,190,.16) 55%,transparent);transform:translate(var(--lx,1380px),var(--ly,330px));transition:transform 1.6s cubic-bezier(.22,1,.36,1)}
   #space{position:absolute;inset:0;width:1920px;height:1080px;display:block;pointer-events:none}
-  #gl{position:absolute;inset:0;width:1920px;height:1080px;display:block;pointer-events:none}
+  /* 3D(노트북)는 「불 꺼짐」 어둠(#dark, z 9)보다 위 — 범인만 보이게 */
+  #gl{position:absolute;inset:0;width:1920px;height:1080px;display:block;pointer-events:none;z-index:11}
   #grain{position:absolute;inset:0;pointer-events:none;z-index:50;opacity:.06;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
   .foot{position:absolute;bottom:40px;font:600 18px/1 var(--kr);color:var(--dim);z-index:30;display:flex;align-items:center;gap:4px}
   .foot.l{left:72px}.foot.r{right:72px;font-family:var(--mono);font-weight:500}
@@ -172,11 +173,18 @@
   .hub-title{left:144px;top:370px;font:800 150px/1 var(--kr);letter-spacing:-.05em}
   .hub-line{left:150px;top:560px;font:700 60px/1.25 var(--kr);letter-spacing:-.03em;color:var(--muted)}
   .hub-line b{color:var(--ink)}
-  .hub-by{left:152px;top:760px;font:500 24px/1 var(--mono);color:var(--dim);letter-spacing:.06em}
+  .hub-by{left:152px;top:760px;font:500 26px/1 var(--mono);color:var(--dim);letter-spacing:.06em}
   .hub-k{left:152px;top:330px;font:600 26px/1 var(--mono);color:var(--c2);letter-spacing:.06em}
   .hub-no{left:144px;top:390px;font:800 190px/1 var(--mono);letter-spacing:-.04em;color:#8FB4FF}
   .hub-t{left:150px;top:610px;font:800 100px/1.1 var(--kr);letter-spacing:-.04em}
   .hub-d{left:152px;top:760px;font:500 34px/1.5 var(--kr);color:var(--muted)}
+  /* 피드로 돌아온 화면 — 가운데에 그 장의 칸 그림(가장자리는 바탕에 녹게), 아래에 9칸 진행 막대 */
+  .hub-art,.side-art{object-fit:cover;pointer-events:none;-webkit-mask-image:radial-gradient(closest-side,#000 58%,transparent 100%);mask-image:radial-gradient(closest-side,#000 58%,transparent 100%)}
+  .hub-art{left:640px;top:200px;width:600px;height:600px}
+  .hub-prog{left:152px;top:870px;display:flex;gap:10px}
+  .hub-prog i{width:46px;height:6px;border-radius:3px;background:rgba(167,194,254,.18)}
+  .hub-prog i.done{background:var(--c2)}
+  .hub-prog i.now{background:#fff;box-shadow:0 0 12px rgba(167,194,254,.7)}
   .cover-mark{left:0;right:0;top:470px;text-align:center;font:800 168px/1 var(--kr);letter-spacing:-.05em}
   .cover-line{left:0;right:0;top:700px;text-align:center;font:600 46px/1.3 var(--kr);color:var(--muted);letter-spacing:-.02em}
   .cover-line b{color:var(--ink)}
@@ -190,7 +198,7 @@
   .stepc{width:820px;display:grid;grid-template-columns:56px 1fr;gap:24px;align-items:center;padding:24px 30px;white-space:normal}
   .stepc .n{width:56px;height:56px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(160deg,var(--c2),var(--c3));font:800 26px/1 var(--mono);color:#fff}
   .stepc b{display:block;font:700 38px/1.25 var(--kr)}
-  .stepc span{display:block;margin-top:6px;font:500 25px/1.4 var(--kr);color:var(--muted)}
+  .stepc span{display:block;margin-top:6px;font:500 28px/1.4 var(--kr);color:var(--muted)}
   .rail{position:absolute;left:1086px;top:330px;width:3px;height:530px;background:linear-gradient(var(--c3),var(--c1));transform-origin:0 0;transform:scaleY(var(--p,0));transition:transform 1s var(--ease);border-radius:3px;box-shadow:0 0 18px rgba(0,128,238,.6);z-index:0}
 
   .card{left:1130px;top:170px;width:560px;height:700px;border-radius:28px;overflow:hidden;background:linear-gradient(170deg,#101a36,#060a16);border:1px solid rgba(167,194,254,.3);
@@ -218,11 +226,11 @@
   .loop .dot{position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 0 24px 6px rgba(105,158,254,.9);offset-path:circle(270px at 360px 360px);offset-anchor:50% 50%;animation:orbit 4.8s linear infinite}
   @keyframes orbit{to{offset-distance:100%}}
   .loop .node{position:absolute;transform:translate(-50%,-50%);font:700 32px/1.2 var(--kr);text-align:center;white-space:nowrap;padding:14px 22px;font-size:30px}
-  .loop .node small{display:block;margin-top:6px;font:500 20px/1 var(--mono);color:var(--c2);letter-spacing:.02em}
+  .loop .node small{display:block;margin-top:6px;font:500 24px/1 var(--mono);color:var(--c2);letter-spacing:.02em}
   .loop .node.code{color:var(--c1);border-color:rgba(105,158,254,.8)}
 
   .ed{left:120px;top:440px;width:1680px;border-radius:22px;overflow:hidden;background:#0A0F1E;border:1px solid rgba(167,194,254,.25);box-shadow:0 30px 80px rgba(0,0,0,.55)}
-  .ed .bar{display:flex;align-items:center;gap:10px;padding:16px 22px;border-bottom:1px solid rgba(167,194,254,.12);font:500 20px/1 var(--mono);color:var(--muted)}
+  .ed .bar{display:flex;align-items:center;gap:10px;padding:16px 22px;border-bottom:1px solid rgba(167,194,254,.12);font:500 24px/1 var(--mono);color:var(--muted)}
   .ed .bar i{width:13px;height:13px;border-radius:50%;background:#2a3150}
   .ed .bar span{margin-left:10px}
   .ed .code{padding:30px 34px;font:500 30px/1.8 var(--mono)}
@@ -252,15 +260,15 @@
   .demo-bg{left:260px;top:120px;width:1400px;border-radius:24px;filter:blur(22px) saturate(1.1);opacity:.28}
   .need{font:600 26px/1.5 var(--kr);color:var(--muted)}
   .need b{color:var(--ink)}
-  .who{position:absolute;font:600 22px/1.4 var(--kr);color:var(--muted)}
-  .learnc{width:520px;white-space:normal;padding:30px 34px}
+  .who{position:absolute;font:600 27px/1.45 var(--kr);color:var(--muted)}
+  .learnc{width:520px;white-space:normal;padding:32px 36px}
   .learnc h3{margin:0;font:800 44px/1.1 var(--kr);color:#8FB4FF}
-  .learnc p{margin:16px 0 0;font:500 25px/1.5 var(--kr);color:#D6DCEA}
+  .learnc p{margin:16px 0 0;font:500 29px/1.5 var(--kr);color:#D6DCEA}
   /* 인용 카드 — 문장이 주인공, 말한 사람은 아래 작게 */
   .quotec{width:530px}
   .quotec q{margin:0!important;font:700 34px/1.4 var(--kr)!important;color:#fff!important}
-  .quotec h4{margin:18px 0 0;font:500 20px/1.4 var(--mono);color:var(--muted)}
-  .learnc q{display:block;margin-top:16px;padding-left:16px;border-left:3px solid var(--c2);font:600 24px/1.45 var(--kr);color:var(--c1);quotes:none}
+  .quotec h4{margin:18px 0 0;font:500 23px/1.4 var(--mono);color:var(--muted)}
+  .learnc q{display:block;margin-top:16px;padding-left:16px;border-left:3px solid var(--c2);font:600 28px/1.45 var(--kr);color:var(--c1);quotes:none}
 
   .est{display:inline-block;padding:10px 18px;border:1.5px dashed rgba(167,194,254,.5);border-radius:999px;font:600 22px/1 var(--kr);color:var(--c1)}
   .count{font:800 190px/1 var(--kr);letter-spacing:-.04em;font-variant-numeric:tabular-nums;text-shadow:0 0 50px rgba(105,158,254,.5)}
@@ -301,10 +309,10 @@
   svg.links circle.in{opacity:1}
   .caret{display:inline-block;width:4px;height:44px;margin-left:6px;vertical-align:-6px;background:var(--c1);animation:blinkc 1s steps(1) infinite}
   .chip{font:800 38px/1.15 var(--kr)}
-  .chip small{display:block;margin-bottom:6px;font:600 20px/1 var(--kr);color:var(--c2)}
+  .chip small{display:block;margin-bottom:6px;font:600 24px/1 var(--kr);color:var(--c2)}
 
   /* 규칙 → 기능 */
-  .tag2{font:600 24px/1 var(--mono);color:var(--muted);letter-spacing:.02em}
+  .tag2{font:600 27px/1 var(--mono);color:var(--muted);letter-spacing:.02em}
   .mine{width:670px;font:700 36px/1.2 var(--kr);color:#C9D0E0;background:linear-gradient(180deg,rgba(28,32,46,.95),rgba(14,16,26,.95));border-color:rgba(255,255,255,.14);box-shadow:0 20px 50px rgba(0,0,0,.5)}
   .feat{width:760px;font:800 36px/1.2 var(--kr);border-color:rgba(105,158,254,.6)}
 
@@ -360,8 +368,9 @@
   <section class="slide" data-k="why1" data-steps="3" data-label="시작한 이유">
     <div class="ab hero words" data-s="0" style="left:150px;top:300px">대학교 3학년이 됐을 때,</div>
     <div class="ab hero words g" data-s="1" style="left:150px;top:440px">돌아보니, <span class="b">남은 게 별로 없었습니다.</span></div>
-    <div class="ab frag fx-up" data-s="2" style="left:1180px;top:700px;--d:.1s">애매한 학점</div>
-    <div class="ab frag fx-up" data-s="2" style="left:1380px;top:790px;--d:.4s">시험이 끝나면 사라지는 기억</div>
+    <img class="ab side-art fx-up" data-s="1" src="toc/01.jpg" alt="" onerror="this.remove()" style="left:1250px;top:560px;width:520px;height:520px;--d:.6s">
+    <div class="ab frag fx-up" data-s="2" style="left:154px;top:700px;--d:.1s">애매한 학점</div>
+    <div class="ab frag fx-up" data-s="2" style="left:154px;top:780px;--d:.4s">시험이 끝나면 사라지는 기억</div>
     <aside class="notes">대학교 3학년이 됐을 때 돌아보니, 남은 게 별로 없었습니다. 학점은 애매했고, 시험이 끝나면 기억나는 것도 없었습니다. (5,000명 기념 글에 직접 쓴 문장 — 말로 할 땐 편하게 바꾸세요)</aside>
   </section>
 
@@ -420,7 +429,8 @@
   <section class="slide" data-k="era" data-steps="3" data-label="왜 「나」부터">
     <div class="ab mid words g" data-s="0" style="left:150px;top:170px">AI로, 한 사람이 할 수 있는 일이 커졌습니다.</div>
     <div class="ab big words" data-s="0" style="left:150px;top:265px;--d:.5s">이제 중요한 건 그걸 <span class="b">드러내고</span>,<br><span class="b">나만의 색</span>을 만드는 것.</div>
-    <div class="ab glass learnc quotec fx-up" data-s="1" style="left:150px;top:560px"><q>AI가 여러 개 만들어 주면, 그중 고르는 <b>안목</b>이 경쟁력</q><p>만드는 건 AI가, 고르는 건 사람이</p><h4>김난도 · 『트렌드 코리아』 · 2027 트렌드 전망(요지)</h4></div>
+    <img class="ab side-art fx-up" data-s="0" src="toc/02.jpg" alt="" onerror="this.remove()" style="left:1320px;top:150px;width:520px;height:520px;--d:.9s">
+    <div class="ab glass learnc quotec fx-up" data-s="1" style="left:150px;top:560px"><q>AI가 여러 개 만들어 주면, 그중 고르는 <b>안목</b>이 경쟁력</q><p>만드는 건 AI가, 고르는 건 사람이</p><h4>김난도 · 2027 트렌드 전망 (요지)</h4></div>
     <div class="ab glass learnc quotec fx-up" data-s="1" style="left:720px;top:560px;--d:.25s"><q>Identity has to come before content.</q><p>정체성이 먼저, 콘텐츠는 그다음</p><h4>Reddit r/branding · 퍼스널 브랜드 토론</h4></div>
     <div class="ab lead fx-up" data-s="2" style="left:154px;top:890px">그래서 FirstFeed는 무엇을 올릴지보다, <b>「나」를 찾는 것</b>부터 시작합니다.</div>
     <aside class="notes">AI 덕분에 이제 한 사람이 할 수 있는 일이 커졌습니다. 김난도 교수는 2027 트렌드 전망에서, AI가 결과물을 여러 개 만들어 주는 시대에는 그중에 맞는 걸 고르는 「안목」이 사람의 경쟁력이라고 했어요. FirstFeed도 그렇게 돌아갑니다 — AI가 시안을 내고, 고르고 고정하는 건 나. 그런데 고르려면 기준이 있어야 하죠. 해외 커뮤니티에서도 같은 말이 나옵니다. AI로 글만 쏟아내는 계정을 두고 「정체성이 콘텐츠보다 먼저」라고. 그래서 FirstFeed는 무엇을 올릴지보다, 나를 찾는 것부터 시작합니다.
@@ -528,7 +538,7 @@
         <div class="ln"><u></u><span class="no typed" data-s="2" style="--n:18;--d:1.3s">나쁜 예: 두 문장 · 덧붙인 조각</span></div>
       </div>
     </div>
-    <div class="ab glass fx-pop" data-s="2" style="left:120px;top:850px;font-size:30px;--d:2.4s">다시 쓰기 <b>3번 중 2번 → 4번 중 0번</b> <span style="font-size:22px;color:var(--muted);font-weight:500">· 표본이 작아요</span></div>
+    <div class="ab glass fx-pop" data-s="2" style="left:120px;top:850px;font-size:30px;--d:2.4s">다시 쓰기 <b>3번 중 2번 → 4번 중 0번</b> <span style="font-size:26px;color:var(--muted);font-weight:500">· 표본이 작아요</span></div>
     <aside class="notes">성과 제안 프롬프트를 처음 실제로 돌렸을 때, 세 번 중 두 번이 「깨짐」으로 다시 쓰였습니다. 이유를 읽어 보니 둘 다 "한 문장이 아니라 두 문장". 코드로 셀 수 있는 걸 opus 에게 세게 하고 있었던 거죠. 문장 수는 코드 규칙으로 내리고, 프롬프트에는 「마침표가 하나뿐인 한 문장」과 좋은 예·나쁜 예를 보였습니다. 그 뒤 네 번 중 다시 쓰기 0번(표본이 작아요). (출처: docs/contest/프롬프트-개선-사례.md 3)</aside>
   </section>
 
@@ -547,9 +557,10 @@
   <!-- 13 배운 것 — 구호가 아니라 실제로 한 일 셋 -->
   <section class="slide" data-k="learn" data-steps="2" data-label="배운 것">
     <div class="ab big words" data-s="0" style="left:150px;top:150px">AI가 코드를 쓰는 동안,<br><span class="b">제가 한 일.</span></div>
-    <div class="ab glass learnc fx-up" data-s="1" style="left:150px;top:500px"><h3>시키고</h3><p>시키기 전에 규칙 문서를 먼저 썼습니다.</p><q>「에러 없이 돌았다」는 완료가 아니다</q></div>
-    <div class="ab glass learnc fx-up" data-s="1" style="left:700px;top:500px;--d:.25s"><h3>확인하고</h3><p>무엇을 실행해서 무엇을 봤는지 적게 했고, 화면과 카드는 직접 열어 봤습니다.</p></div>
-    <div class="ab glass learnc fx-up" data-s="1" style="left:1250px;top:500px;--d:.5s"><h3>멈춰 세우고</h3><p>AI는 「프롬프트 탓」이라 했지만, 규칙 문서와 코드를 대조해 보니 <b>코드가 어긋나 있었습니다.</b></p></div>
+    <img class="ab side-art fx-up" data-s="0" src="toc/08.jpg" alt="" onerror="this.remove()" style="left:1300px;top:20px;width:500px;height:500px;--d:.6s">
+    <div class="ab glass learnc fx-up" data-s="1" style="left:150px;top:520px"><h3>시키고</h3><p>시키기 전에 규칙 문서를 먼저 썼습니다.</p><q>「에러 없이 돌았다」는 완료가 아니다</q></div>
+    <div class="ab glass learnc fx-up" data-s="1" style="left:700px;top:520px;--d:.25s"><h3>확인하고</h3><p>무엇을 실행해서 무엇을 봤는지 적게 했고, 화면과 카드는 직접 열어 봤습니다.</p></div>
+    <div class="ab glass learnc fx-up" data-s="1" style="left:1250px;top:520px;--d:.5s"><h3>멈춰 세우고</h3><p>AI는 「프롬프트 탓」이라 했지만, 규칙 문서와 코드를 대조해 보니 <b>코드가 어긋나 있었습니다.</b></p></div>
     <aside class="notes">(초안 — 직접 고쳐 쓰세요) 코드는 대부분 AI가 썼습니다. 제 일은 셋이었어요. 시키기 전에 규칙 문서(CLAUDE.md)를 먼저 썼습니다 — 「에러 없이 돌았다는 완료가 아니다」 같은. 무엇을 실행해서 무엇을 봤는지 적게 했고, 화면은 직접 열어 봤습니다. 그리고 멈춰 세웠어요 — 인용 검사에 계속 걸리는 걸 AI는 프롬프트 탓으로 적었는데, 규칙 문서와 코드를 대조해 보니 코드가 어긋나 있었습니다. (출처: docs/contest/배운-것.md 2 · CLAUDE.md 6장)</aside>
   </section>
 

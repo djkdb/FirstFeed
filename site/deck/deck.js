@@ -13,7 +13,6 @@ const $ = (id) => document.getElementById(id);
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const easeIO = (p) => { p = clamp(p); return p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; };
 const fmt = (n) => n.toLocaleString('en-US');
-const C2 = new THREE.Color('#699EFE');
 
 // ── 판 맞추기 ──
 const stage = $('stage');
@@ -41,8 +40,8 @@ const px = (x, y) => [((x - W / 2) / H) * VH, (-(y - H / 2) / H) * VH];
 // 노트북 — 화면이 켜져 있다가 덮개가 닫히며 꺼진다
 const laptop = (() => {
   const g = new THREE.Group();
-  const metal = new THREE.MeshPhysicalMaterial({ color: 0x55658f, emissive: 0x0b1a3a, roughness: .3, metalness: .5, clearcoat: .8 });
-  const edgeMat = new THREE.LineBasicMaterial({ color: C2 }); // 어두운 바탕에서 모양이 보이게 모서리를 빛나게
+  const metal = new THREE.MeshPhysicalMaterial({ color: 0x8396c8, emissive: 0x132a5e, roughness: .28, metalness: .45, clearcoat: .9 });
+  const edgeMat = new THREE.LineBasicMaterial({ color: 0xA7C2FE }); // 어두운 바탕에서 모양이 보이게 모서리를 빛나게
   const baseGeo = new THREE.BoxGeometry(5.2, .22, 3.4);
   g.add(new THREE.Mesh(baseGeo, metal), new THREE.LineSegments(new THREE.EdgesGeometry(baseGeo), edgeMat));
   const hinge = new THREE.Group(); hinge.position.set(0, .11, -1.7); g.add(hinge);
@@ -158,7 +157,7 @@ CHAPTERS.forEach((c, i) => {
 CHAPTERS.forEach((c, i) => {
   if (i === 0) return;
   const el = document.createElement('section'); el.className = 'slide hub'; el.dataset.k = 'hub'; el.dataset.ch = i; el.dataset.steps = 1; el.dataset.label = `피드 → ${c.t}`;
-  el.innerHTML = `<div class="ab hub-k fx-up" data-s="0">다음 피드 · ${i + 1} / ${CHAPTERS.length}</div><div class="ab hub-no fx-up" data-s="0" style="--d:.15s">${String(i + 1).padStart(2, '0')}</div><div class="ab hub-t words" data-s="0" style="--d:.3s">${c.t}</div><div class="ab hub-d fx-up" data-s="0" style="--d:.7s">${c.d}</div><aside class="notes">(피드로 돌아옴 — → 를 누르면 커서가 「${c.t}」 칸을 누른다)</aside>`;
+  el.innerHTML = `<div class="ab hub-k fx-up" data-s="0">다음 피드 · ${i + 1} / ${CHAPTERS.length}</div><div class="ab hub-no fx-up" data-s="0" style="--d:.15s">${String(i + 1).padStart(2, '0')}</div><div class="ab hub-t words" data-s="0" style="--d:.3s">${c.t}</div><div class="ab hub-d fx-up" data-s="0" style="--d:.7s">${c.d}</div><img class="ab hub-art fx-up" data-s="0" style="--d:.45s" src="toc/${String(i + 1).padStart(2, '0')}.jpg" alt="" onerror="this.remove()"><div class="ab hub-prog fx-up" data-s="0" style="--d:.9s">${CHAPTERS.map((_, j) => `<i class="${j < i ? 'done' : j === i ? 'now' : ''}"></i>`).join('')}</div><aside class="notes">(피드로 돌아옴 — → 를 누르면 커서가 「${c.t}」 칸을 누른다)</aside>`;
   document.querySelector(`.slide[data-k="${c.first}"]`).before(el);
 });
 const slides = [...document.querySelectorAll('.slide')];

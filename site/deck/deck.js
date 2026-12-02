@@ -90,6 +90,88 @@ function laptopFrame(step, t, now) {
   laptop.g.rotation.y = -.5 + Math.sin(now / 3000) * .05;
 }
 
+// ── 점(빛) 시스템 — 운영자 계정 기념 릴스의 기법을 새로 짠 것: 가우시안 점 · 더하기 섞기 · 움직이는 점은 지난 순간을 같이 그려 꼬리 ──
+const PV = `attribute vec3 color; attribute float alpha; attribute float psize; varying vec3 vC; varying float vA;
+  void main(){ vec4 mv = modelViewMatrix*vec4(position, 1.); gl_Position = projectionMatrix*mv; float z = -mv.z, px = psize*2015./max(z, .001), k = 1.;
+    if (px < 1.3) { k = px*px/1.69; px = 1.3; } gl_PointSize = px*2.4; vC = color; vA = alpha*k; }`;
+const PF = `varying vec3 vC; varying float vA; void main(){ vec2 q = gl_PointCoord*2.-1.; float d2 = dot(q, q); if (d2 > 1.) discard; float r2 = d2*5.76; float e = (exp(-r2*1.4) + .07*exp(-r2*.22))*vA; gl_FragColor = vec4(vC*e, e); }`;
+class Pts {
+  constructor(cap) {
+    this.cap = cap; this.n = 0; this.P = new Float32Array(cap * 3); this.C = new Float32Array(cap * 3); this.A = new Float32Array(cap); this.S = new Float32Array(cap);
+    const g = new THREE.BufferGeometry(), at = (a, k) => new THREE.BufferAttribute(a, k).setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute('position', at(this.P, 3)); g.setAttribute('color', at(this.C, 3)); g.setAttribute('alpha', at(this.A, 1)); g.setAttribute('psize', at(this.S, 1)); this.g = g;
+    this.o = new THREE.Points(g, new THREE.ShaderMaterial({ vertexShader: PV, fragmentShader: PF, transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation }));
+    this.o.frustumCulled = false; scene.add(this.o);
+  }
+  begin() { this.n = 0; }
+  add(x, y, z, r, g, b, a, sz) { if (this.n >= this.cap || !(a > .002)) return; const i = this.n++, j = i * 3; this.P[j] = x; this.P[j + 1] = y; this.P[j + 2] = z; this.C[j] = r; this.C[j + 1] = g; this.C[j + 2] = b; this.A[i] = a; this.S[i] = sz; }
+  end() { for (const k of ['position', 'color', 'alpha', 'psize']) this.g.attributes[k].needsUpdate = true; this.g.setDrawRange(0, this.n); this.o.visible = this.n > 0; }
+}
+const pts = new Pts(60000);
+const KT = 6, TAU = 1 / 240, TW = (() => { const w = []; let sum = 0; for (let k = 1; k < KT; k++) { const v = Math.pow(1 - k / KT, 1.3); w.push(v); sum += v; } return [.4, ...w.map((v) => .6 * v / sum)]; })();
+const O0 = new Float32Array(8), O1 = new Float32Array(8);
+function trail(fn, i, t, len = 1) {
+  fn(i, t, O0); if (!(O0[6] > .002)) return; fn(i, t - KT * TAU * len, O1);
+  const dx = O0[0] - O1[0], dy = O0[1] - O1[1], dz = O0[2] - O1[2];
+  if (dx * dx + dy * dy + dz * dz < 4e-5) { pts.add(O0[0], O0[1], O0[2], O0[3], O0[4], O0[5], O0[6], O0[7]); return; }
+  for (let k = 0; k < KT; k++) { if (k) fn(i, t - k * TAU * len, O1); else O1.set(O0); pts.add(O1[0], O1[1], O1[2], O1[3], O1[4], O1[5], O1[6] * TW[k], O1[7]); }
+}
+const rng = (seed) => { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+const gauss = (r) => { let u = 0; while (!u) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); };
+const lerp = (a, b, t) => a + (b - a) * t, prog = (t, a, b) => clamp((t - a) / (b - a)), eo5 = (t) => 1 - Math.pow(1 - t, 5);
+const K1 = [.655, .761, .996], K2 = [.412, .62, .996], K3 = [0, .494, .925], KR = [1, .35, .43], ARMC = [K1, K2, K3];
+
+// 「남은 게 없었습니다」 — 아무것도 없는 화면에 점 하나(나). 궤도만 희미하게
+function seedFrame(step, ts) {
+  if (step < 1) return;
+  const [cx, cy] = px(1430, 660), a = eo5(prog(ts.step + (step > 1 ? 9 : 0), .3, 1.6)), pulse = 1 + .12 * Math.sin(ts.slide * 3);
+  pts.add(cx, cy, 0, 1, 1, 1, a * 1.3, .2 * pulse); pts.add(cx, cy, 0, ...K1, a * .6, .9 * pulse);
+  for (let rI = 0; rI < 3; rI++) { const rad = 1.2 + rI * .95; for (let k = 0; k < 140; k++) { const th = k / 140 * 6.283 + ts.slide * (.3 - rI * .08); pts.add(cx + rad * Math.cos(th), cy + rad * Math.sin(th) * .34, rad * Math.sin(th) * .5, ...K2, a * (.22 + .6 * Math.pow(.5 + .5 * Math.sin(th - ts.slide * 1.4 + rI * 2), 6)), .034); } }
+}
+
+// 「규칙은 내가, 확인은 코드가」 — 글(점)이 고리를 돈다. 지어낸 것(빨강)은 코드 관문에서 튕겨 「다시 쓴다」로 건너가 파랑이 되어 돌아온다
+const LOOP = (() => { const r = rng(41), a = []; for (let i = 0; i < 150; i++) a.push({ ph: r(), bad: i % 5 === 0, off: (r() - .5) * .16, sp: .085 + r() * .02 }); return a; })();
+function loopPos(i, t, o) {
+  const p = LOOP[i], [cx, cy] = px(1440, 540), Rr = 2.72, u = ((t * p.sp + p.ph) % 1 + 1) % 1;
+  // 고리: 위(AI가 쓴다) → 오른쪽(코드가 대조) → 아래(AI가 검토) → 왼쪽(다시 쓴다) → 위
+  const arc = (v) => { const th = Math.PI / 2 - v * 2 * Math.PI; return [cx + (Rr + p.off) * Math.cos(th), cy + (Rr + p.off) * Math.sin(th), 0]; };
+  let pos, c = K1, a = .9;
+  if (!p.bad) pos = arc(u);
+  else if (u < .25) { pos = arc(u); c = KR; }                                  // 관문까지는 빨강
+  else if (u < .5) { const v = (u - .25) / .25, e = v * v * (3 - 2 * v); pos = [lerp(cx + Rr, cx - Rr, e), cy + Math.sin(v * Math.PI) * .5 * (p.off > 0 ? 1 : -1), Math.sin(v * Math.PI) * 1.4]; c = [lerp(KR[0], K2[0], e), lerp(KR[1], K2[1], e), lerp(KR[2], K2[2], e)]; a = .9 + 1.2 * Math.exp(-v * 9); }
+  else pos = arc(.75 + (u - .5) / .5 * .25);                                   // 다시 써서 위로
+  o[0] = pos[0]; o[1] = pos[1]; o[2] = pos[2]; o[3] = c[0]; o[4] = c[1]; o[5] = c[2]; o[6] = a * 1.5; o[7] = p.bad && u < .5 ? .11 : .08;
+}
+function loopFrame(step, ts) {
+  const on = eo5(prog(ts.slide, .5, 1.6)), [cx, cy] = px(1440, 540);
+  for (let k = 0; k < 420; k++) { const th = k / 420 * 6.283; pts.add(cx + 2.72 * Math.cos(th), cy + 2.72 * Math.sin(th), 0, ...K1, .3 * on, .034); }
+  const s0 = pts.n; for (let i = 0; i < LOOP.length; i++) trail(loopPos, i, ts.slide, 5);
+  for (let k = s0; k < pts.n; k++) pts.A[k] *= on;
+  // 관문 — 빨강이 닿을 때마다 번쩍
+  const hit = LOOP.reduce((m, p) => { if (!p.bad) return m; const u = ((ts.slide * p.sp + p.ph) % 1 + 1) % 1; return Math.max(m, Math.exp(-Math.abs(u - .25) * 60)); }, 0);
+  pts.add(cx + 2.72, cy, 0, 1, .6, .65, on * hit * 1.2, .5);
+}
+
+// 마무리 — 「4개월의 기록」: 세 팔 은하(팔 색 = 로고 세 칸). 「고맙습니다」에서 팔 하나가 사각형 하나로 모인다
+const GAL = (() => { const r = rng(5), a = [], G = 24; for (let i = 0; i < 1728; i++) { const arm = i % 3, u = r(), rad = .12 + 3.5 * Math.pow(u, .75), k = Math.floor(i / 3);
+  a.push({ arm, rad, th: arm * 2 * Math.PI / 3 + 1.25 * Math.log(1 + rad * 2.3) + gauss(r) * (.16 + .16 * u), w: .5 / (.6 + Math.sqrt(rad * 2.3)), hy: gauss(r) * .1 * Math.exp(-rad / 2), dl: .9 * r(), ra: r(), lx: (arm - 1) * 1.75 + ((k % G) / (G - 1) - .5) * 1.4, ly: (Math.floor(k / G) / (G - 1) - .5) * 1.4 }); } return a; })();
+const GDUST = (() => { const r = rng(31), a = []; for (let i = 0; i < 7000; i++) { const arm = i % 3, u = r(), rad = .1 + 3.9 * Math.pow(u, .8); a.push([arm, rad, arm * 2 * Math.PI / 3 + 1.25 * Math.log(1 + rad * 2.3) + gauss(r) * (.22 + .2 * u), gauss(r) * .13 * Math.exp(-rad / 1.8), .5 / (.6 + Math.sqrt(rad * 2.3)), .14 * r(), r()]); } return a; })();
+let GT = 0, GU = -1;                                                           // 장에 들어온 뒤 시간 · 모이기 시작한 시각(-1 = 아직)
+const TILT = 1.02, CT = Math.cos(TILT), ST = Math.sin(TILT);
+function galPos(i, t, o) {
+  const g = GAL[i], [cx, cy] = px(1420, 520), eb = eo5(prog(t, .3 + g.dl, 1.6 + g.dl)), th = g.th + g.w * t, r = g.rad * eb, x = r * Math.cos(th), zz = r * Math.sin(th), y = g.hy * eb;
+  let X = cx + x, Y = cy + y * CT + zz * ST * .55 * 1, Z = zz * CT;           // 기울여 본 원반
+  let c = g.rad < .5 ? [lerp(1, ARMC[g.arm][0], g.rad / .5), lerp(1, ARMC[g.arm][1], g.rad / .5), lerp(1, ARMC[g.arm][2], g.rad / .5)] : ARMC[g.arm], a = .95 * Math.min(1, eb * 4) * (g.arm === 2 ? 1.35 : 1), sz = .062;
+  if (GU >= 0) { const u = easeIO(prog(t, GU + .5 * g.ra, GU + 1.9)); X = lerp(X, cx + g.lx, u); Y = lerp(Y, cy + g.ly, u) + Math.sin(u * Math.PI) * (g.ra - .5) * 1.6; Z = lerp(Z, 0, u); a = lerp(a, 1.1, u); c = ARMC[g.arm]; }
+  o[0] = X; o[1] = Y; o[2] = Z; o[3] = c[0]; o[4] = c[1]; o[5] = c[2]; o[6] = a; o[7] = sz;
+}
+function galaxyFrame(step, ts) {
+  GT = ts.slide; GU = step >= 1 ? ts.slide - ts.step : -1;
+  const [cx, cy] = px(1420, 520), dOut = GU >= 0 ? 1 - easeIO(prog(GT, GU, GU + 1.3)) : 1;
+  if (dOut > 0) for (const g of GDUST) { const eb = eo5(prog(GT, .3 + g[6] * .9, 1.8 + g[6] * .9)), th = g[2] + g[4] * GT, r = g[1] * eb, zz = r * Math.sin(th); pts.add(cx + r * Math.cos(th), cy + g[3] * eb * CT + zz * ST * .55, zz * CT, ...ARMC[g[0]], (.05 + g[5]) * Math.min(1, eb * 3) * dOut * .8, .055); }
+  for (let i = 0; i < GAL.length; i++) trail(galPos, i, GT, 2);
+}
+
 // ── 폰: 장마다 자리 · 상태(빈 격자 · 9칸 · 소개글 · 팔로워) ──
 const phone = $('phone');
 const D = await fetch('../data/demo.json').then((r) => r.json()).catch(() => null);
@@ -155,7 +237,7 @@ function counter(el, target, t, at, dur) {
 const LIGHT = { cover: [960, 330], why1: [760, 320], why2: [1450, 560], first: [1430, 520], stuck: [960, 560], answer: [1380, 520], how: [520, 520], rules: [960, 560], demo: [960, 480], fake: [1400, 500], rule: [1440, 540], prompt: [900, 660], bug: [1460, 660], learn: [960, 640], end: [1600, 520] };
 const SL = {
   cover: { phone: 'hidden', frame: (s, ts) => logoFrame(ts.step) },
-  why1: { phone: 'hidden' },
+  why1: { phone: 'hidden', frame: (s, ts) => seedFrame(s, ts) },
   why2: { phone: 'hidden', step: (s) => { $('fan').classList.toggle('s1', s === 1); $('fan').classList.toggle('s2', s >= 2); } },
   first: { phone: 'first' },
   stuck: { phone: 'stuck', step: (s) => phone.classList.toggle('pulse', s >= 3) },
@@ -163,12 +245,12 @@ const SL = {
   how: { phone: 'how', step: (s) => $('rail').style.setProperty('--p', (s + 1) / 4) },
   demo: { phone: 'hidden' },
   fake: { phone: 'hidden', step: (s) => $('card').classList.toggle('flag', s >= 1) },
-  rule: { phone: 'hidden' },
+  rule: { phone: 'hidden', frame: (s, ts) => loopFrame(s, ts) },
   prompt: { phone: 'hidden', step: (s) => $('old').classList.toggle('struck', s >= 1) },
   bug: { phone: 'hidden', step: (s) => stage.classList.toggle('lightsout', s >= 3), frame: (s, ts, now) => { counter($('clock'), NUMBERS.caseSeconds, ts.slide, .4, 2.2); laptopFrame(s, ts.step, now); } },
   learn: { phone: 'hidden' },
   rules: { phone: 'hidden' },
-  end: { phone: 'end' },
+  end: { phone: 'hidden', frame: (s, ts) => galaxyFrame(s, ts) },
 };
 
 let leaveTimer = 0;
@@ -216,10 +298,10 @@ function prev() { if (step > 0) go(cur, step - 1); else if (cur > 0) go(cur - 1,
 function tick(now) {
   const sl = SL[slides[cur].dataset.k] || {};
   const ts = reduce ? { slide: 99, step: 99 } : { slide: (now - slideT0) / 1000, step: (now - stepT0) / 1000 };
-  logo.g.visible = laptop.g.visible = false;
-  sl.frame?.(step, ts, now);
+  logo.g.visible = laptop.g.visible = false; pts.begin();
+  sl.frame?.(step, ts, now); pts.end();
   // 3D 가 없는 장은 그리지 않는다(빈 캔버스만 지움)
-  if (logo.g.visible || laptop.g.visible) renderer.render(scene, camera); else renderer.clear();
+  if (logo.g.visible || laptop.g.visible || pts.n) renderer.render(scene, camera); else renderer.clear();
   requestAnimationFrame(tick);
 }
 

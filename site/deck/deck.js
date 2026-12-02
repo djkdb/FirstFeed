@@ -175,7 +175,8 @@ document.querySelectorAll('[data-split]').forEach(splitChars);
 const fmt = (n) => n.toLocaleString('en-US');
 const numValue = (k) => (typeof NUMBERS[k] === 'number' ? NUMBERS[k] : NUMBERS[k].value);
 // 숫자 옆 글(출처 · 기준일 · 그대로 보일 값)은 처음 한 번 채운다. 확인한 팔로워면 「예상」 표시를 뺀다
-document.querySelectorAll('[data-text]').forEach((el) => (el.textContent = typeof NUMBERS[el.dataset.text] === 'number' ? fmt(NUMBERS[el.dataset.text]) : NUMBERS[el.dataset.text]));
+const pick = (path) => path.split('.').reduce((o, k) => o[k], NUMBERS); // 「mustDone.total」 처럼 점으로 안쪽 값
+document.querySelectorAll('[data-text]').forEach((el) => { const v = pick(el.dataset.text); el.textContent = typeof v === 'number' ? fmt(v) : v; });
 document.querySelectorAll('[data-how]').forEach((el) => (el.textContent = NUMBERS[el.dataset.how].how));
 document.querySelectorAll('[data-asof]').forEach((el) => (el.textContent = NUMBERS[el.dataset.asof].asOf));
 document.querySelectorAll('[data-est]').forEach((el) => { if (NUMBERS[el.dataset.est].confirmed) el.remove(); });
@@ -238,6 +239,23 @@ const ring = (() => {
   g.visible = false; scene.add(g);
   return { g, torus, comet };
 })();
+// 9칸 격자 — 30일 뒤 내 계정(운영자 계정 예시로 앱이 그린 계획 9칸, 그림은 이미지 AI 로 따로 만든 것 — 소개 페이지와 같은 파일)
+const grid9 = (() => {
+  const g = new THREE.Group(), loader = new THREE.TextureLoader(), tiles = [];
+  const w = 1.1, h = w * 1.25, gap = .06;
+  const loads = [];
+  for (let k = 0; k < 9; k++) {
+    const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(.78, .78, .8), transparent: true, side: THREE.DoubleSide }); // 조금 어둡게 — 번짐에 날아가지 않게
+    loads.push(loader.loadAsync(`../img/zun-${k + 1}.jpg`).then((t) => { t.colorSpace = THREE.SRGBColorSpace; m.map = t; m.needsUpdate = true; }).catch(() => {}));
+    const tile = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
+    tile.userData.home = new THREE.Vector3(((k % 3) - 1) * (w + gap), (1 - Math.floor(k / 3)) * (h + gap), 0);
+    g.add(tile); tiles.push(tile);
+  }
+  const [wx, wy] = px(1430, 500);
+  g.position.set(wx, wy, 0); g.rotation.set(-.1, -.42, .02);
+  g.visible = false; scene.add(g);
+  return { g, tiles, ready: Promise.all(loads) };
+})();
 const EMPTY = { pos: null };
 function scatterAway(t) { // 점을 쓰지 않는 장: 흩어져 사라진다
   if (!EMPTY.pos) Object.assign(EMPTY, shape(99, []));
@@ -276,6 +294,21 @@ S.growth = {
     growth.g.rotation.y = -.62 + Math.sin(t * .4) * .06;
   },
 };
+S.answer = {
+  dur: 4,
+  frame(t) {
+    scatterAway(t); hideSquares();
+    grid9.g.visible = true; bloom.threshold = .9; // 사진이 번짐에 하얗게 날아가지 않게
+    // 인스타 격자 순서로 한 칸씩 뒤집히며 채워진다
+    grid9.tiles.forEach((tile, k) => {
+      const p = easeBack((t - .5 - k * .16) / .6), h = tile.userData.home;
+      tile.position.set(h.x, h.y, (1 - clamp(p)) * -2);
+      tile.rotation.y = (1 - clamp(p, 0, 1.1)) * Math.PI / 2;
+      tile.material.opacity = clamp(p * 1.5);
+    });
+    grid9.g.rotation.y = -.42 + Math.sin(t * .35) * .04;
+  },
+};
 S.stats = {
   dur: 4.2,
   frame(t) { scatterAway(t); hideSquares(); },
@@ -310,6 +343,12 @@ S.end = {
 // ── 넘기기 ──
 const sections = [...document.querySelectorAll('.slide')];
 const ORDER = sections.map((s) => s.dataset.k);
+// 3D 물체가 없는 장: 점은 흩어지고 별가루만. 길이는 그 장의 마지막 글이 나온 뒤 조금 더
+for (const sec of sections) {
+  if (S[sec.dataset.k]) continue;
+  const last = Math.max(0, ...[...sec.querySelectorAll('[data-at]')].map((el) => +el.dataset.at));
+  S[sec.dataset.k] = { dur: last + 1.2, frame(t) { scatterAway(t); hideSquares(); } };
+}
 let cur = -1, t0 = 0, frozen = null;
 const chap = document.getElementById('hud-chap'), bar = document.getElementById('hud-bar'), rule = document.getElementById('hud-rule');
 function go(i, at = null) {
@@ -317,7 +356,7 @@ function go(i, at = null) {
   if (cur >= 0) sections[cur].classList.remove('on');
   cur = i; sections[i].classList.add('on');
   snapshot();
-  bloom.strength = .85; swarm.m.position.x = 0; growth.g.visible = false; ring.g.visible = false;
+  bloom.strength = .85; swarm.m.position.x = 0; growth.g.visible = false; ring.g.visible = false; grid9.g.visible = false; bloom.threshold = .05;
   S[ORDER[i]].enter?.();
   t0 = performance.now(); frozen = at;
   chap.textContent = `${String(i + 1).padStart(2, '0')} / ${String(ORDER.length).padStart(2, '0')}`;
@@ -348,7 +387,7 @@ stage.addEventListener('click', (e) => { const r = stage.getBoundingClientRect()
 addEventListener('resize', fit);
 
 // 처음: 흩어진 점에서 시작(글꼴이 다 읽혀야 글자 점을 뽑을 수 있다)
-await Promise.all([document.fonts.load('800 200px JBM'), document.fonts.load('800 200px Pretendard'), document.fonts.ready]);
+await Promise.all([document.fonts.load('800 200px JBM'), document.fonts.load('800 200px Pretendard'), document.fonts.ready, grid9.ready]);
 { const r = rng(3); for (let i = 0; i < N; i++) { const a = r() * Math.PI * 2, rad = 8 + r() * 16; swarm.pos[i * 3] = Math.cos(a) * rad; swarm.pos[i * 3 + 1] = Math.sin(a) * rad * .6; swarm.pos[i * 3 + 2] = -6 - r() * 30; const k = .1 + r() * .2; swarm.col[i * 3] = C2.r * k; swarm.col[i * 3 + 1] = C2.g * k; swarm.col[i * 3 + 2] = C2.b * k; } }
 hideSquares();
 fit();

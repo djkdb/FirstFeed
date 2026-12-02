@@ -14,6 +14,10 @@ export const NUMBERS = {
   devlog: { value: 62, asOf: '2026-12-02', how: 'ls docs/devlog/2026-*.md' },
   errors: { value: 34, asOf: '2026-12-02', how: 'docs/errors.md 의 항목 수' },
 
+  // 범위(docs/process/status.md 우선순위별 집계) — M 은 중간 평가까지의 필수
+  mustDone: { value: 19, total: 21, asOf: '2026-11-30', how: 'docs/process/status.md' },
+  frDone: { value: 33, total: 77, asOf: '2026-11-30', how: 'docs/process/status.md' },
+
   // 트러블슈팅 사례 1(docs/contest/트러블슈팅-사례.md)
   caseSeconds: 4172,
   caseLimit: 360,

@@ -49,11 +49,11 @@ const logo = (() => {
 })();
 function logoFrame(t) {
   logo.g.visible = true;
-  const s = (96 / H) * VH, gap = (22 / H) * VH, [cx, cy] = px(W / 2, 330);
+  const s = (96 / H) * VH, gap = (40 / H) * VH, [cx, cy] = px(W / 2, 330);
   logo.cubes.forEach((m, i) => {
     const p = easeBack((t - .1 - i * .16) / 1.2), q = clamp(p, 0, 1.2), r = 1 - clamp(p);
     m.position.set(cx + (i - 1) * (s + gap), cy + r * -6 + Math.sin(t * 1.4 + i) * .03, r * -30);
-    m.rotation.set(r * 5 + Math.sin(t * .8 + i) * .05, r * 7 + Math.sin(t * .6 + i * 2) * .12, 0);
+    m.rotation.set(.12 + r * 5 + Math.sin(t * .5 + i) * .02, -.18 + r * 7 + Math.sin(t * .4 + i * 2) * .04, 0);
     m.scale.setScalar(s * Math.max(.001, q));
   });
 }
@@ -107,9 +107,9 @@ const PHONE = {
   first: { x: 1240, y: 118, s: 1, ry: -18, rx: 6, rz: 2, op: 1, posts: 0, fol: '0' },
   stuck: { x: 765, y: 150, s: .9, ry: 0, rx: 3, rz: 0, op: 1, posts: 0, fol: '0' },
   // 채워진 계정은 화면을 조금 내려(스크롤) 9칸이 다 보이게
-  answer: { x: 1180, y: 118, s: 1, ry: -20, rx: 6, rz: 2, op: 1, fill: true, bio: true, posts: 9, fol: '–', scroll: -120 },
-  how: { x: 330, y: 118, s: .9, ry: 14, rx: 4, rz: -2, op: 1, fill: true, bio: true, posts: 9, fol: '–', scroll: -120 },
-  end: { x: 1420, y: 118, s: .9, ry: -16, rx: 6, rz: 2, op: 1, fill: true, bio: true, posts: 9, fol: '–', scroll: -120 },
+  answer: { x: 1180, y: 118, s: 1, ry: -20, rx: 6, rz: 2, op: 1, fill: true, bio: true, posts: 9, fol: '–', scroll: -158 },
+  how: { x: 330, y: 118, s: .9, ry: 14, rx: 4, rz: -2, op: 1, fill: true, bio: true, posts: 9, fol: '–', scroll: -158 },
+  end: { x: 1420, y: 118, s: .9, ry: -16, rx: 6, rz: 2, op: 1, fill: true, bio: true, posts: 9, fol: '–', scroll: -158 },
 };
 function setPhone(st) {
   for (const k of ['x', 'y']) phone.style.setProperty('--' + k, st[k] + 'px');
@@ -152,6 +152,7 @@ function counter(el, target, t, at, dur) {
   const v = Math.round(target * (1 - Math.pow(1 - clamp((t - at) / dur), 4)));
   el.textContent = fmt(v); return v;
 }
+const LIGHT = { cover: [960, 330], why1: [760, 320], why2: [1450, 560], first: [1430, 520], stuck: [960, 560], answer: [1380, 520], how: [520, 520], rules: [960, 560], demo: [960, 480], fake: [1400, 500], rule: [1440, 540], prompt: [900, 660], bug: [1460, 660], learn: [960, 640], end: [1600, 520] };
 const SL = {
   cover: { phone: 'hidden', frame: (s, ts) => logoFrame(ts.step) },
   why1: { phone: 'hidden' },
@@ -164,15 +165,22 @@ const SL = {
   fake: { phone: 'hidden', step: (s) => $('card').classList.toggle('flag', s >= 1) },
   rule: { phone: 'hidden' },
   prompt: { phone: 'hidden', step: (s) => $('old').classList.toggle('struck', s >= 1) },
-  bug: { phone: 'hidden', frame: (s, ts, now) => { counter($('clock'), NUMBERS.caseSeconds, ts.slide, .4, 2.2); laptopFrame(s, ts.step, now); } },
+  bug: { phone: 'hidden', step: (s) => stage.classList.toggle('lightsout', s >= 3), frame: (s, ts, now) => { counter($('clock'), NUMBERS.caseSeconds, ts.slide, .4, 2.2); laptopFrame(s, ts.step, now); } },
   learn: { phone: 'hidden' },
   rules: { phone: 'hidden' },
   end: { phone: 'end' },
 };
 
+let leaveTimer = 0;
 let cur = -1, step = 0, slideT0 = performance.now(), stepT0 = performance.now();
 const steps = (i) => +slides[i].dataset.steps || 1;
-function apply(fresh) {
+function apply(fresh, from) {
+  // 나가는 장은 잠깐 남아 흐려지며 위로 빠진다
+  if (fresh && from >= 0 && !reduce) {
+    slides.forEach((sl) => sl.classList.remove('leaving'));
+    slides[from].classList.add('leaving');
+    clearTimeout(leaveTimer); leaveTimer = setTimeout(() => slides[from].classList.remove('leaving'), 360);
+  }
   slides.forEach((sl, i) => {
     const on = i === cur;
     sl.classList.toggle('on', on);
@@ -185,6 +193,9 @@ function apply(fresh) {
   });
   const sl = SL[slides[cur].dataset.k] || {};
   setPhone(PHONE[sl.phone || 'hidden']);
+  const [lx, ly] = LIGHT[slides[cur].dataset.k] || [1380, 330];
+  $('light').style.setProperty('--lx', lx + 'px'); $('light').style.setProperty('--ly', ly + 'px');
+  if (slides[cur].dataset.k !== 'bug') stage.classList.remove('lightsout');
   if (sl.phone !== 'stuck') phone.classList.remove('pulse');
   sl.step?.(step);
   $('pg').textContent = `${String(cur + 1).padStart(2, '0')} / ${slides.length}`;
@@ -193,11 +204,11 @@ function apply(fresh) {
 }
 function go(i, s = 0) {
   i = clamp(i, 0, slides.length - 1);
-  const fresh = i !== cur;
+  const fresh = i !== cur, from = cur;
   cur = i; step = clamp(s, 0, steps(cur) - 1);
   if (fresh) slideT0 = performance.now();
   stepT0 = performance.now();
-  apply(fresh);
+  apply(fresh, from);
 }
 function next() { if (step < steps(cur) - 1) go(cur, step + 1); else if (cur < slides.length - 1) go(cur + 1, 0); }
 function prev() { if (step > 0) go(cur, step - 1); else if (cur > 0) go(cur - 1, steps(cur - 1) - 1); }

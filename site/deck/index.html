@@ -136,6 +136,10 @@
   .tc.press{transform:scale(.95)}
   .tc.seen{filter:saturate(.35) brightness(.5)}
   .tc.seen::after{content:"✓";position:absolute;right:7px;top:6px;font:800 15px/1 "Pretendard",sans-serif;color:#fff}
+  /* 칸 표지 그림(toc/NN.jpg) — 불러와진 칸만 .img 가 붙는다. 없으면 위의 그라데이션이 그대로 */
+  .tc.img{background:var(--img) center/cover}
+  .tc.img::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(to top,rgba(3,10,36,.94) 0,rgba(3,10,36,.6) 36%,rgba(3,10,36,0) 62%)}
+  .tc.img u,.tc.img b{text-shadow:0 1px 6px rgba(0,0,0,.6)}
   /* 커서 — 화면 위를 실제로 움직여 칸을 누른다 */
   #cursor{position:absolute;left:0;top:0;z-index:60;width:46px;height:46px;pointer-events:none;opacity:0;transition:opacity .4s;filter:drop-shadow(0 6px 10px rgba(0,0,0,.55))}
   #cursor svg{width:100%;height:100%;transform-origin:8px 6px;transition:transform .12s}
@@ -147,6 +151,10 @@
   #zoom b{position:absolute;left:150px;top:420px;font:800 150px/1 var(--kr);letter-spacing:-.04em;opacity:0;transition:opacity .3s .25s}
   #zoom u{position:absolute;left:156px;top:320px;text-decoration:none;font:800 60px/1 var(--mono);opacity:0;transition:opacity .3s .2s}
   #zoom.full b,#zoom.full u{opacity:1}
+  /* 그림이 있는 칸은 그림이 같이 커지고(오른쪽에 붙어 높이만큼), 다 커지면 왼쪽이 그림 바탕색으로 이어져 제목 자리가 된다 */
+  #zoom b,#zoom u{z-index:1}
+  #zoom.img::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#030D30 38%,rgba(3,13,48,0) 60%);opacity:0;transition:opacity .4s .25s}
+  #zoom.img.full::before{opacity:1}
   .ig-grid .t{aspect-ratio:1;background:#141418;position:relative;overflow:hidden}
   .ig-grid .t img{width:100%;height:100%;object-fit:cover;object-position:50% 35%;display:block;opacity:0;transform:scale(1.35) rotateY(80deg);transition:opacity .5s,transform .9s var(--ease);transition-delay:calc(var(--k) * 110ms + .6s)}
   .ig-grid .t em{position:absolute;left:5px;top:5px;font:700 10px/1 "Pretendard",sans-serif;font-style:normal;padding:3px 5px;border-radius:5px;background:rgba(0,0,0,.6);opacity:0;transition:opacity .4s;transition-delay:calc(var(--k) * 110ms + 1s)}

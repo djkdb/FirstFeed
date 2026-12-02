@@ -147,6 +147,13 @@ const CHAPTERS = [
 ];
 const TONE = [['#2F7BFF', '#0B2A6B'], ['#699EFE', '#1B3A8C'], ['#A7C2FE', '#3B6FE0'], ['#0F2E7A', '#06163F'], ['#007EEC', '#0A2460'], ['#5C8DF6', '#14307A'], ['#8FB4FF', '#2456C8'], ['#1B3A8C', '#081A4A'], ['#3B6FE0', '#0B2A6B']];
 $('ph-toc').innerHTML = CHAPTERS.map((c, i) => `<div class="tc" data-i="${i}" style="--a:${TONE[i][0]};--b:${TONE[i][1]}"><u>${String(i + 1).padStart(2, '0')}</u><b>${c.t}</b></div>`).join('');
+// 칸 표지 그림 — 불러와진 것만 쓴다(없거나 못 불러오면 그 칸은 TONE 그라데이션 그대로)
+const TOC_IMG = [];
+CHAPTERS.forEach((c, i) => {
+  const src = `toc/${String(i + 1).padStart(2, '0')}.jpg`, im = new Image();
+  im.onload = () => { TOC_IMG[i] = src; const el = document.querySelector(`.tc[data-i="${i}"]`); el.style.setProperty('--img', `url(${src})`); el.classList.add('img'); };
+  im.src = src;
+});
 // 둘째 장부터는 그 장의 첫 화면 앞에 「피드로 돌아온」 화면을 끼운다
 CHAPTERS.forEach((c, i) => {
   if (i === 0) return;
@@ -194,7 +201,8 @@ async function hubClick() {
   // 칸이 화면 가득 커진다
   r = stagePt(tile); const z = $('zoom');
   z.querySelector('u').textContent = String(ch + 1).padStart(2, '0'); z.querySelector('b').textContent = CHAPTERS[ch].t;
-  z.style.transition = 'none'; z.style.background = `linear-gradient(150deg,${TONE[ch][0]},${TONE[ch][1]})`;
+  z.style.transition = 'none'; const img = TOC_IMG[ch]; z.classList.toggle('img', !!img);
+  z.style.background = img ? `#030D30 url(${img}) right center / auto 100% no-repeat` : `linear-gradient(150deg,${TONE[ch][0]},${TONE[ch][1]})`;
   Object.assign(z.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px', opacity: 1, borderRadius: '6px' }); void z.offsetWidth;
   z.style.transition = reduce ? 'none' : 'left .6s cubic-bezier(.7,0,.2,1),top .6s cubic-bezier(.7,0,.2,1),width .6s cubic-bezier(.7,0,.2,1),height .6s cubic-bezier(.7,0,.2,1),border-radius .6s,opacity .45s';
   Object.assign(z.style, { left: '0px', top: '0px', width: W + 'px', height: H + 'px', borderRadius: '0px' }); z.classList.add('full');

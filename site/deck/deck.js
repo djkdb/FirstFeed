@@ -1,11 +1,14 @@
 // 최종 발표 자료 — 한 장면(three.js) 위에 장마다 글을 얹는다.
 // 모든 움직임은 「그 장에 들어온 뒤 흐른 시간 t」의 함수다 — 같은 t 면 같은 화면(찍어서 확인 · 「동작 줄이기」는 끝 화면 t = 끝).
-// 점(입자) 한 무리가 장을 넘어가며 모양을 바꾼다: 흩어진 점 → 「FirstFeed」 → 흐르는 띠 → 「4,172」 + 궤도 → 「고맙습니다」.
+// 점(입자)은 표지에만 — 흩어진 점이 모여 「FirstFeed」, 다음 장에서 흩어져 사라진다(사용자 「너무 입자를 쓰지 않아도 돼」 2026-12-02).
+// 나머지 장은 빛나는 글자 + 3D 물체: 팔로워 장의 쌓이는 큐브(UP 시리즈 결) · 사례 장의 빛 고리(Z 시리즈 결) · 세 칸.
+// 숫자는 numbers.js 한 곳에서만 읽는다.
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { NUMBERS } from './numbers.js';
 
 const W = 1920, H = 1080;
 const Q = new URLSearchParams(location.search);
@@ -112,7 +115,7 @@ function shape(seed, parts) {
   }
   for (; i < N; i++) { // 먼지 — 거의 안 보이게 멀리
     pos[i * 3] = (r() - .5) * 60; pos[i * 3 + 1] = (r() - .5) * 34; pos[i * 3 + 2] = -10 - r() * 40;
-    const k = .05 + r() * .12; col[i * 3] = C2.r * k; col[i * 3 + 1] = C2.g * k; col[i * 3 + 2] = C2.b * k;
+    const k = .008 + r() * .03; col[i * 3] = C2.r * k; col[i * 3 + 1] = C2.g * k; col[i * 3 + 2] = C2.b * k;
   }
   return { pos, col };
 }
@@ -170,11 +173,17 @@ function splitChars(el) {
 }
 document.querySelectorAll('[data-split]').forEach(splitChars);
 const fmt = (n) => n.toLocaleString('en-US');
+const numValue = (k) => (typeof NUMBERS[k] === 'number' ? NUMBERS[k] : NUMBERS[k].value);
+// 숫자 옆 글(출처 · 기준일 · 그대로 보일 값)은 처음 한 번 채운다. 확인한 팔로워면 「예상」 표시를 뺀다
+document.querySelectorAll('[data-text]').forEach((el) => (el.textContent = typeof NUMBERS[el.dataset.text] === 'number' ? fmt(NUMBERS[el.dataset.text]) : NUMBERS[el.dataset.text]));
+document.querySelectorAll('[data-how]').forEach((el) => (el.textContent = NUMBERS[el.dataset.how].how));
+document.querySelectorAll('[data-asof]').forEach((el) => (el.textContent = NUMBERS[el.dataset.asof].asOf));
+document.querySelectorAll('[data-est]').forEach((el) => { if (NUMBERS[el.dataset.est].confirmed) el.remove(); });
 function domFrame(sec, t) {
   sec.querySelectorAll('[data-at]').forEach((el) => {
     const at = +el.dataset.at;
-    if (el.dataset.count) {
-      const n = Math.round(+el.dataset.count * (1 - Math.pow(1 - clamp((t - at) / 1.5), 4)));
+    if (el.dataset.num) {
+      const n = Math.round(numValue(el.dataset.num) * (1 - Math.pow(1 - clamp((t - at) / +(el.dataset.dur || 1.5)), 4)));
       el.textContent = fmt(n); el.style.opacity = t >= at ? 1 : 0; return;
     }
     if (el.hasAttribute('data-split')) {
@@ -195,6 +204,46 @@ function domFrame(sec, t) {
   });
 }
 
+// ── 3D 물체: 쌓이는 큐브(팔로워) · 빛 고리(사례) ──
+// 큐브 — 면은 옅게, 모서리는 빛나게(UP 시리즈의 결). 바닥은 옅은 격자
+const growth = (() => {
+  const g = new THREE.Group();
+  const grid = new THREE.GridHelper(9, 18, C3.clone().multiplyScalar(.55), C3.clone().multiplyScalar(.22));
+  g.add(grid);
+  const n = Math.max(1, Math.round(NUMBERS.followers.value / NUMBERS.perCube));
+  const size = .72, gap = .07, cols = 2; // 2×2 바닥에 층층이 — 위로 높게 쌓인다
+  const box = new THREE.BoxGeometry(size, size, size), edges = new THREE.EdgesGeometry(box);
+  const cubes = [];
+  for (let k = 0; k < n; k++) {
+    const layer = Math.floor(k / (cols * cols)), i = k % (cols * cols), cx = (i % cols) - 1, cz = Math.floor(i / cols) - 1;
+    const c = new THREE.Group();
+    c.add(new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: C3.clone().multiplyScalar(.5), transparent: true, opacity: .35, depthWrite: false })));
+    c.add(new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: C1, transparent: true })));
+    c.userData.home = new THREE.Vector3(cx * (size + gap), size / 2 + layer * (size + gap), cz * (size + gap));
+    g.add(c); cubes.push(c);
+  }
+  const [wx, wy] = px(1440, 760);
+  g.position.set(wx, wy, 0); g.rotation.set(.38, -.62, 0);
+  g.visible = false; scene.add(g);
+  return { g, cubes, grid };
+})();
+// 빛 고리 — 숫자 둘레를 도는 얇은 고리 + 고리를 따라 도는 빛 한 점(Z 시리즈 결)
+const ring = (() => {
+  const g = new THREE.Group();
+  const torus = new THREE.Mesh(new THREE.TorusGeometry(4.3, .012, 6, 220), new THREE.MeshBasicMaterial({ color: C2, transparent: true }));
+  const comet = new THREE.Mesh(new THREE.SphereGeometry(.07, 16, 12), new THREE.MeshBasicMaterial({ color: WHITE }));
+  g.add(torus, comet);
+  const [wx, wy] = px(1410, 500);
+  g.position.set(wx, wy, 0); g.rotation.set(1.36, .12, -.1);
+  g.visible = false; scene.add(g);
+  return { g, torus, comet };
+})();
+const EMPTY = { pos: null };
+function scatterAway(t) { // 점을 쓰지 않는 장: 흩어져 사라진다
+  if (!EMPTY.pos) Object.assign(EMPTY, shape(99, []));
+  morph(EMPTY, t, 0, 1.2, .4, 1.2);
+}
+
 // ── 장 정의 ──
 const S = {};
 S.cover = {
@@ -210,54 +259,50 @@ S.cover = {
     stars.rotation.y = t * .01;
   },
 };
+S.growth = {
+  dur: 4.6,
+  frame(t) {
+    scatterAway(t); hideSquares();
+    growth.g.visible = true;
+    growth.grid.material.opacity = ease(t / .8); growth.grid.material.transparent = true;
+    // 숫자가 올라가는 동안 큐브가 위에서 떨어져 한 칸씩 쌓인다(큐브 수 = 팔로워 ÷ perCube)
+    const n = growth.cubes.length;
+    growth.cubes.forEach((c, k) => {
+      const at = .7 + (k / n) * 2.2, p = easeBack((t - at) / .45), h = c.userData.home;
+      c.visible = t >= at;
+      c.position.set(h.x, h.y + (1 - clamp(p)) * 3.2, h.z);
+      c.children[1].material.opacity = clamp(p * 1.4);
+    });
+    growth.g.rotation.y = -.62 + Math.sin(t * .4) * .06;
+  },
+};
 S.stats = {
   dur: 4.2,
-  enter() {
-    // 흐르는 띠 — 숫자 뒤로 낮게 깔린 빛줄기(기념 릴스의 소용돌이 결)
-    const band = { count: 5200, color: (r) => (r() < .5 ? C2 : r() < .5 ? C3 : C1), bright: (r) => .3 + r() * .5,
-      at: (k, n, r) => { const u = k / n, x = (u - .5) * 26, y = Math.sin(u * Math.PI * 3.1) * 1.1 - 1.6 + (r() - .5) * (0.6 + Math.abs(Math.sin(u * 9)) * 1.4); return [x, y, -3 - r() * 4]; } };
-    this.T = shape(22, [band]);
-  },
-  frame(t) {
-    morph(this.T, t, 0, 1.6, .6, 2.4);
-    // 띠가 천천히 흐른다(전체를 살짝 돌림)
-    swarm.m.rotation.set(0, 0, 0); swarm.m.position.x = Math.sin(t * .35) * .6;
-    hideSquares();
-  },
+  frame(t) { scatterAway(t); hideSquares(); },
 };
 S.case = {
   dur: 7.2,
-  enter() {
-    this.num = textPoints('4,172', '800 250px JBM', 1410, 520, 3);
-    // 숫자 둘레 궤도(Z 시리즈의 빛 고리 결) — 점 자리는 매 프레임 각도로 정한다
-    this.ringN = 2200;
-    this.T = shape(23, [textPart(this.num, N - this.ringN, .3), { count: this.ringN, color: (r) => (r() < .6 ? C2 : C1), bright: (r) => .5 + r() * .5, at: (k, n) => { const [x, y] = this.ring(k, n, 0); return [x, y, 0]; } }]);
-  },
-  ring(k, n, t) {
-    const a = (k / n) * Math.PI * 2 + t * .45, [cx, cy] = px(1410, 520), rx = 4.4, ry = .9, tilt = -.12, w = ((k * 7919) % 97) / 97 - .5;
-    const x = Math.cos(a) * (rx + w * .22), y = Math.sin(a) * (ry + w * .12);
-    return [cx + x * Math.cos(tilt) - y * Math.sin(tilt), cy + x * Math.sin(tilt) + y * Math.cos(tilt), Math.sin(a) * 1.6];
-  },
   frame(t) {
-    const base = N - this.ringN;
-    for (let k = 0; k < this.ringN; k++) { const [x, y, z] = this.ring(k, this.ringN, t), j = (base + k) * 3; this.T.pos[j] = x; this.T.pos[j + 1] = y; this.T.pos[j + 2] = z; }
-    morph(this.T, t, .2, 1.6, .8, 1.4); shimmer(t);
-    swarm.m.position.x = 0;
-    // 원인이 나오면 숫자가 차분해진다(번짐을 낮춤) — 「느림」이 아니었으니까
+    scatterAway(t); hideSquares();
+    ring.g.visible = true;
+    // 고리가 그려지듯 나타나고, 빛 한 점이 고리를 따라 돈다
+    const p = ease((t - .3) / 1.2);
+    ring.torus.material.opacity = p; ring.torus.scale.setScalar(.85 + p * .15);
+    const a = t * 1.1;
+    ring.comet.position.set(Math.cos(a) * 4.3 * ring.torus.scale.x, Math.sin(a) * 4.3 * ring.torus.scale.y, 0);
+    ring.comet.visible = p > .2;
+    // 원인이 나오면 번짐을 낮춘다 — 「느림」이 아니었으니까
     bloom.strength = .85 - ease((t - 5.3) / 1) * .3;
-    hideSquares();
   },
 };
 S.end = {
   dur: 3.6,
-  enter() { this.T = shape(24, [textPart(textPoints('고맙습니다', '800 200px Pretendard', W / 2, 560, 3), 6400, .3)]); },
   frame(t) {
-    morph(this.T, t, .25, 1.6, 1.0, 2.2); shimmer(t);
-    swarm.m.position.x = 0; bloom.strength = .85;
+    scatterAway(t); bloom.strength = .85;
     // 세 칸이 차례로 켜진다
     [0, 1, 2].forEach((i) => {
       const p = easeBack((t - .3 - i * .22) / .7);
-      setSquare(i, { x: W / 2 + (i - 1) * 78, y: 330, z: 0, size: 60 * clamp(p, 0, 1.2), rot: 0, op: clamp(p * 2) });
+      setSquare(i, { x: W / 2 + (i - 1) * 78, y: 300, z: 0, size: 60 * clamp(p, 0, 1.2), rot: 0, op: clamp(p * 2) });
     });
   },
 };
@@ -272,8 +317,8 @@ function go(i, at = null) {
   if (cur >= 0) sections[cur].classList.remove('on');
   cur = i; sections[i].classList.add('on');
   snapshot();
-  bloom.strength = .85; swarm.m.position.x = 0;
-  S[ORDER[i]].enter();
+  bloom.strength = .85; swarm.m.position.x = 0; growth.g.visible = false; ring.g.visible = false;
+  S[ORDER[i]].enter?.();
   t0 = performance.now(); frozen = at;
   chap.textContent = `${String(i + 1).padStart(2, '0')} / ${String(ORDER.length).padStart(2, '0')}`;
   bar.style.transform = `scaleX(${(i + 1) / ORDER.length})`;

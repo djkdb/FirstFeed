@@ -215,13 +215,14 @@ function counter(el, target, t, at, dur) {
   const v = Math.round(target * (1 - Math.pow(1 - clamp((t - at) / dur), 4)));
   el.textContent = fmt(v); return v;
 }
-const LIGHT = { hub: [1480, 520], why1: [760, 320], why2: [1450, 560], first: [1430, 520], stuck: [960, 560], answer: [1380, 520], how: [520, 520], rules: [960, 560], demo: [960, 480], fake: [1400, 500], rule: [1440, 540], prompt: [900, 660], bug: [1460, 660], learn: [960, 640], end: [1600, 520] };
+const LIGHT = { hub: [1480, 520], why1: [760, 320], why2: [1450, 560], first: [1430, 520], stuck: [960, 560], era: [1500, 600], answer: [1380, 520], how: [520, 520], rules: [960, 560], demo: [960, 480], fake: [1400, 500], rule: [1440, 540], prompt: [900, 660], bug: [1460, 660], learn: [960, 640], end: [1600, 520] };
 const SL = {
   hub: { phone: 'hub' },
   why1: { phone: 'hidden' },
   why2: { phone: 'hidden', step: (s) => { $('fan').classList.toggle('s1', s === 1); $('fan').classList.toggle('s2', s >= 2); } },
   first: { phone: 'first' },
   stuck: { phone: 'stuck', step: (s) => phone.classList.toggle('pulse', s >= 3) },
+  era: { phone: 'hidden' },
   answer: { phone: 'answer' },
   how: { phone: 'how', step: (s) => $('rail').style.setProperty('--p', (s + 1) / 4) },
   demo: { phone: 'hidden' },

@@ -70,6 +70,8 @@ function laptopFrame(step, t, now) {
   laptop.g.rotation.y = -.5 + Math.sin(now / 3000) * .05;
 }
 
+// FirstFeed 로고(소개 페이지 · 파비콘과 같은 여섯 칸 표시) — 목차 피드의 프로필 사진
+const FF_LOGO = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#09090B"/><g fill="#F4F4F5"><rect x="7" y="9" width="5" height="6" rx="1"/><rect x="20" y="9" width="5" height="6" rx="1"/><rect x="13.5" y="17" width="5" height="6" rx="1"/></g><g fill="#45454D"><rect x="13.5" y="9" width="5" height="6" rx="1"/><rect x="7" y="17" width="5" height="6" rx="1"/><rect x="20" y="17" width="5" height="6" rx="1"/></g></svg>`);
 // ── 폰: 장마다 자리 · 상태(빈 격자 · 9칸 · 소개글 · 팔로워) ──
 const phone = $('phone');
 const D = await fetch('../data/demo.json').then((r) => r.json()).catch(() => null);
@@ -98,6 +100,7 @@ function setPhone(st) {
   phone.style.setProperty('--s', st.s); phone.style.setProperty('--op', st.op); phone.style.setProperty('--scroll', (st.scroll || 0) + 'px');
   phone.classList.toggle('fill', !!st.fill); phone.classList.toggle('bio', !!st.bio); phone.classList.toggle('toc', !!st.toc);
   // 목차 피드일 때는 발표의 프로필, 아니면 예시 계정의 프로필
+  $('ph-handle').textContent = st.toc ? 'firstfeed' : (D?.handle ?? 'zun_it_'); $('ph-av').src = $('ph-nav-av').src = st.toc ? FF_LOGO : '../img/zun-avatar.jpg';
   $('ph-name').textContent = st.toc ? 'FirstFeed · 최종 발표' : (D?.name ?? ''); $('ph-bio').textContent = st.toc ? '올리기 전에, 30일 뒤 내 계정부터\nCUVIC 바이브 코딩 대회 · 이성준' : (D?.bio ?? '');
   if (st.posts != null) $('ph-posts').textContent = st.posts;
   if (st.fol) $('ph-fol').textContent = st.fol;

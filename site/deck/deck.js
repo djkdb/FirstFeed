@@ -58,40 +58,6 @@ function logoFrame(t) {
   });
 }
 
-// 쌓는 블록 — 「Z」(ZUN 의 Z) 모양으로 하나씩 떨어져 쌓인다. 면은 옅게, 모서리는 빛나게
-const blocks = (() => {
-  const Z = ['#####', '...#.', '..#..', '.#...', '#####'];
-  const g = new THREE.Group(), cells = [];
-  const box = new THREE.BoxGeometry(.9, .9, .9), edges = new THREE.EdgesGeometry(box);
-  Z.forEach((row, r) => [...row].forEach((chr, c) => {
-    if (chr !== '#') return;
-    const m = new THREE.Group();
-    m.add(new THREE.Mesh(box, new THREE.MeshPhysicalMaterial({ color: C3, emissive: C3, emissiveIntensity: .25, transparent: true, opacity: .55, roughness: .3, clearcoat: 1 })));
-    m.add(new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: C1 })));
-    m.userData.home = new THREE.Vector3((c - 2) * 1, (2 - r) * 1, 0);
-    g.add(m); cells.push(m);
-  }));
-  // 아래에서 위 순서로 쌓이게
-  cells.sort((a, b) => a.userData.home.y - b.userData.home.y || a.userData.home.x - b.userData.home.x);
-  const grid = new THREE.GridHelper(12, 24, C3.clone().multiplyScalar(.6), C3.clone().multiplyScalar(.22));
-  grid.position.y = -3; g.add(grid);
-  const [x, y] = px(1440, 560); g.position.set(x, y, 0); g.scale.setScalar(.82);
-  scene.add(g); g.visible = false;
-  return { g, cells };
-})();
-function blocksFrame(step, t, now) {
-  if (step < 1) return;
-  blocks.g.visible = true;
-  const since = step === 1 ? t : 99;
-  blocks.cells.forEach((c, k) => {
-    const at = .2 + k * .14, p = easeBack((since - at) / .5), h = c.userData.home;
-    c.visible = since >= at;
-    c.position.set(h.x, h.y + (1 - clamp(p)) * 7, h.z);
-    c.rotation.y = (1 - clamp(p)) * 1.2;
-  });
-  blocks.g.rotation.set(.18, -.55 + Math.sin(now / 2400) * .12, 0);
-}
-
 // 노트북 — 화면이 켜져 있다가 덮개가 닫히며 꺼진다
 const laptop = (() => {
   const g = new THREE.Group();
@@ -131,22 +97,27 @@ $('ph-grid').innerHTML = Array.from({ length: 9 }, (_, k) => {
   const t = D?.tiles?.[k];
   return `<div class="t" style="--k:${k}">${t ? `<img src="../${t.src}" alt="">` : ''}${t?.planned ? '<em>계획</em>' : ''}</div>`;
 }).join('');
-if (D) { $('ph-name').textContent = D.name; $('ph-bio').textContent = D.bio; }
+if (D) {
+  $('ph-name').textContent = D.name; $('ph-bio').textContent = D.bio;
+  // 하이라이트 — 채워진 계정에서만(빈 계정은 「새로 만들기」 하나)
+  $('ph-hls').insertAdjacentHTML('beforeend', (D.highlights || []).slice(0, 3).map((h) => `<div class="h"><i style="background:${h.bg};color:${h.fg}">${h.mark}</i>${h.label}</div>`).join(''));
+}
 const PHONE = {
-  hidden: { x: 765, y: 360, s: .7, ry: 0, rx: 18, rz: 0, op: 0 },
-  first: { x: 1220, y: 130, s: 1, ry: -18, rx: 6, rz: 2, op: 1, posts: 0, fol: '0' },
-  stuck: { x: 765, y: 150, s: .95, ry: 0, rx: 4, rz: 0, op: 1, posts: 0, fol: '0' },
-  answer: { x: 1200, y: 130, s: 1, ry: -20, rx: 6, rz: 2, op: 1, fill: true, bio: true, posts: 9, fol: '–' },
-  how: { x: 330, y: 150, s: .9, ry: 14, rx: 4, rz: -2, op: 1, fill: true, bio: true, posts: 9, fol: '–' },
-  end: { x: 1240, y: 130, s: 1, ry: -16, rx: 6, rz: 2, op: 1, fill: true, bio: true, posts: 9, fol: 'count' },
+  hidden: { x: 765, y: 330, s: .7, ry: 0, rx: 18, rz: 0, op: 0 },
+  first: { x: 1240, y: 118, s: 1, ry: -18, rx: 6, rz: 2, op: 1, posts: 0, fol: '0' },
+  stuck: { x: 765, y: 150, s: .9, ry: 0, rx: 3, rz: 0, op: 1, posts: 0, fol: '0' },
+  // 채워진 계정은 화면을 조금 내려(스크롤) 9칸이 다 보이게
+  answer: { x: 1180, y: 118, s: 1, ry: -20, rx: 6, rz: 2, op: 1, fill: true, bio: true, posts: 9, fol: '–', scroll: -120 },
+  how: { x: 330, y: 118, s: .9, ry: 14, rx: 4, rz: -2, op: 1, fill: true, bio: true, posts: 9, fol: '–', scroll: -120 },
+  end: { x: 1420, y: 118, s: .9, ry: -16, rx: 6, rz: 2, op: 1, fill: true, bio: true, posts: 9, fol: '–', scroll: -120 },
 };
 function setPhone(st) {
   for (const k of ['x', 'y']) phone.style.setProperty('--' + k, st[k] + 'px');
   for (const k of ['ry', 'rx', 'rz']) phone.style.setProperty('--' + k, st[k] + 'deg');
-  phone.style.setProperty('--s', st.s); phone.style.setProperty('--op', st.op);
+  phone.style.setProperty('--s', st.s); phone.style.setProperty('--op', st.op); phone.style.setProperty('--scroll', (st.scroll || 0) + 'px');
   phone.classList.toggle('fill', !!st.fill); phone.classList.toggle('bio', !!st.bio);
   if (st.posts != null) $('ph-posts').textContent = st.posts;
-  if (st.fol && st.fol !== 'count') $('ph-fol').textContent = st.fol;
+  if (st.fol) $('ph-fol').textContent = st.fol;
 }
 
 // ── 숫자 채우기(numbers.js 한 곳) ──
@@ -184,9 +155,9 @@ function counter(el, target, t, at, dur) {
 const SL = {
   cover: { phone: 'hidden', frame: (s, ts) => logoFrame(ts.step) },
   why1: { phone: 'hidden' },
-  why2: { phone: 'hidden', frame: (s, ts, now) => blocksFrame(s, ts.step, now) },
+  why2: { phone: 'hidden', step: (s) => { $('fan').classList.toggle('s1', s === 1); $('fan').classList.toggle('s2', s >= 2); } },
   first: { phone: 'first' },
-  stuck: { phone: 'stuck' },
+  stuck: { phone: 'stuck', step: (s) => phone.classList.toggle('pulse', s >= 3) },
   answer: { phone: 'answer' },
   how: { phone: 'how', step: (s) => $('rail').style.setProperty('--p', (s + 1) / 4) },
   demo: { phone: 'hidden' },
@@ -195,7 +166,8 @@ const SL = {
   prompt: { phone: 'hidden', step: (s) => $('old').classList.toggle('struck', s >= 1) },
   bug: { phone: 'hidden', frame: (s, ts, now) => { counter($('clock'), NUMBERS.caseSeconds, ts.slide, .4, 2.2); laptopFrame(s, ts.step, now); } },
   learn: { phone: 'hidden' },
-  end: { phone: 'end', frame: (s, ts) => { const v = counter($('count'), NUMBERS.followers.value, ts.slide, .6, 2.4); $('ph-fol').textContent = fmt(v); } },
+  rules: { phone: 'hidden' },
+  end: { phone: 'end' },
 };
 
 let cur = -1, step = 0, slideT0 = performance.now(), stepT0 = performance.now();
@@ -213,6 +185,7 @@ function apply(fresh) {
   });
   const sl = SL[slides[cur].dataset.k] || {};
   setPhone(PHONE[sl.phone || 'hidden']);
+  if (sl.phone !== 'stuck') phone.classList.remove('pulse');
   sl.step?.(step);
   $('pg').textContent = `${String(cur + 1).padStart(2, '0')} / ${slides.length}`;
   if (!Q.has('cap')) history.replaceState(null, '', `#${cur + 1}.${step}`);
@@ -232,10 +205,10 @@ function prev() { if (step > 0) go(cur, step - 1); else if (cur > 0) go(cur - 1,
 function tick(now) {
   const sl = SL[slides[cur].dataset.k] || {};
   const ts = reduce ? { slide: 99, step: 99 } : { slide: (now - slideT0) / 1000, step: (now - stepT0) / 1000 };
-  logo.g.visible = blocks.g.visible = laptop.g.visible = false;
+  logo.g.visible = laptop.g.visible = false;
   sl.frame?.(step, ts, now);
   // 3D 가 없는 장은 그리지 않는다(빈 캔버스만 지움)
-  if (logo.g.visible || blocks.g.visible || laptop.g.visible) renderer.render(scene, camera); else renderer.clear();
+  if (logo.g.visible || laptop.g.visible) renderer.render(scene, camera); else renderer.clear();
   requestAnimationFrame(tick);
 }
 

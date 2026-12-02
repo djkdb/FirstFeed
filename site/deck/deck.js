@@ -12,9 +12,8 @@ if (Q.has('cap')) document.body.classList.add('cap');
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const easeIO = (p) => { p = clamp(p); return p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; };
-const easeBack = (p) => { p = clamp(p); const c = 1.7; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
 const fmt = (n) => n.toLocaleString('en-US');
-const C1 = new THREE.Color('#A7C2FE'), C2 = new THREE.Color('#699EFE'), C3 = new THREE.Color('#007EEC');
+const C2 = new THREE.Color('#699EFE');
 
 // ── 판 맞추기 ──
 const stage = $('stage');
@@ -38,27 +37,6 @@ const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(4, 6, 8)
 const rim = new THREE.PointLight(0x2f7bff, 60, 40); rim.position.set(-6, -2, 6); scene.add(rim);
 const VH = 2 * 20 * Math.tan(15 * Math.PI / 180);
 const px = (x, y) => [((x - W / 2) / H) * VH, (-(y - H / 2) / H) * VH];
-
-// 세 칸 — 표지에서 깊은 곳에서 돌며 날아와 로고로 선다
-const logo = (() => {
-  const g = new THREE.Group();
-  const cubes = [C1, C2, C3].map((c) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshPhysicalMaterial({ color: c, emissive: c, emissiveIntensity: .35, roughness: .25, metalness: .1, clearcoat: 1, clearcoatRoughness: .15 }));
-    g.add(m); return m;
-  });
-  scene.add(g); g.visible = false;
-  return { g, cubes };
-})();
-function logoFrame(t) {
-  logo.g.visible = true;
-  const s = (96 / H) * VH, gap = (40 / H) * VH, [cx, cy] = px(W / 2, 330);
-  logo.cubes.forEach((m, i) => {
-    const p = easeBack((t - .1 - i * .16) / 1.2), q = clamp(p, 0, 1.2), r = 1 - clamp(p);
-    m.position.set(cx + (i - 1) * (s + gap), cy + r * -6 + Math.sin(t * 1.4 + i) * .03, r * -30);
-    m.rotation.set(.12 + r * 5 + Math.sin(t * .5 + i) * .02, -.18 + r * 7 + Math.sin(t * .4 + i * 2) * .04, 0);
-    m.scale.setScalar(s * Math.max(.001, q));
-  });
-}
 
 // 노트북 — 화면이 켜져 있다가 덮개가 닫히며 꺼진다
 const laptop = (() => {
@@ -106,6 +84,7 @@ if (D) {
 }
 const PHONE = {
   hidden: { x: 765, y: 330, s: .7, ry: 0, rx: 18, rz: 0, op: 0 },
+  hub: { x: 1250, y: 118, s: 1.16, ry: 0, rx: 0, rz: 0, op: 1, toc: true, bio: true, posts: 9, fol: '–' },
   first: { x: 1240, y: 118, s: 1, ry: -18, rx: 6, rz: 2, op: 1, posts: 0, fol: '0' },
   stuck: { x: 765, y: 150, s: .9, ry: 0, rx: 3, rz: 0, op: 1, posts: 0, fol: '0' },
   // 채워진 계정은 화면을 조금 내려(스크롤) 9칸이 다 보이게
@@ -117,7 +96,9 @@ function setPhone(st) {
   for (const k of ['x', 'y']) phone.style.setProperty('--' + k, st[k] + 'px');
   for (const k of ['ry', 'rx', 'rz']) phone.style.setProperty('--' + k, st[k] + 'deg');
   phone.style.setProperty('--s', st.s); phone.style.setProperty('--op', st.op); phone.style.setProperty('--scroll', (st.scroll || 0) + 'px');
-  phone.classList.toggle('fill', !!st.fill); phone.classList.toggle('bio', !!st.bio);
+  phone.classList.toggle('fill', !!st.fill); phone.classList.toggle('bio', !!st.bio); phone.classList.toggle('toc', !!st.toc);
+  // 목차 피드일 때는 발표의 프로필, 아니면 예시 계정의 프로필
+  $('ph-name').textContent = st.toc ? 'FirstFeed · 최종 발표' : (D?.name ?? ''); $('ph-bio').textContent = st.toc ? '올리기 전에, 30일 뒤 내 계정부터\nCUVIC 바이브 코딩 대회 · 이성준' : (D?.bio ?? '');
   if (st.posts != null) $('ph-posts').textContent = st.posts;
   if (st.fol) $('ph-fol').textContent = st.fol;
 }
@@ -149,14 +130,83 @@ document.querySelectorAll('.words').forEach((el) => {
 });
 
 // ── 장마다 하는 일(폰 자리 · 3D · 숫자) ──
+// ── 목차 = 폰 안의 피드. 칸 하나가 한 장이고, 커서가 순서대로 눌러 들어간다 ──
+const CHAPTERS = [
+  { t: '시작한 이유', first: 'why1', d: '대학교 3학년, 남은 게 없었습니다' },
+  { t: '막힌 것', first: 'stuck', d: '올릴 때마다 같은 세 가지' },
+  { t: 'FirstFeed', first: 'answer', d: '30일 뒤 내 계정부터' },
+  { t: '시연', first: 'demo', d: '직접 보여드릴게요' },
+  { t: '지어내지 않기', first: 'fake', d: 'AI는 그럴듯하게 지어냅니다' },
+  { t: '프롬프트', first: 'prompt', d: '세는 일은 코드에' },
+  { t: '버그 하나', first: 'bug', d: '360초면 끝날 일이' },
+  { t: '배운 것', first: 'learn', d: 'AI가 코드를 쓰는 동안' },
+  { t: '마무리', first: 'end', d: '남은 것' },
+];
+const TONE = [['#2F7BFF', '#0B2A6B'], ['#699EFE', '#1B3A8C'], ['#A7C2FE', '#3B6FE0'], ['#0F2E7A', '#06163F'], ['#007EEC', '#0A2460'], ['#5C8DF6', '#14307A'], ['#8FB4FF', '#2456C8'], ['#1B3A8C', '#081A4A'], ['#3B6FE0', '#0B2A6B']];
+$('ph-toc').innerHTML = CHAPTERS.map((c, i) => `<div class="tc" data-i="${i}" style="--a:${TONE[i][0]};--b:${TONE[i][1]}"><u>${String(i + 1).padStart(2, '0')}</u><b>${c.t}</b></div>`).join('');
+// 둘째 장부터는 그 장의 첫 화면 앞에 「피드로 돌아온」 화면을 끼운다
+CHAPTERS.forEach((c, i) => {
+  if (i === 0) return;
+  const el = document.createElement('section'); el.className = 'slide hub'; el.dataset.k = 'hub'; el.dataset.ch = i; el.dataset.steps = 1; el.dataset.label = `피드 → ${c.t}`;
+  el.innerHTML = `<div class="ab hub-k fx-up" data-s="0">다음 피드 · ${i + 1} / ${CHAPTERS.length}</div><div class="ab hub-no fx-up" data-s="0" style="--d:.15s">${String(i + 1).padStart(2, '0')}</div><div class="ab hub-t words" data-s="0" style="--d:.3s">${c.t}</div><div class="ab hub-d fx-up" data-s="0" style="--d:.7s">${c.d}</div><aside class="notes">(피드로 돌아옴 — → 를 누르면 커서가 「${c.t}」 칸을 누른다)</aside>`;
+  document.querySelector(`.slide[data-k="${c.first}"]`).before(el);
+});
 const slides = [...document.querySelectorAll('.slide')];
+
+// 커서 — 휘어진 길로 미끄러져 가서, 누르고(움찔 · 물결), 칸이 화면 가득 커지며 그 장으로 들어간다
+const cursor = $('cursor'), CUR = { x: 1700, y: 960, raf: 0, turn: 0 };
+const stagePt = (el) => { const r = el.getBoundingClientRect(), sr = stage.getBoundingClientRect(), k = W / sr.width; return { x: (r.left - sr.left) * k, y: (r.top - sr.top) * k, w: r.width * k, h: r.height * k }; };
+const placeCursor = () => (cursor.style.transform = `translate(${CUR.x - 8}px,${CUR.y - 6}px)`);
+function glide(tx, ty, dur) {
+  return new Promise((res) => {
+    cancelAnimationFrame(CUR.raf); const x0 = CUR.x, y0 = CUR.y, t0 = performance.now();
+    if (reduce) { CUR.x = tx; CUR.y = ty; placeCursor(); res(); return; }
+    // 가운데가 살짝 휘는 길(손목으로 미는 느낌) + 끝에서 부드럽게 멈춤
+    const dx = tx - x0, dy = ty - y0, L = Math.hypot(dx, dy) || 1, bend = Math.min(90, L * .18), nx = -dy / L, ny = dx / L;
+    const stepf = (now) => { const p = clamp((now - t0) / dur), e = p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2, b = Math.sin(e * Math.PI) * bend;
+      CUR.x = x0 + dx * e + nx * b; CUR.y = y0 + dy * e + ny * b; placeCursor(); if (p < 1) CUR.raf = requestAnimationFrame(stepf); else res(); };
+    CUR.raf = requestAnimationFrame(stepf);
+  });
+}
+const wait = (ms) => new Promise((r) => setTimeout(r, reduce ? 0 : ms));
+let clicking = false;
+async function hubEnter(ch, firstTime) {
+  const turn = ++CUR.turn;
+  document.querySelectorAll('.tc').forEach((t, i) => { t.classList.toggle('seen', i < ch); t.classList.remove('hover', 'press'); });
+  cursor.style.opacity = 1; placeCursor();
+  await wait(firstTime ? 2600 : 1500); if (turn !== CUR.turn) return;      // 폰이 자리 잡을 때까지
+  const r = stagePt(document.querySelector(`.tc[data-i="${ch}"]`));
+  await glide(r.x + r.w * .58, r.y + r.h * .62, 1050); if (turn !== CUR.turn) return;
+  document.querySelector(`.tc[data-i="${ch}"]`).classList.add('hover');
+}
+async function hubClick() {
+  if (clicking) return; clicking = true;
+  const ch = +slides[cur].dataset.ch, tile = document.querySelector(`.tc[data-i="${ch}"]`), turn = ++CUR.turn;
+  let r = stagePt(tile);
+  if (Math.hypot(CUR.x - (r.x + r.w * .58), CUR.y - (r.y + r.h * .62)) > 30) await glide(r.x + r.w * .58, r.y + r.h * .62, 650);   // 아직 안 갔으면 서둘러 간다
+  tile.classList.add('hover'); await wait(140);
+  cursor.classList.add('down'); tile.classList.add('press');
+  const rp = $('ripple'); rp.style.setProperty('--x', CUR.x + 'px'); rp.style.setProperty('--y', CUR.y + 'px'); rp.classList.remove('go'); void rp.offsetWidth; rp.classList.add('go');
+  await wait(170); cursor.classList.remove('down'); tile.classList.remove('press');
+  // 칸이 화면 가득 커진다
+  r = stagePt(tile); const z = $('zoom');
+  z.querySelector('u').textContent = String(ch + 1).padStart(2, '0'); z.querySelector('b').textContent = CHAPTERS[ch].t;
+  z.style.transition = 'none'; z.style.background = `linear-gradient(150deg,${TONE[ch][0]},${TONE[ch][1]})`;
+  Object.assign(z.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px', opacity: 1, borderRadius: '6px' }); void z.offsetWidth;
+  z.style.transition = reduce ? 'none' : 'left .6s cubic-bezier(.7,0,.2,1),top .6s cubic-bezier(.7,0,.2,1),width .6s cubic-bezier(.7,0,.2,1),height .6s cubic-bezier(.7,0,.2,1),border-radius .6s,opacity .45s';
+  Object.assign(z.style, { left: '0px', top: '0px', width: W + 'px', height: H + 'px', borderRadius: '0px' }); z.classList.add('full');
+  cursor.style.opacity = 0;
+  await wait(1050);
+  if (turn === CUR.turn) go(cur + 1, 0);
+  await wait(60); z.style.opacity = 0; z.classList.remove('full'); clicking = false;
+}
 function counter(el, target, t, at, dur) {
   const v = Math.round(target * (1 - Math.pow(1 - clamp((t - at) / dur), 4)));
   el.textContent = fmt(v); return v;
 }
-const LIGHT = { cover: [960, 330], why1: [760, 320], why2: [1450, 560], first: [1430, 520], stuck: [960, 560], answer: [1380, 520], how: [520, 520], rules: [960, 560], demo: [960, 480], fake: [1400, 500], rule: [1440, 540], prompt: [900, 660], bug: [1460, 660], learn: [960, 640], end: [1600, 520] };
+const LIGHT = { hub: [1480, 520], why1: [760, 320], why2: [1450, 560], first: [1430, 520], stuck: [960, 560], answer: [1380, 520], how: [520, 520], rules: [960, 560], demo: [960, 480], fake: [1400, 500], rule: [1440, 540], prompt: [900, 660], bug: [1460, 660], learn: [960, 640], end: [1600, 520] };
 const SL = {
-  cover: { phone: 'hidden', frame: (s, ts) => logoFrame(ts.step) },
+  hub: { phone: 'hub' },
   why1: { phone: 'hidden' },
   why2: { phone: 'hidden', step: (s) => { $('fan').classList.toggle('s1', s === 1); $('fan').classList.toggle('s2', s >= 2); } },
   first: { phone: 'first' },
@@ -200,6 +250,7 @@ function apply(fresh, from) {
   if (slides[cur].dataset.k !== 'bug') stage.classList.remove('lightsout');
   if (sl.phone !== 'stuck') phone.classList.remove('pulse');
   sl.step?.(step);
+  if (slides[cur].dataset.k === 'hub') { if (fresh) hubEnter(+slides[cur].dataset.ch, from < 0); } else { CUR.turn++; cursor.style.opacity = 0; }
   $('pg').textContent = `${String(cur + 1).padStart(2, '0')} / ${slides.length}`;
   if (!Q.has('cap')) history.replaceState(null, '', `#${cur + 1}.${step}`);
   send();
@@ -212,17 +263,17 @@ function go(i, s = 0) {
   stepT0 = performance.now();
   apply(fresh, from);
 }
-function next() { if (step < steps(cur) - 1) go(cur, step + 1); else if (cur < slides.length - 1) go(cur + 1, 0); }
+function next() { if (clicking) return; if (slides[cur].dataset.k === 'hub' && cur < slides.length - 1) { hubClick(); return; } if (step < steps(cur) - 1) go(cur, step + 1); else if (cur < slides.length - 1) go(cur + 1, 0); }
 function prev() { if (step > 0) go(cur, step - 1); else if (cur > 0) go(cur - 1, steps(cur - 1) - 1); }
 
 function tick(now) {
   const sl = SL[slides[cur].dataset.k] || {};
   const ts = reduce ? { slide: 99, step: 99 } : { slide: (now - slideT0) / 1000, step: (now - stepT0) / 1000 };
-  logo.g.visible = laptop.g.visible = false;
+  laptop.g.visible = false;
   space.frame(now, cur, slides[cur].dataset.k === 'end' && step >= 1);
   sl.frame?.(step, ts, now);
   // 3D 가 없는 장은 그리지 않는다(빈 캔버스만 지움)
-  if (logo.g.visible || laptop.g.visible) renderer.render(scene, camera); else renderer.clear();
+  if (laptop.g.visible) renderer.render(scene, camera); else renderer.clear();
   requestAnimationFrame(tick);
 }
 

@@ -32,7 +32,8 @@ export type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max';
  * 릴스 대본의 뼈대 규칙(2026-12-09 고도화 — 대본 v2 가 비트 · 장면을 낼 때만 건다). 근거와 정한 이유는 docs/service/릴스-계획.md 14장.
  * - minPoints: 핵심 문장 최소 개수 — 정보형 릴스라 「말할 거리」가 둘은 있어야 끝까지 볼 이유가 생긴다
  * - maxTension: 문제 · 긴장 문장 최대 — 길면 본론이 늦어진다
- * - maxSecondsToPoint: 첫 핵심 문장이 시작되기까지 읽는 시간(초, 추정) — 훅 뒤 바로 값을 주게. **8 은 감**(훅 약 3초 + 긴장 한 문장) — v2 측정으로 다시 정한다
+ * - maxSecondsToPoint: 첫 핵심 문장이 시작되기까지 읽는 시간(초, 추정) — 훅 뒤 바로 값을 주게. 처음 8 은 감이었고, v2 측정(2026-12-09, 8회)에서
+ *   저장된 대본은 3.8~6.2초 · 이 규칙으로 다시 쓴 회차 0 — 결과를 바꾸지 않아 8 그대로(더 조이면 재작성만 는다)
  * - shotMax: 장면 지시 한 줄 글자 수
  */
 const REEL_STRUCTURE = { minPoints: 2, maxTension: 2, maxSecondsToPoint: 8, shotMax: 60 };
@@ -464,8 +465,10 @@ export const DEFAULTS = {
     activity_search: 'v2',
     activity_fill: 'v1',
     // 릴스 대본(2026-11-30) — 첫 판
-    reel_hooks: 'v1',
-    reel_script: 'v1',
+    // v2(2026-12-09): 원형 9 · 훅 = 첫 프레임 헤드라인 — 측정 tests/results/2026-12-09-reel-script-v2-1209
+    reel_hooks: 'v2',
+    // v2(2026-12-09): 비트 · 장면 지시 — 저장 8/8 · 뼈대 8/8 · 사실 오류 재작성 11 → 6(v1 같은 날 측정 대비)
+    reel_script: 'v2',
     // v1 → v3(2026-11-30, 사용자 요청 「조건 빠진 문장도 재작성」): 소재의 때 · 곳 · 회사 · 전제를 빼서 참 · 거짓이 달라지면 fact(재작성).
     // 고정 입력 8개 × 2회: 조건 빠짐을 잡음 v1 0/10 · v2 10/10(정답 밖 지적 17) · v3 10/10(정답 밖 0). 실제 생성 4소재 × 2회: 저장 v1 8/8 · v2 5/8 · v3 8/8,
     // 재작성 0 · 15 · 6, AI 호출 16 · 41 · 27. tests/results/2026-11-30-reel-review-*.md · reel-script-review-v*.md

@@ -21,6 +21,8 @@ function setup(steps: Array<{ structured: unknown }> = []) {
     { accountLine: '지원서 막힌 후배에게', accountLineOrigin: 'interview', audience: '대학생', audienceOrigin: 'interview', pillars: [], dropped: [], voiceRules: [text('존댓말로 짧게', 'interview')], avoid: [], unknown: [], presence: null },
     { reason: 'interview', sessionId: createSession(db, 1, {}), basedOn: null, jobId: null, activate: true },
   );
+  // 이 파일의 가짜 대본은 비트 · 장면이 없는 v1 모양 — 판과 상관없는 동작을 보는 테스트라 v1 로 고정한다(v2 는 따로 켜서 본다)
+  setSetting(db, 'prompts.activeVersions', { ...getSetting(db, 'prompts.activeVersions'), reel_hooks: 'v1', reel_script: 'v1' });
   const provider = new FakeProvider(steps);
   return { db, provider, ai: new AiService({ db, provider }) };
 }

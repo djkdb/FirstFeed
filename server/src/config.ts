@@ -28,6 +28,15 @@ export type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max';
  * 사용자가 바꿀 수 있는 설정의 기본값.
  * 키를 더할 때는 여기에만 더한다. DB 에는 이 중 사용자가 바꾼 키만 저장된다.
  */
+/**
+ * 릴스 대본의 뼈대 규칙(2026-12-09 고도화 — 대본 v2 가 비트 · 장면을 낼 때만 건다). 근거와 정한 이유는 docs/service/릴스-계획.md 14장.
+ * - minPoints: 핵심 문장 최소 개수 — 정보형 릴스라 「말할 거리」가 둘은 있어야 끝까지 볼 이유가 생긴다
+ * - maxTension: 문제 · 긴장 문장 최대 — 길면 본론이 늦어진다
+ * - maxSecondsToPoint: 첫 핵심 문장이 시작되기까지 읽는 시간(초, 추정) — 훅 뒤 바로 값을 주게. **8 은 감**(훅 약 3초 + 긴장 한 문장) — v2 측정으로 다시 정한다
+ * - shotMax: 장면 지시 한 줄 글자 수
+ */
+const REEL_STRUCTURE = { minPoints: 2, maxTension: 2, maxSecondsToPoint: 8, shotMax: 60 };
+
 export const DEFAULTS = {
   /** 사용할 AI 공급자. 지금은 Claude Code CLI 하나 (Codex·Gemini 는 11월) */
   'ai.provider': 'claude' as const,
@@ -312,7 +321,7 @@ export const DEFAULTS = {
   'voice.cloud': { fishModel: 's2.1-pro-free', elevenModel: 'eleven_multilingual_v2', fishSpeed: 1 },
   /** 릴스에 넣을 때 문장 사이 쉼(초) */
   'voice.reelGapSeconds': 0.2,
-  'reels.script': { minSentences: 4, maxSentences: 10, minSeconds: 15, maxSeconds: 30, charsPerSec: 6.5, sayMax: 60, hookSayMax: 40, screenMax: 16, coverMax: 24 },
+  'reels.script': { minSentences: 4, maxSentences: 10, minSeconds: 15, maxSeconds: 30, charsPerSec: 6.5, sayMax: 60, hookSayMax: 40, screenMax: 16, coverMax: 24, ...REEL_STRUCTURE },
   /**
    * 릴스 모션 규칙(결정 2026-11-08). 단위는 프레임(30fps).
    * - minHoldFrames: 등장이 끝나고 퇴장이 시작되기 전, 글자가 다 보이는 시간의 최소 — 0.4초. 읽을 틈 없이 움직이기만 하면 모션이 글을 가린다

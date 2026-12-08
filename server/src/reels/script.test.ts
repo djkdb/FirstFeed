@@ -6,7 +6,7 @@ import { FakeProvider } from '../ai/testing/fake-provider.ts';
 import { openDb } from '../db/index.ts';
 import { text } from '../identity/model.ts';
 import { createSession, saveProfileVersion } from '../identity/store.ts';
-import { clockLikeIssues, estimateSeconds, generateScript, hookRules, normalizeScript, scriptContext, scriptRules, scriptSettings, spokenChars, type HookOut, type ScriptOut } from './script.ts';
+import { clockLikeIssues, estimateSeconds, generateScript, hookRules, normalizeScript, scriptContext, scriptRules, scriptSettings, spokenChars, structureIssues, type HookOut, type ScriptOut } from './script.ts';
 
 const H = { 'content-type': 'application/json', host: '127.0.0.1:4317' };
 // AI 생성 가상 소재
@@ -87,6 +87,28 @@ describe('대본 규칙', () => {
     expect(clockLikeIssues(c, 'cover', '주말 1시40분 대기')).toHaveLength(1);
     expect(clockLikeIssues(c, 'cover', '주말 1시 · 40분 대기')).toEqual([]);
     expect(clockLikeIssues(c, 'sentences.0.say', '막차는 11시 30분이에요.')).toEqual([]);
+  });
+  it('비트 · 장면(대본 v2): 훅 → 긴장 → 핵심 → 결과 → 행동, 첫 핵심은 일찍, 장면은 문장마다 다르게 — v1(비트 없음)엔 걸지 않는다', () => {
+    const { db } = setup();
+    const s = scriptSettings(db);
+    const beats = ['hook', 'tension', 'point', 'point', 'action'] as const;
+    const shots = ['영수증 뭉치를 펼친 손', '빈 지원서 강점 칸', '회계 장부 한 장', '정산 표에 0 동그라미', '강점 칸에 숫자를 적는 손'];
+    const v2 = (): ScriptOut => ({ ...script(), sentences: script().sentences.map((x, i) => ({ ...x, beat: beats[i], shot: shots[i] })) });
+    expect(structureIssues(script(), s)).toEqual([]);
+    expect(structureIssues(v2(), s)).toEqual([]);
+    expect(scriptRules(scriptContext(db, 1, { source: SRC, setId: null }), s, hooks().hooks[1]!).flatMap((r) => r(v2()))).toEqual([]);
+    const codes = (f: (d: ScriptOut) => void) => { const d = v2(); f(d); return structureIssues(d, s).map((i) => `${i.where}:${i.code}`); };
+    expect(codes((d) => (d.sentences[0]!.beat = 'point'))).toContain('sentences.0.beat:beat_first_not_hook');
+    expect(codes((d) => (d.sentences[3]!.beat = 'tension'))).toContain('sentences.3.beat:beat_order');
+    expect(codes((d) => (d.sentences[4]!.beat = 'payoff'))).toContain('sentences.4.beat:beat_last_not_action');
+    expect(codes((d) => (d.sentences[3]!.beat = 'payoff'))).toContain('sentences:beat_too_few_points');
+    expect(codes((d) => (d.sentences[2]!.shot = d.sentences[1]!.shot))).toContain('sentences.2.shot:shot_repeated');
+    expect(codes((d) => (d.sentences[2]!.shot = ''))).toContain('sentences.2.shot:shot_missing');
+    expect(codes((d) => delete d.sentences[1]!.beat)).toContain('sentences.1.beat:beat_missing');
+    // 첫 핵심이 늦다: 긴 긴장 문장 둘
+    expect(codes((d) => { d.sentences[1]!.say = '동아리 회계를 1년 동안 맡으면서 영수증을 하나도 안 밀렸어요 정말로요.'; d.sentences[2] = { ...d.sentences[2]!, beat: 'tension', say: '정산은 12번, 늦은 정산은 0번이었는데 아무도 몰랐어요.' }; d.sentences[3]!.beat = 'point'; })).toEqual(
+      expect.arrayContaining(['sentences.3:point_too_late', 'sentences:beat_too_few_points']),
+    );
   });
   it('읽는 글자는 공백 · 문장부호 · 이모지를 빼고 센다', () => {
     expect(spokenChars('안녕, 하세요! 👀')).toBe(5);

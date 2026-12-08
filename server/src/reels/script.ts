@@ -13,19 +13,24 @@ import { FlowError } from '../identity/flow.ts';
 import { findUngrounded, normalizeForQuote, numbersIn, type GroundingSources } from '../rules/grounding.ts';
 import type { Issue, Rule } from '../rules/types.ts';
 
-export const HOOK_TYPES = ['question', 'twist', 'result_first', 'number'] as const;
+// 앞의 넷이 v1 원형, 뒤 다섯은 2026-12-09 고도화로 더한 것(근거 · 고른 이유는 릴스-계획.md 14장)
+export const HOOK_TYPES = ['question', 'twist', 'result_first', 'number', 'list_promise', 'mistake', 'compare', 'audience', 'story'] as const;
+/** 대본 비트 — 이 순서로만 흐른다(같은 비트는 이어져도 된다). hook 은 첫 문장 하나, action 은 마지막 */
+export const BEATS = ['hook', 'tension', 'point', 'payoff', 'action'] as const;
+export type Beat = (typeof BEATS)[number];
 export const HookSchema = z.object({
   hooks: z
     .array(z.object({ type: z.enum(HOOK_TYPES), say: z.string().min(1).max(80), on_screen: z.string().min(1).max(40), first_scene: z.string().min(1).max(120) }))
     .min(1)
-    .max(4),
+    .max(6),
 });
 export type HookOut = z.infer<typeof HookSchema>;
 export type Hook = HookOut['hooks'][number];
 
 const Gloss = z.object({ sentence: z.string().min(1).max(200), term: z.string().min(1).max(40) });
 export const ScriptSchema = z.object({
-  sentences: z.array(z.object({ say: z.string().min(1).max(120), on_screen: z.string().max(40).nullable() })).min(1).max(20),
+  // beat · shot 은 대본 v2 부터(v1 은 내지 않는다 — 없으면 뼈대 규칙을 걸지 않는다)
+  sentences: z.array(z.object({ say: z.string().min(1).max(120), on_screen: z.string().max(40).nullable(), beat: z.enum(BEATS).optional(), shot: z.string().max(120).nullable().optional() })).min(1).max(20),
   cover: z.string().min(1).max(60),
   glosses: z.array(Gloss).max(5),
 });
@@ -105,10 +110,12 @@ export function scriptRules(c: ScriptContext, s: Settings, hook: Hook): Rule<Scr
       ...d.sentences.flatMap((x, i) => [...clockLikeIssues(c, `sentences.${i}.say`, x.say), ...(x.on_screen ? clockLikeIssues(c, `sentences.${i}.on_screen`, x.on_screen) : [])]),
       ...clockLikeIssues(c, 'cover', d.cover),
     ],
+    (d) => structureIssues(d, s),
     (d) => {
       const out: Issue[] = [];
       d.sentences.forEach((x, i) => {
         out.push(...groundIssues(c, `sentences.${i}.say`, x.say));
+        if (x.shot) out.push(...groundIssues(c, `sentences.${i}.shot`, x.shot));
         if (x.on_screen) out.push(...groundIssues(c, `sentences.${i}.on_screen`, x.on_screen));
         if (chars(x.say) > s.sayMax) out.push(issue(`sentences.${i}.say`, 'sentence_too_long', `한 문장은 ${s.sayMax}자 안쪽으로 — 길면 두 장면으로 나누세요(지금 ${chars(x.say)}자).`));
         if (x.on_screen && chars(x.on_screen) > s.screenMax) out.push(issue(`sentences.${i}.on_screen`, 'screen_too_long', `화면 글자는 ${s.screenMax}자 안쪽으로(지금 ${chars(x.on_screen)}자).`));
@@ -131,13 +138,50 @@ export function scriptRules(c: ScriptContext, s: Settings, hook: Hook): Rule<Scr
   ];
 }
 
+/**
+ * 뼈대 규칙(대본 v2) — 비트가 하나라도 있으면 모든 문장에 있어야 하고, 훅 → 긴장 → 핵심 → 결과 → 행동 순서로만 흐른다.
+ * 첫 핵심까지 읽는 시간 · 핵심 개수 · 긴장 길이 · 장면 지시(문장마다, 바로 앞과 같은 장면 금지)를 본다
+ */
+export function structureIssues(d: ScriptOut, s: Settings): Issue[] {
+  const xs = d.sentences;
+  if (!xs.some((x) => x.beat !== undefined || x.shot !== undefined)) return [];
+  const out: Issue[] = [];
+  const order = (b: Beat) => BEATS.indexOf(b);
+  xs.forEach((x, i) => {
+    const w = `sentences.${i}`;
+    if (!x.beat) return void out.push(issue(`${w}.beat`, 'beat_missing', '문장마다 비트(hook · tension · point · payoff · action)를 붙이세요.'));
+    if (i === 0 && x.beat !== 'hook') out.push(issue(`${w}.beat`, 'beat_first_not_hook', '첫 문장의 비트는 hook 이어야 해요.'));
+    if (i > 0 && x.beat === 'hook') out.push(issue(`${w}.beat`, 'beat_hook_repeated', 'hook 은 첫 문장 하나뿐이에요 — 이 문장은 tension 이나 point 로.'));
+    const prev = xs[i - 1]?.beat;
+    if (prev && order(x.beat) < order(prev)) out.push(issue(`${w}.beat`, 'beat_order', `비트는 hook → tension → point → payoff → action 순서로만 가요(앞 문장 ${prev} 뒤에 ${x.beat}).`));
+    const shot = x.shot?.trim() ?? '';
+    if (!shot) out.push(issue(`${w}.shot`, 'shot_missing', '문장마다 그때 화면에 보일 것(shot)을 한 줄로 쓰세요.'));
+    else {
+      if (chars(shot) > s.shotMax) out.push(issue(`${w}.shot`, 'shot_too_long', `장면 지시는 ${s.shotMax}자 안쪽 한 줄로(지금 ${chars(shot)}자).`));
+      const before = xs[i - 1]?.shot?.trim();
+      if (before && normalizeForQuote(before) === normalizeForQuote(shot)) out.push(issue(`${w}.shot`, 'shot_repeated', '바로 앞 문장과 같은 장면이에요 — 문장마다 보이는 것을 바꾸세요(구도 · 대상 · 화면 글자 중 하나라도).'));
+    }
+  });
+  if (xs.length && xs[xs.length - 1]!.beat && xs[xs.length - 1]!.beat !== 'action') out.push(issue(`sentences.${xs.length - 1}.beat`, 'beat_last_not_action', '마지막 문장의 비트는 action(지금 할 일 한 줄 또는 질문)이어야 해요.'));
+  const points = xs.filter((x) => x.beat === 'point').length;
+  if (points < s.minPoints) out.push(issue('sentences', 'beat_too_few_points', `핵심(point) 문장이 ${s.minPoints}개는 있어야 해요(지금 ${points}개).`));
+  const tension = xs.filter((x) => x.beat === 'tension').length;
+  if (tension > s.maxTension) out.push(issue('sentences', 'beat_tension_too_long', `문제 · 긴장(tension) 문장은 ${s.maxTension}개까지 — 본론이 늦어져요(지금 ${tension}개).`));
+  const firstPoint = xs.findIndex((x) => x.beat === 'point');
+  if (firstPoint > 0) {
+    const sec = estimateSeconds(xs.slice(0, firstPoint).map((x) => x.say), s.charsPerSec);
+    if (sec > s.maxSecondsToPoint) out.push(issue(`sentences.${firstPoint}`, 'point_too_late', `첫 핵심까지 약 ${sec.toFixed(1)}초 — ${s.maxSecondsToPoint}초 안에 첫 핵심이 나오게 앞을 줄이세요.`));
+  }
+  return out;
+}
+
 /** 글자로 쓴 「\n」(역슬래시 + n) — 표지는 줄바꿈으로, 한 줄짜리 칸은 빈칸으로. 뜻은 그대로 두고 모양만 */
 const LITERAL_NL = /\\n/g;
 export function normalizeScript(d: ScriptOut): ScriptOut {
   return {
     ...d,
     cover: d.cover.replace(LITERAL_NL, '\n'),
-    sentences: d.sentences.map((x) => ({ say: x.say.replace(LITERAL_NL, ' ').trim(), on_screen: x.on_screen === null ? null : x.on_screen.replace(LITERAL_NL, ' ').trim() })),
+    sentences: d.sentences.map((x) => ({ ...x, say: x.say.replace(LITERAL_NL, ' ').trim(), on_screen: x.on_screen === null ? null : x.on_screen.replace(LITERAL_NL, ' ').trim(), ...(x.shot ? { shot: x.shot.replace(LITERAL_NL, ' ').trim() } : {}) })),
     glosses: d.glosses.map((g) => ({ ...g, sentence: g.sentence.replace(LITERAL_NL, ' ').trim() })),
   };
 }
@@ -152,7 +196,8 @@ export type HooksResult = { status: 'done'; hooks: Hook[]; calls: number; rewrit
 export async function generateHooks(ai: AiService, brandId: number, input: { source: string | null; setId: number | null }, job?: JobContext): Promise<HooksResult> {
   const c = scriptContext(ai.db, brandId, input);
   const s = scriptSettings(ai.db);
-  const prompt = loadPrompt(ai.db, 'reel_hooks', { source: c.source, profile: c.profileText, screen_max: String(s.screenMax) });
+  // hook_say_max 는 v2 부터 — v1 에는 없는 변수라 optional
+  const prompt = loadPrompt(ai.db, 'reel_hooks', { source: c.source, profile: c.profileText, screen_max: String(s.screenMax), hook_say_max: String(s.hookSayMax) }, undefined, ['hook_say_max']);
   const r = await generateChecked(
     ai,
     {
@@ -194,8 +239,14 @@ export async function generateScript(ai: AiService, brandId: number, input: { so
     cover_max: String(s.coverMax),
     source: c.source,
     profile: c.profileText,
-  });
-  const ctx = { ...c, grounding: { ...c.grounding, userInput: [...(c.grounding.userInput ?? []), input.hook.say, input.hook.on_screen] } };
+    // 아래는 v2(비트 · 장면)부터 — v1 에는 없어서 optional
+    hook_scene: input.hook.first_scene,
+    min_points: String(s.minPoints),
+    max_tension: String(s.maxTension),
+    max_seconds_to_point: String(s.maxSecondsToPoint),
+    shot_max: String(s.shotMax),
+  }, undefined, ['hook_scene', 'min_points', 'max_tension', 'max_seconds_to_point', 'shot_max']);
+  const ctx = { ...c, grounding: { ...c.grounding, userInput: [...(c.grounding.userInput ?? []), input.hook.say, input.hook.on_screen, input.hook.first_scene] } };
   const r = await generateChecked(
     ai,
     { task: 'reel_script', prompt: prompt.text, promptRef: prompt.ref, schema: ScriptSchema, normalize: normalizeScript, rules: scriptRules(ctx, s, input.hook), reviewCriteria: loadPrompt(ai.db, 'reel_script_review', {}).text, signal: job?.signal },

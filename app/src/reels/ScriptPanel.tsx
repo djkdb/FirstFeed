@@ -3,13 +3,14 @@
 // 편집 되돌리기(⌘Z) 한 번으로 되돌린다. 길이는 「읽는 속도 추정」이라 음성 · 녹음을 넣은 뒤 자막 시간을 맞춰야 한다.
 // 「목소리로 읽고 넣기」(2026-12-01): 설정에서 고른 목소리로 문장마다 소리 파일을 만들고, 자막 · 큰 제목 · 소리를 **실제 소리 길이**로 놓는다
 import { useEffect, useState } from 'react';
-import { FPS, scriptToSubtitles, STYLE_PRESETS, defaultTextStyle, uid, type TextClip } from '../../../server/src/reels/model.ts';
+import { FPS } from '../../../server/src/reels/model.ts';
+import { BEAT_LABEL, scriptToTimeline, type ScriptSentence } from '../../../server/src/reels/scriptTimeline.ts';
 import { blogCall } from '../blog/useBlogJob.tsx';
 import { StageLine } from '../StageLine.tsx';
 import { useJob } from '../useJob.ts';
 import { useCtx } from './context.ts';
 
-type HookType = 'question' | 'twist' | 'result_first' | 'number';
+type HookType = 'question' | 'twist' | 'result_first' | 'number' | 'list_promise' | 'mistake' | 'compare' | 'audience' | 'story';
 interface Hook {
   type: HookType;
   say: string;
@@ -17,7 +18,7 @@ interface Hook {
   first_scene: string;
 }
 interface Script {
-  sentences: Array<{ say: string; on_screen: string | null }>;
+  sentences: ScriptSentence[];
   cover: string;
   glosses: Array<{ sentence: string; term: string }>;
 }
@@ -32,7 +33,7 @@ interface VoiceView {
   local: { voices: Array<{ id: string; name: string }> };
   ready: { ok: boolean; message: string; hint: string };
 }
-const TYPE_LABEL: Record<HookType, string> = { question: '질문', twist: '반전', result_first: '결과 먼저', number: '숫자' };
+const TYPE_LABEL: Record<HookType, string> = { question: '질문', twist: '반전', result_first: '결과 먼저', number: '숫자', list_promise: '목록 예고', mistake: '실수 경고', compare: '비교', audience: '대상 부르기', story: '이야기 시작' };
 
 export function ScriptPanel({ onClose }: { onClose: () => void }) {
   const c = useCtx();
@@ -45,7 +46,7 @@ export function ScriptPanel({ onClose }: { onClose: () => void }) {
   const [jobId, setJobId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [glossOk, setGlossOk] = useState<Set<string>>(new Set());
-  const [inserted, setInserted] = useState<{ replacedTitles: number; voice: string | null } | null>(null);
+  const [inserted, setInserted] = useState<{ replacedTitles: number; voice: string | null; scenes: 'laid' | 'memo' | null } | null>(null);
   const [voice, setVoice] = useState<{ ok: boolean; label: string; why: string } | null>(null);
   const [narrJob, setNarrJob] = useState<string | null>(null);
 
@@ -97,27 +98,19 @@ export function ScriptPanel({ onClose }: { onClose: () => void }) {
       cursor += t.duration + gap;
       return t;
     });
-    const frames = timing ? Math.max(FPS, cursor) : Math.max(FPS, Math.round(script.seconds * FPS));
     if (narrated) {
       // 만든 소리 파일은 파일 목록에 바로(올리기와 같게 되돌리기 기록에는 넣지 않음 — 서버가 이미 릴스에 적었다)
       c.ed.update((q) => ({ ...q, assets: [...q.assets.filter((a) => !narrated.clips.some((cl) => cl.file === a.file)), ...narrated.clips.map((cl, i) => ({ file: cl.file, kind: 'audio' as const, name: `목소리-${i + 1}`, seconds: cl.seconds }))] }), false);
     }
-    // 있던 「큰 제목」은 대본의 화면 글자와 같은 자리에 겹쳐 글자가 엉킨다(시뮬레이션 2026-11-30: 기본 릴스의 「첫 1초에 결과부터」) — 같이 바꾼다
-    const isBigTitle = (t: TextClip) => !t.subtitle && t.style.preset === 'title';
-    const replacedTitles = script.script.sentences.some((x) => x.on_screen) ? c.p.texts.filter(isBigTitle).length : 0;
+    // 자막 · 큰 제목 · (대본에 장면 지시가 있으면) 문장마다 장면 — 규칙은 scriptToTimeline 한 곳(테스트 있음)
+    const r = scriptToTimeline(c.p, script.script.sentences, { totalSeconds: script.seconds, timing, gapFrames: gap });
+    const hasShots = script.script.sentences.some((x) => x.shot);
     c.ed.update((q) => {
-      const sub = q.texts.find((t) => t.subtitle)?.style ?? defaultTextStyle();
-      const est = scriptToSubtitles(script.script.sentences.map((x) => x.say).join('\n'), 0, frames, sub);
-      // 목소리가 있으면 자막은 그 문장의 소리 + 다음 문장 전까지의 쉼 동안 보인다
-      const subs = timing ? est.map((s, i) => ({ ...s, start: timing[i]!.start, duration: timing[i]!.duration + (i < timing.length - 1 ? gap : 0) })) : est;
-      const titles: TextClip[] = script.script.sentences.flatMap((x, i) =>
-        x.on_screen ? [{ id: uid(), start: subs[i]!.start, duration: subs[i]!.duration, text: x.on_screen, subtitle: false, style: { ...defaultTextStyle(), ...STYLE_PRESETS.title.style } }] : [],
-      );
-      // 지금 자막만 바꾼다(손으로 넣은 제목 글자는 그대로) — 같은 대본을 두 번 넣어 제목이 겹치지 않게 넣은 뒤엔 단추를 막는다
-      const voices = narrated ? narrated.clips.map((cl, i) => ({ id: uid(), start: timing![i]!.start, duration: timing![i]!.duration, src: c.media(cl.file), trim: 0, volume: 1 })) : [];
-      return { ...q, texts: [...q.texts.filter((t) => !t.subtitle && !(titles.length && isBigTitle(t))), ...subs, ...titles], audio: [...q.audio, ...voices] };
+      const t = scriptToTimeline(q, script.script.sentences, { totalSeconds: script.seconds, timing, gapFrames: gap });
+      const voices = narrated ? narrated.clips.map((cl, i) => ({ id: `v${i}-${cl.file}`, start: timing![i]!.start, duration: timing![i]!.duration, src: c.media(cl.file), trim: 0, volume: 1 })) : [];
+      return { ...t.doc, audio: [...q.audio, ...voices] };
     });
-    setInserted({ replacedTitles, voice: narrated ? `${narrated.engine === 'local' ? '기본 목소리' : narrated.engine} · 소리 ${narrated.clips.length}개 · 약 ${(frames / FPS).toFixed(1)}초` : null });
+    setInserted({ replacedTitles: r.replacedTitles, voice: narrated ? `${narrated.engine === 'local' ? '기본 목소리' : narrated.engine} · 소리 ${narrated.clips.length}개 · 약 ${(r.frames / FPS).toFixed(1)}초` : null, scenes: !hasShots ? null : r.scenesLaid ? 'laid' : 'memo' });
   };
 
   const narr = useJob(
@@ -192,7 +185,8 @@ export function ScriptPanel({ onClose }: { onClose: () => void }) {
           <ol>
             {script.script.sentences.map((x, i) => (
               <li key={i}>
-                {x.say} {x.on_screen && <span className="badge badge-off">화면: {x.on_screen}</span>}
+                {x.beat && <span className="badge">{BEAT_LABEL[x.beat]}</span>} {x.say} {x.on_screen && <span className="badge badge-off">화면: {x.on_screen}</span>}
+                {x.shot && <span className="muted small"> · 장면: {x.shot}</span>}
               </li>
             ))}
           </ol>
@@ -226,7 +220,8 @@ export function ScriptPanel({ onClose }: { onClose: () => void }) {
           {inserted && (
             <p className="status ok small">
               넣었어요 — 자막 {script.script.sentences.length}개{inserted.voice ? ` · ${inserted.voice}` : ' · 시간은 글자 수로 낸 추정'}
-              {inserted.replacedTitles ? ` · 있던 큰 제목 ${inserted.replacedTitles}개는 대본의 화면 글자로 바꿨어요` : ''}. 되돌리려면 ⌘Z / Ctrl+Z.
+              {inserted.replacedTitles ? ` · 있던 큰 제목 ${inserted.replacedTitles}개는 대본의 화면 글자로 바꿨어요` : ''}
+              {inserted.scenes === 'laid' ? ' · 문장마다 장면을 깔았어요(장면 이름이 보여 줄 것 — 그 자리에 찍은 영상 · 사진을 끌어 넣으세요)' : inserted.scenes === 'memo' ? ' · 영상을 넣은 장면이 있어 장면은 그대로 두고, 장면 지시는 메모에 적었어요' : ''}. 되돌리려면 ⌘Z / Ctrl+Z.
             </p>
           )}
         </div>

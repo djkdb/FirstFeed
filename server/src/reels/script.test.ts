@@ -1,6 +1,7 @@
 // 릴스 대본(FR-MK-4 · 2026-11-30) — 훅 원형 · 숫자 원형은 소재에 숫자가 있을 때만 · 첫 문장 = 고른 훅 · 길이 추정 · 근거 · 편집 화면에 넣을 결과
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../app.ts';
+import { getSetting, setSetting } from '../config.ts';
 import { AiService } from '../ai/adapter.ts';
 import { FakeProvider } from '../ai/testing/fake-provider.ts';
 import { openDb } from '../db/index.ts';
@@ -138,6 +139,22 @@ describe('API', () => {
     const wr = await poll(w.jobId);
     expect(wr.result).toMatchObject({ status: 'done', script: { cover: '영수증 214장이\n서류를 붙였다' } });
     expect(provider.calls[1]!.prompt).toContain('영수증 214장이 서류를 붙였어요.');
+  });
+});
+
+describe('프롬프트 판에 맞는 대본 스키마(2026-12-09 측정: 한 스키마에 선택 칸을 두자 v1 에도 비트가 반쯤 채워져 저장 1/4)', () => {
+  it('v1 은 비트 · 장면 칸이 없는 스키마, v2 는 둘 다 필수', async () => {
+    const props = (j: Record<string, unknown>) => (((j.properties as Record<string, { items: { properties: object; required?: string[] } }>).sentences!.items));
+    const one = setup([{ structured: script() }, { structured: { issues: [] } }]);
+    await generateScript(one.ai, 1, { source: SRC, setId: null, hook: hooks().hooks[1]! });
+    expect(Object.keys(props(one.provider.calls[0]!.jsonSchema).properties)).toEqual(['say', 'on_screen']);
+    const beats = ['hook', 'tension', 'point', 'point', 'action'];
+    const v2 = { ...script(), sentences: script().sentences.map((x, i) => ({ ...x, beat: beats[i], shot: ['영수증 뭉치', '빈 강점 칸', '회계 장부', '정산 표', '숫자를 적는 손'][i] })) };
+    const two = setup([{ structured: v2 }, { structured: { issues: [] } }]);
+    setSetting(two.db, 'prompts.activeVersions', { ...getSetting(two.db, 'prompts.activeVersions'), reel_script: 'v2' });
+    const r = await generateScript(two.ai, 1, { source: SRC, setId: null, hook: hooks().hooks[1]! });
+    expect(props(two.provider.calls[0]!.jsonSchema).required).toEqual(expect.arrayContaining(['beat', 'shot']));
+    expect(r).toMatchObject({ status: 'done' });
   });
 });
 

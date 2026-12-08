@@ -28,13 +28,18 @@ export type HookOut = z.infer<typeof HookSchema>;
 export type Hook = HookOut['hooks'][number];
 
 const Gloss = z.object({ sentence: z.string().min(1).max(200), term: z.string().min(1).max(40) });
-export const ScriptSchema = z.object({
-  // beat · shot 은 대본 v2 부터(v1 은 내지 않는다 — 없으면 뼈대 규칙을 걸지 않는다)
-  sentences: z.array(z.object({ say: z.string().min(1).max(120), on_screen: z.string().max(40).nullable(), beat: z.enum(BEATS).optional(), shot: z.string().max(120).nullable().optional() })).min(1).max(20),
-  cover: z.string().min(1).max(60),
-  glosses: z.array(Gloss).max(5),
-});
-export type ScriptOut = z.infer<typeof ScriptSchema>;
+const Sentence = z.object({ say: z.string().min(1).max(120), on_screen: z.string().max(40).nullable() });
+/**
+ * 대본 v2 부터는 문장마다 beat · shot 이 **필수**인 스키마를 따로 넘긴다. 한 스키마에 선택 칸으로 두었더니 v1 프롬프트에도
+ * 모델이 칸을 반쯤 채워 뼈대 규칙에 걸리고 저장이 줄었다(2026-12-09 측정: AI 생성 대본 저장 1/4) — 판에 맞는 스키마만 보인다
+ */
+export const ScriptSchemaV1 = z.object({ sentences: z.array(Sentence).min(1).max(20), cover: z.string().min(1).max(60), glosses: z.array(Gloss).max(5) });
+export const ScriptSchemaV2 = ScriptSchemaV1.extend({ sentences: z.array(Sentence.extend({ beat: z.enum(BEATS), shot: z.string().max(120) })).min(1).max(20) });
+export const ScriptSchema = ScriptSchemaV1;
+/** 규칙 · 화면이 다루는 모양 — v1 결과엔 beat · shot 이 없다 */
+export type ScriptOut = { sentences: Array<z.infer<typeof Sentence> & { beat?: Beat; shot?: string | null }>; cover: string; glosses: Array<z.infer<typeof Gloss>> };
+/** 프롬프트 판이 비트 · 장면을 내는가 — v1 만 아니다(새 판은 v2 의 모양을 잇는다) */
+const structuredVersion = (version: string) => version !== 'v1';
 
 const issue = (where: string, code: string, message: string): Issue => ({ level: 'error', code, where, message, from: 'rule' });
 const chars = (s: string) => [...s].length;
@@ -249,7 +254,7 @@ export async function generateScript(ai: AiService, brandId: number, input: { so
   const ctx = { ...c, grounding: { ...c.grounding, userInput: [...(c.grounding.userInput ?? []), input.hook.say, input.hook.on_screen, input.hook.first_scene] } };
   const r = await generateChecked(
     ai,
-    { task: 'reel_script', prompt: prompt.text, promptRef: prompt.ref, schema: ScriptSchema, normalize: normalizeScript, rules: scriptRules(ctx, s, input.hook), reviewCriteria: loadPrompt(ai.db, 'reel_script_review', {}).text, signal: job?.signal },
+    { task: 'reel_script', prompt: prompt.text, promptRef: prompt.ref, schema: (structuredVersion(prompt.ref.version) ? ScriptSchemaV2 : ScriptSchemaV1) as z.ZodType<ScriptOut>, normalize: normalizeScript, rules: scriptRules(ctx, s, input.hook), reviewCriteria: loadPrompt(ai.db, 'reel_script_review', {}).text, signal: job?.signal },
     job,
   );
   if (!r.ok) return { status: 'failed', errors: r.errors.map((e) => e.message), calls: r.calls, rewrites: r.rewrites };

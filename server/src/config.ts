@@ -291,6 +291,12 @@ export const DEFAULTS = {
    */
   'reels.targetLufs': -14,
   /**
+   * 영상 뽑기에서 Remotion 이 번들 페이지를 열었는데 「Visited … but got no response」가 나면 다시 해 보는 횟수.
+   * 컴퓨터가 바쁠 때 여러 탭이 동시에 페이지를 열면 생긴다(2026-12-09 부하 재현, docs/errors.md) — 다시 할 때는 탭 1개로 찍는다.
+   * Remotion 은 이 경우를 스스로 다시 하지 않는다. 다른 오류는 다시 하지 않는다
+   */
+  'reels.renderNoResponseRetries': 2,
+  /**
    * 릴스 대본(FR-MK-4 · 2026-11-30). 길이 15~30초 · 문장 4~10개는 계획(docs/service/릴스-계획.md 4장 2). charsPerSec 6.5 는 감 —
    * 한국어 낭독은 초당 5~7음절이라는 통념에서 가운데를 잡았다. 실제 TTS · 녹음 길이로 재서 바꾼다(검사 길이는 「추정」이라고 화면에 쓴다)
    */

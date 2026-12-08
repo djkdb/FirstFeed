@@ -100,6 +100,23 @@ async function loudness(file: string, seconds: number, target: number): Promise<
   return { lufs: i ? Number(i[1]) : null, note: i ? null : '음량을 맞췄지만 다시 재지 못했어요' };
 }
 
+/**
+ * Remotion 이 번들 페이지를 「열었는데 응답이 없다」고 할 때만 같은 일을 다시 한다(fn 은 몇 번째 시도인지 받는다).
+ * 컴퓨터가 바쁠 때 여러 탭이 동시에 페이지를 열면 브라우저 제어 쪽이 이동 요청 이벤트를 놓친다 — 2026-12-09 부하 재현:
+ * 기본 동시 탭으로는 3번 다 실패, 탭 1개로는 load 350 에서도 3번 다 통과(docs/errors.md). 다른 오류(취소 등)는 그대로 던진다.
+ */
+export async function retryNoResponse<T>(fn: (attempt: number) => Promise<T>, retries: number, onRetry?: (attempt: number, msg: string) => void): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fn(attempt);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      if (attempt >= retries || !/but got no response/.test(msg)) throw e;
+      onRetry?.(attempt + 1, msg);
+    }
+  }
+}
+
 export function startRender(db: Db, dataDir: string, reelId: number, doc: ReelDoc, brand: ReelBrand, guide: Box, quality: Quality): RenderJob {
   const id = Math.random().toString(36).slice(2, 10);
   let cancelSignal: (() => void) | null = null;
@@ -112,15 +129,26 @@ export function startRender(db: Db, dataDir: string, reelId: number, doc: ReelDo
       const serveUrl = await bundleOnce();
       // 영상 뽑기 브라우저가 미디어 · 글꼴을 받으러 오는 이 서버 주소. 테스트는 빈 포트로 띄운 서버를 FIRSTFEED_RENDER_BASE 로 알려 준다
       const inputProps = { doc, brand, guide, mediaBase: process.env.FIRSTFEED_RENDER_BASE ?? `http://127.0.0.1:${env.port}` };
-      const composition = await selectComposition({ serveUrl, id: 'Reel', inputProps, ...browser });
+      const retries = getSetting(db, 'reels.renderNoResponseRetries');
+      const note = (step: string) => (n: number, msg: string) => console.warn(`[릴스 영상] ${step} 다시 시도 ${n}/${retries}: ${msg}`);
+      const composition = await retryNoResponse(() => selectComposition({ serveUrl, id: 'Reel', inputProps, ...browser }), retries, note('컴포지션 고르기'));
       const dir = path.join(reelDir(dataDir, reelId), 'renders');
       fs.mkdirSync(dir, { recursive: true });
       const file = `reel-${reelId}-${quality}-${Date.now().toString(36)}.mp4`;
       const out = path.join(dir, file);
       job.phase = 'rendering';
-      const c = makeCancelSignal();
-      cancelSignal = c.cancel;
-      await renderMedia({ serveUrl, composition, inputProps, codec: 'h264', scale: SCALE[quality], outputLocation: out, cancelSignal: c.cancelSignal, onProgress: ({ progress }) => (job.progress = progress), ...browser });
+      await retryNoResponse(
+        (attempt) => {
+          // 다시 할 때마다 새 취소 신호 — 사용자가 누른 취소는 지금 도는 것에 걸린다
+          const c = makeCancelSignal();
+          cancelSignal = c.cancel;
+          // 처음엔 Remotion 기본(여러 탭, 빠름). 「응답 없음」으로 다시 할 때는 탭 1개 — 느리지만 바쁠 때도 열린다
+          const concurrency = attempt === 0 ? null : 1;
+          return renderMedia({ serveUrl, composition, inputProps, codec: 'h264', scale: SCALE[quality], concurrency, outputLocation: out, cancelSignal: c.cancelSignal, onProgress: ({ progress }) => (job.progress = progress), ...browser });
+        },
+        retries,
+        note('영상 찍기'),
+      );
       job.phase = 'loudness';
       job.seconds = totalFrames(doc) / FPS;
       const loud = await loudness(out, job.seconds, getSetting(db, 'reels.targetLufs'));

@@ -14,6 +14,7 @@ import { defaultTextStyle, estimateTextBox, inside, newReelDoc, scriptToSubtitle
 import { sniffMedia } from './media.ts';
 import { textColor } from './textColor.ts';
 import { hasWhisper } from './transcribe.ts';
+import { retryNoResponse } from './render.ts';
 
 const H = { host: 'localhost:4317' };
 const J = { ...H, 'content-type': 'application/json' };
@@ -84,6 +85,28 @@ describe('올리기 형식 — 이름 · 확장자를 믿지 않는다', () => {
     expect(sniffMedia(Buffer.from('\x00\x00\x00\x14ftypqt  ', 'latin1'))).toEqual({ ext: 'mov', kind: 'video' });
     expect(sniffMedia(Buffer.from('ID3\x04', 'latin1'))).toEqual({ ext: 'mp3', kind: 'audio' });
     expect(sniffMedia(Buffer.from('<script>', 'latin1'))).toBeNull();
+  });
+});
+
+describe('영상 뽑기 — 「페이지를 열었는데 응답 없음」만 다시 한다', () => {
+  const noResponse = () => new Error('Visited "http://localhost:3000/index.html" but got no response.');
+  it('응답 없음은 정해진 횟수까지 다시 해서 성공하면 그 값을 쓴다', async () => {
+    let n = 0;
+    const seen: number[] = [];
+    const v = await retryNoResponse(async () => { n++; if (n < 3) throw noResponse(); return 'ok'; }, 2, (a) => seen.push(a));
+    expect(v).toBe('ok');
+    expect(n).toBe(3);
+    expect(seen).toEqual([1, 2]);
+  });
+  it('횟수를 넘기면 마지막 오류를 그대로 던진다', async () => {
+    let n = 0;
+    await expect(retryNoResponse(async () => { n++; throw noResponse(); }, 2)).rejects.toThrow('but got no response');
+    expect(n).toBe(3);
+  });
+  it('다른 오류(취소 등)는 다시 하지 않는다', async () => {
+    let n = 0;
+    await expect(retryNoResponse(async () => { n++; throw new Error('renderMedia() got cancelled'); }, 2)).rejects.toThrow('cancelled');
+    expect(n).toBe(1);
   });
 });
 

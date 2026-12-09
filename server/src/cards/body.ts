@@ -68,7 +68,7 @@ export function frames(c: CardContext, cover: ChosenCover, d: BodyOutput): Frame
   const total = d.cards.length + 2;
   const coverFrame: CoverContent = { kind: 'cover', headline: cover.headline, sub: cover.sub, chip: cover.chip };
   // 출처는 소재 원문에서 코드가 뽑는다(시안 R 의 출처 상자 — 다른 시안은 칸이 없어 그리지 않는다)
-  const source = sourceLabel(c.source.body);
+  const source = sourceLabel(c.source.body, c.template.look.handle);
   const bodies: BodyContent[] = d.cards.map((x, i) => ({ kind: 'body', title: x.title, text: x.text, page: i + 2, total, chip: cover.chip, ...(source ? { source } : {}) }));
   const closing: ClosingContent = { kind: 'closing', headline: d.closing.headline, sub: d.closing.sub };
   return [coverFrame, ...bodies, closing];

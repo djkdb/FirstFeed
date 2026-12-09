@@ -28,5 +28,6 @@ describe('출처 상자 글 (시안 R)', () => {
     expect(sourceLabel('X 에서 @felix.dev. 가 올린 글')).toBe('@felix.dev');
     expect(sourceLabel(`메일 ${['me', 'example.com'].join('@')} 으로`)).toBeNull();
     expect(sourceLabel('출처 없는 글')).toBeNull();
+    expect(sourceLabel('내 글\n\n@my_id ・ 시리즈', 'my_id')).toBeNull(); // 내 서명은 출처가 아니다
   });
 });

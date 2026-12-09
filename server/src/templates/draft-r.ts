@@ -21,7 +21,20 @@ export function panelColors(look: BrandLook): { panel: string; fg: string } {
 
 /** 원고 → 불릿 줄들. 단락이 여럿이면 단락마다, 하나면 문장마다 */
 export function bulletsOf(text: string): string[] {
-  const paras = text.trim().split(/\n+/).map((s) => s.trim()).filter(Boolean);
+  // AI 는 한 문장을 읽기 좋게 줄바꿈하기도 한다(실제 생성 2026-12-10) — 묶음(빈 줄 사이)이 문장으로 끝나면 끝맺지 않은 줄을 다음 줄에 잇고,
+  // 「지원 기간 / 11월 1일~15일」 처럼 이름 · 숫자 두 줄은 한 줄로. 낱말 목록은 줄마다 그대로
+  const paras = text.trim().split(/\n\s*\n/).flatMap((block) => {
+    const lines = block.split('\n').map((s) => s.trim()).filter(Boolean);
+    const ends = (s: string) => /[.!?][*'"’”)]*$/.test(s);
+    if (lines.length === 2 && !ends(lines[0]!) && /^\**\d/.test(lines[1]!)) return [lines.join(' ')];
+    if (!lines.length || !ends(lines.at(-1)!)) return lines;
+    const out: string[] = [];
+    for (const l of lines) {
+      if (out.length && !ends(out.at(-1)!)) out[out.length - 1] += ` ${l}`;
+      else out.push(l);
+    }
+    return out;
+  });
   if (paras.length > 1) return paras;
   const one = paras[0] ?? '';
   // 「다.」 · 「요.」 · 「죠.」 · 「!」 · 「?」 뒤 공백에서만 — 「1.5」 · 「v2.」 같은 숫자 · 영문 점은 자르지 않는다

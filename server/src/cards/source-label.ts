@@ -4,9 +4,11 @@
 const URL_RE = /https?:\/\/(?:www\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)+)/i;
 const HANDLE_RE = /(?:^|[\s(])@([A-Za-z0-9_][A-Za-z0-9_.]{1,29})/;
 
-export function sourceLabel(body: string): string | null {
+export function sourceLabel(body: string, ownHandle: string | null = null): string | null {
   const u = URL_RE.exec(body);
   if (u) return u[1]!.toLowerCase();
   const h = HANDLE_RE.exec(body);
-  return h ? `@${h[1]!.replace(/\.+$/, '')}` : null;
+  const name = h?.[1]!.replace(/\.+$/, '');
+  // 내 글 끝의 서명(@내아이디)은 출처가 아니다 — 실제 생성에서 모든 카드에 「출처 @나」 가 찍혔다(2026-12-10)
+  return name && name.toLowerCase() !== ownHandle?.replace(/^@/, '').toLowerCase() ? `@${name}` : null;
 }

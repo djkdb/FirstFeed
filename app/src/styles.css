@@ -355,6 +355,15 @@ label.block textarea,label.block input{display:block;width:100%;margin-top:4px;f
 .gloss{margin:6px 0 0;padding:6px 8px;border-left:3px solid var(--warn-line);background:var(--warn-soft);border-radius:4px}
 .gloss mark,.gloss-summary mark{background:var(--warn-mark);color:inherit;padding:0 2px}
 .gloss-summary{margin:0 0 10px;padding:8px 10px;background:var(--warn-soft);border-radius:var(--r-sm);color:var(--warn-ink)}
+.evidence-summary{margin:0 0 10px;padding:8px 10px;background:var(--ok-soft, var(--surface-2));border-radius:var(--r-sm)}
+.evidence-summary.warn{background:var(--warn-soft);color:var(--warn-ink)}
+.evidence{margin:6px 0 0}
+.template-sample{margin:var(--s-4) 0 0}
+.template-sample div{display:flex;gap:10px}
+.template-sample img{width:150px;aspect-ratio:4/5;object-fit:cover;border-radius:var(--r-md);border:1px solid var(--line)}
+.evidence summary{cursor:pointer;color:var(--ok, inherit);font-weight:600}
+.evidence.warn summary{color:var(--warn-ink)}
+.evidence blockquote{margin:6px 0 4px;padding:6px 8px;border-left:3px solid var(--line-strong);background:var(--surface-2);border-radius:4px}
 
 /* 업로드 준비 (FR-PB-1) */
 .publish{margin-top:var(--s-4);padding-top:var(--s-3);border-top:1px solid var(--line)}

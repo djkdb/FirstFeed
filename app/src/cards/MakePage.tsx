@@ -15,6 +15,7 @@ import { SetView } from './SetView.tsx';
 import { SetHistory } from './SetHistory.tsx';
 import { useActivityTask } from './useActivityTask.ts';
 import { SAMPLE_SOURCE } from './sampleSource.ts';
+import { TemplateSample } from './TemplateSample.tsx';
 
 type State = InferResponseType<typeof api.api.cards.$get>;
 
@@ -237,6 +238,7 @@ export function MakePage() {
           </div>
         )}
         {task.notice && <p className="status ok small">{task.notice}</p>}
+        {step === 0 && !body.trim() && <TemplateSample />}
         <label className="field">
           <span className="field-label">소재 원문</span>
           <span className="field-hint">휴대폰 메모 · 정리해 둔 글 · 공지처럼 이미 써 둔 글을 그대로 붙여 넣으세요. 숫자 · 이름은 여기 있는 것만 카드에 들어가요.</span>

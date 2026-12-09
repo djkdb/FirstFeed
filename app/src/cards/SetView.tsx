@@ -9,6 +9,7 @@ import { TistoryPanel } from '../blog/TistoryPanel.tsx';
 import { PublishPanel } from './PublishPanel.tsx';
 import { ChatPanel } from './ChatPanel.tsx';
 import { fieldOf, reasonLines, wordDiff } from './rewriteText.ts';
+import { quoteInSources } from '../../../server/src/rules/grounding.ts';
 
 /** 카드 아래 표시된 풀이 문장: 「확인했어요」 체크(저장돼 다시 열어도 유지) 또는 직접 고치기(그 카드만 다시 그림) — 결정 2026-10-18 */
 function GlossItem({ setId, idx, gloss, onChanged }: { setId: number; idx: number; gloss: { sentence: string; term: string; checkedAt?: string | null }; onChanged: () => void }) {
@@ -124,13 +125,15 @@ export function SetView({ setId }: { setId: number }) {
   const [set, setSet] = useState<{
     coverImage: string | null;
     createdAt: string;
-    cards: Array<{ idx: number; kind: string; pngFile: string; edited: boolean; photo?: string | null; image: { prompt: string; filename: string } | null; glosses: Array<{ sentence: string; term: string; checkedAt?: string | null }> | null; render: { scale: number; browser: string; reference: boolean } }>;
+    cards: Array<{ idx: number; kind: string; pngFile: string; edited: boolean; evidence: string | null; photo?: string | null; image: { prompt: string; filename: string } | null; glosses: Array<{ sentence: string; term: string; checkedAt?: string | null }> | null; render: { scale: number; browser: string; reference: boolean } }>;
   } | null>(null);
   /** 계정 캐릭터(있으면) — 그림 프롬프트를 복사할 때 고정 설명을 앞에 붙인다 */
   const [character, setCharacter] = useState<{ name: string; dna: string } | null>(null);
   const [draftId, setDraftId] = useState<string | null>(null);
   /** 이 세트의 시안에 본문 사진 칸이 있는가 (G · I · J) */
   const [bodyPhoto, setBodyPhoto] = useState(false);
+  /** 소재 원문(+ 메모) — 카드의 근거 인용을 화면에서 다시 대조한다(서버가 저장 전에 한 것과 같은 함수) */
+  const [sourceTexts, setSourceTexts] = useState<string[]>([]);
   // 같은 주소의 PNG 를 다시 그렸을 때 화면이 옛 그림을 보이지 않게
   const [rev, setRev] = useState(0);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -139,12 +142,13 @@ export function SetView({ setId }: { setId: number }) {
     () =>
       api.api.cards.sets[':id']
         .$get({ param: { id: String(setId) } })
-        .then((r) => r.json() as Promise<{ set?: unknown; draftId?: string | null; bodyPhoto?: boolean }>)
+        .then((r) => r.json() as Promise<{ set?: unknown; draftId?: string | null; bodyPhoto?: boolean; source?: { body?: string | null; memo?: string | null } | null }>)
         .then((b) => {
           setSet((b.set as never) ?? null);
           setCharacter((b as { character?: { name: string; dna: string } | null }).character ?? null);
           setDraftId(b.draftId ?? null);
           setBodyPhoto(b.bodyPhoto === true);
+          setSourceTexts([b.source?.body, b.source?.memo].filter((x): x is string => !!x));
           setRev((n) => n + 1);
         }),
     [setId],
@@ -183,6 +187,9 @@ export function SetView({ setId }: { setId: number }) {
   };
   if (!set) return <p className="muted">불러오는 중…</p>;
   const glossCount = set.cards.reduce((n, c) => n + (c.glosses?.length ?? 0), 0);
+  // 원문 근거 — 본문 카드마다 「코드가 원문에서 그대로 찾은 문장」. 채팅 고치기 · 직접 고침 뒤에도 지금 다시 대조한다(외부 평가 2026-12-09: 차별점이 결과 화면에서 보여야)
+  const withEvidence = set.cards.filter((c) => c.evidence);
+  const grounded = withEvidence.filter((c) => quoteInSources(c.evidence!, sourceTexts)).length;
   return (
     <>
       <PremadeBadge createdAt={set.createdAt} />
@@ -197,6 +204,15 @@ export function SetView({ setId }: { setId: number }) {
         </div>
       )}
       {msg && <p className={`status ${msg.ok ? 'ok' : 'error'} small`}>{msg.text}</p>}
+      {withEvidence.length > 0 && sourceTexts.length > 0 && (
+        <p className={`evidence-summary small${grounded < withEvidence.length ? ' warn' : ''}`}>
+          <b>
+            원문 근거 {grounded}/{withEvidence.length}장 확인
+          </b>{' '}
+          — 본문 카드마다 근거가 된 원문 문장을 코드가 그대로 찾았어요. 숫자 · 날짜 · 영문 이름은 원문 · 내 프로필에 있는 것만 쓰게 검사했고, 어긋나면 AI 가 다시 썼어요.
+          {grounded < withEvidence.length && ' 원문에서 못 찾은 카드는 아래에 「확인 필요」로 표시했어요.'}
+        </p>
+      )}
       {glossCount > 0 && (
         <p className="gloss-summary small">
           소재에 없는 설명 {glossCount}곳 — 맞는지 코드로 확인할 수 없어 표시했어요. 아래 카드에서 <mark>강조한 문장</mark>을 올리기 전에 확인하세요.
@@ -223,6 +239,13 @@ export function SetView({ setId }: { setId: number }) {
                   </button>
                 )}
               </div>
+            )}
+            {c.evidence && sourceTexts.length > 0 && (
+              <details className={`evidence small${quoteInSources(c.evidence, sourceTexts) ? '' : ' warn'}`}>
+                <summary>{quoteInSources(c.evidence, sourceTexts) ? '✓ 원문 근거' : '⚠ 원문 근거 확인 필요'}</summary>
+                <blockquote>{c.evidence}</blockquote>
+                <span className="muted">{quoteInSources(c.evidence, sourceTexts) ? '소재 원문에 이 문장이 그대로 있어요.' : '이 문장을 지금 소재 원문에서 찾지 못했어요 — 올리기 전에 맞는지 확인하세요.'}</span>
+              </details>
             )}
             {c.glosses?.map((g) => (
               <GlossItem key={g.sentence} setId={setId} idx={c.idx} gloss={g} onChanged={() => (void load(), notifyChanged())} />

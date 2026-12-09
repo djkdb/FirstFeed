@@ -161,6 +161,8 @@ export function PreviewPage() {
       <div className="preview-layout">
         {/* 소개 페이지(site/)의 폰 프로필 모양 — 인스타 로고 · 인증 배지 · 무지개 테두리 · 고유 아이콘 없음, 팔로워 · 팔로잉은 「–」 */}
         <div className="phone" key={`p${play}`}>
+          {/* 실제 계정 화면으로 읽히지 않게(외부 평가 2026-12-09: 「실제 성장 결과와 계획상 시뮬레이션의 경계가 불명확」) — 공유 이미지는 서버가 따로 그려 이 띠가 없다 */}
+          <div className="phone-ribbon">미리보기 · 실제 계정이 아니에요{view.counts.plan ? ` · 계획 ${view.counts.plan}칸은 아직 만들지 않은 것` : ''}</div>
           <div className="phone-top" aria-hidden="true">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
             <span className="phone-handle">

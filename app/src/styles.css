@@ -373,6 +373,7 @@ pre.caption{white-space:pre-wrap;background:var(--surface-2);padding:10px;border
 .preview-controls .actions { margin-top: 0; }
 /* 폰 틀(소개 페이지 .phone) — 안쪽은 인스타 프로필처럼, 조작은 바깥 */
 .phone { width: 390px; max-width: 100%; flex: none; background: var(--phone); color: var(--phone-ink); border-radius: 40px; border: 8px solid var(--phone-edge); box-shadow: 0 30px 70px rgb(21 22 26 / 28%); overflow: hidden; }
+.phone-ribbon { padding: 7px 12px; text-align: center; font-size: 12px; font-weight: 600; background: var(--warn-soft); color: var(--warn-ink); }
 .phone-top { display: flex; align-items: center; justify-content: space-between; padding: 22px 18px 10px; }
 .phone-handle { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 19px; }
 .phone-missing { padding: 0 18px; font-size: 12px; color: var(--phone-muted); }

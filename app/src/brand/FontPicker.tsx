@@ -5,7 +5,7 @@ import { api } from '../api.ts';
 
 type Font = InferResponseType<typeof api.api.brand.$get>['fonts'][number];
 
-const STYLE: Record<string, string> = { sans: '고딕', serif: '명조', display: '제목용 개성' };
+const STYLE: Record<string, string> = { sans: '고딕', serif: '명조', display: '제목용 개성', hand: '손글씨' };
 
 function Row({ label, fonts, current, sample, pick }: { label: string; fonts: Font[]; current: string | null; sample: string; pick: (id: string) => void }) {
   return (
@@ -27,8 +27,24 @@ function Row({ label, fonts, current, sample, pick }: { label: string; fonts: Fo
   );
 }
 
-export function FontPicker({ fonts, titleFont, bodyFont, sample, save }: { fonts: Font[]; titleFont: string | null; bodyFont: string | null; sample: string; save: (p: { titleFont?: string; bodyFont?: string }) => unknown }) {
-  const chosen = [...new Set([titleFont, bodyFont].filter((x): x is string => !!x))].map((id) => fonts.find((f) => f.id === id)).filter((f): f is Font => !!f);
+export function FontPicker({
+  fonts,
+  titleFont,
+  bodyFont,
+  accentFont,
+  scriptFont,
+  sample,
+  save,
+}: {
+  fonts: Font[];
+  titleFont: string | null;
+  bodyFont: string | null;
+  accentFont: string | null;
+  scriptFont: string | null;
+  sample: string;
+  save: (p: { titleFont?: string; bodyFont?: string; accentFont?: string; scriptFont?: string }) => unknown;
+}) {
+  const chosen = [...new Set([titleFont, bodyFont, accentFont, scriptFont].filter((x): x is string => !!x))].map((id) => fonts.find((f) => f.id === id)).filter((f): f is Font => !!f);
   return (
     <details className="fontpick-box">
       <summary>
@@ -36,6 +52,10 @@ export function FontPicker({ fonts, titleFont, bodyFont, sample, save }: { fonts
       </summary>
       <Row label="제목 글꼴" fonts={fonts.filter((f) => f.roles.includes('title'))} current={titleFont} sample="일단 발! 가나다 Aa 123" pick={(id) => void save({ titleFont: id })} />
       <Row label="본문 글꼴" fonts={fonts.filter((f) => f.roles.includes('body'))} current={bodyFont} sample={sample} pick={(id) => void save({ bodyFont: id })} />
+      {/* 포인트 두 칸(2026-12-09) — 줄노트 · 스크랩북 · 체크리스트 시안의 짧은 장식에만. 안 고르면 나눔손글씨 펜 · Caveat */}
+      <p className="muted small">아래 두 칸은 손글씨 시안(줄노트 · 스크랩북 · 체크리스트)의 짧은 장식에만 써요 — 제목 · 본문은 위 글꼴 그대로예요.</p>
+      <Row label="포인트 손글씨(한글)" fonts={fonts.filter((f) => f.roles.includes('accent') && !f.latinOnly)} current={accentFont ?? 'nanum-pen-script'} sample="핵심만 기억해요!" pick={(id) => void save({ accentFont: id })} />
+      <Row label="영문 필기체" fonts={fonts.filter((f) => f.latinOnly)} current={scriptFont ?? 'caveat'} sample="daily note · @handle" pick={(id) => void save({ scriptFont: id })} />
       {chosen.length > 0 && (
         <p className="muted small">
           라이선스: {chosen.map((f) => `${f.name} — ${f.license.name}${f.license.reservedFontName ? ` (예약 이름 "${f.license.reservedFontName}")` : ''}`).join(' · ')}

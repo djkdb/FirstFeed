@@ -472,7 +472,7 @@ export function BrandPage() {
               })}
             </div>
 
-            <FontPicker fonts={fonts} titleFont={selection.titleFont} bodyFont={selection.bodyFont} sample="본문은 이렇게 보여요. 써 보고 정리한 내용을 한 장에. 0123" save={save} />
+            <FontPicker fonts={fonts} titleFont={selection.titleFont} bodyFont={selection.bodyFont} accentFont={selection.accentFont} scriptFont={selection.scriptFont} sample="본문은 이렇게 보여요. 써 보고 정리한 내용을 한 장에. 0123" save={save} />
             <Dropped items={visual.dropped} />
           </>
         )}

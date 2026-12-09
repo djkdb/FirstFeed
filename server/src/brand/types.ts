@@ -54,6 +54,9 @@ export interface Selection {
   palette: Palette | null;
   titleFont: string | null;
   bodyFont: string | null;
+  /** 포인트 손글씨(한글) · 영문 필기체 — 손글씨 시안의 짧은 장식에만(2026-12-09). 안 골랐으면 null(시안 기본값) */
+  accentFont: string | null;
+  scriptFont: string | null;
   profileImage: string | null;
   /** 하이라이트 이름(축 이름) → 올린 커버 그림 파일 이름. 올린 것만 들어 있다 */
   highlightImages: Record<string, string>;

@@ -34,6 +34,8 @@ export const SelectionPatch = z
       .nullable(),
     titleFont: z.string().nullable(),
     bodyFont: z.string().nullable(),
+    accentFont: z.string().nullable(),
+    scriptFont: z.string().nullable(),
     profileImage: z.string().nullable(),
     /** 하이라이트 이름 → 올린 그림 파일 이름. 통째로 바꾼다(뺄 때는 그 이름을 지운 객체) */
     highlightImages: z.record(z.string().min(1).max(30), z.string()).refine((o) => Object.keys(o).length <= 10, '하이라이트는 10개까지'),
@@ -101,6 +103,17 @@ export function selectionProblems(db: Db, p: SelectionPatch, dataDir: string): s
     const f = fontById(id);
     if (!f) out.push(`${label} 폰트: 목록에 없는 폰트입니다.`);
     else if (!f.roles.includes(role)) out.push(`${label} 폰트: ${f.name} 은 ${label}용이 아닙니다.`);
+  }
+  // 포인트 글꼴: 한글 칸에 영문 필기체를 두면 한글이 대체 글꼴로 찍히고, 영문 칸에 한글 손글씨를 두면 서명 느낌이 안 난다
+  if (p.accentFont) {
+    const f = fontById(p.accentFont);
+    if (!f) out.push('포인트 손글씨: 목록에 없는 폰트입니다.');
+    else if (!f.roles.includes('accent') || f.latinOnly) out.push(`포인트 손글씨: ${f.name} 은 한글 포인트용이 아닙니다.`);
+  }
+  if (p.scriptFont) {
+    const f = fontById(p.scriptFont);
+    if (!f) out.push('영문 필기체: 목록에 없는 폰트입니다.');
+    else if (!f.latinOnly) out.push(`영문 필기체: ${f.name} 은 영문 필기체가 아닙니다.`);
   }
   if (p.profileImage && !assetPath(dataDir, p.profileImage)) out.push('프로필 사진: 올린 파일을 찾지 못했습니다. 다시 올려 주세요.');
   for (const [label, file] of Object.entries(p.highlightImages ?? {})) if (!assetPath(dataDir, file)) out.push(`하이라이트 「${label}」: 올린 파일을 찾지 못했습니다. 다시 올려 주세요.`);

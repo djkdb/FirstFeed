@@ -96,4 +96,17 @@ describe('브랜딩 키트 API', () => {
     expect(await err({ bodyFont: 'comic-sans' })).toContain('목록에 없는');
     expect(await err({})).toContain('바뀐 것이 없습니다');
   });
+
+  it('포인트 글꼴 두 칸: 한글 칸에는 한글 손글씨만, 영문 칸에는 영문 필기체만 (2026-12-09)', async () => {
+    const t = setup([]);
+    const err = async (body: unknown) => ((await (await t.req('PUT', '/selection', body)).json()) as { error?: string }).error;
+    // 영문 필기체를 한글 칸에 두면 한글이 대체 글꼴로 찍힌다
+    expect(await err({ accentFont: 'caveat' })).toContain('한글 포인트용이 아닙니다');
+    expect(await err({ accentFont: 'pretendard' })).toContain('한글 포인트용이 아닙니다');
+    expect(await err({ scriptFont: 'gaegu' })).toContain('영문 필기체가 아닙니다');
+    expect(await err({ scriptFont: 'no-such-font' })).toContain('목록에 없는');
+    expect((await t.req('PUT', '/selection', { accentFont: 'gaegu', scriptFont: 'dancing-script' })).status).toBe(200);
+    const b = (await (await t.req('GET', '')).json()) as { selection: { accentFont: string; scriptFont: string } };
+    expect(b.selection).toMatchObject({ accentFont: 'gaegu', scriptFont: 'dancing-script' });
+  });
 });

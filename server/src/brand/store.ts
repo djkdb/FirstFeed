@@ -28,7 +28,7 @@ export function latestKit<T>(db: Db, brandId: number, kind: KitKind): SavedKit<T
   return { id: Number(r.id), profileId: Number(r.profile_id), kind, candidates: json(r.candidates_json), dropped: json(r.dropped_json), createdAt: String(r.created_at) };
 }
 
-const EMPTY: Selection = { handle: null, displayName: null, bio: null, palette: null, titleFont: null, bodyFont: null, profileImage: null, highlightImages: {}, artStyles: [] };
+const EMPTY: Selection = { handle: null, displayName: null, bio: null, palette: null, titleFont: null, bodyFont: null, accentFont: null, scriptFont: null, profileImage: null, highlightImages: {}, artStyles: [] };
 
 function toSelection(r: Row): Selection {
   return {
@@ -38,6 +38,8 @@ function toSelection(r: Row): Selection {
     palette: r.palette_json ? json(r.palette_json) : null,
     titleFont: (r.title_font as string | null) ?? null,
     bodyFont: (r.body_font as string | null) ?? null,
+    accentFont: (r.accent_font as string | null) ?? null,
+    scriptFont: (r.script_font as string | null) ?? null,
     profileImage: (r.profile_image as string | null) ?? null,
     highlightImages: r.highlight_images_json ? (JSON.parse(String(r.highlight_images_json)) as Record<string, string>) : {},
     artStyles: r.art_styles_json ? (JSON.parse(String(r.art_styles_json)) as string[]) : [],
@@ -57,10 +59,10 @@ export function saveSelection(db: Db, brandId: number, profileId: number | null,
   const changed = Object.keys(patch).join(',');
   const r = db
     .prepare(
-      `INSERT INTO brand_kit_selections (brand_id, profile_id, handle, display_name, bio, palette_json, title_font, body_font, profile_image, highlight_images_json, art_styles_json, changed)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO brand_kit_selections (brand_id, profile_id, handle, display_name, bio, palette_json, title_font, body_font, accent_font, script_font, profile_image, highlight_images_json, art_styles_json, changed)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-    .run(brandId, profileId, next.handle, next.displayName, next.bio, next.palette ? JSON.stringify(next.palette) : null, next.titleFont, next.bodyFont, next.profileImage, Object.keys(next.highlightImages).length ? JSON.stringify(next.highlightImages) : null, next.artStyles.length ? JSON.stringify(next.artStyles) : null, changed);
+    .run(brandId, profileId, next.handle, next.displayName, next.bio, next.palette ? JSON.stringify(next.palette) : null, next.titleFont, next.bodyFont, next.accentFont, next.scriptFont, next.profileImage, Object.keys(next.highlightImages).length ? JSON.stringify(next.highlightImages) : null, next.artStyles.length ? JSON.stringify(next.artStyles) : null, changed);
   // 브랜드의 handle 칸도 맞춘다 (다른 화면이 브랜드 이름·아이디를 쓸 때)
   if (patch.handle !== undefined) db.prepare('UPDATE brands SET handle = ? WHERE id = ?').run(patch.handle, brandId);
   return Number(r.lastInsertRowid);

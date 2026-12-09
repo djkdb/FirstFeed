@@ -1,5 +1,7 @@
 // 「다른 방향 2개 더」 (FR-ID-5). opus 생성 1번 + 자기 평가 1번(재작성 시 더) — 1~3분 걸려서 진행·취소를 보여 주고,
 // 새로고침해도 진행 중이던 작업을 이어서 보도록 작업 ID 를 이 브라우저에 임시 저장한다.
+import { Icon } from '../ui/Icon.tsx';
+import { TimeTag } from '../ui/kit.tsx';
 import { useState } from 'react';
 import { api } from '../api.ts';
 import { useJob } from '../useJob.ts';
@@ -85,10 +87,10 @@ export function Alternatives({ baseId, onChosen }: { baseId: number; onChosen: (
     <div className="alternatives">
       {!jobId && (
         <div className="actions">
-          <button type="button" onClick={() => void start()}>
-            다른 방향 2개 더 보기
+          <button type="button" onClick={() => void start()} title="같은 답으로 AI 가 다른 방향 두 개를 더 만들어 와요 — 마음에 들면 그걸로 바꿔요">
+            <Icon name="wand-sparkles" size={16} /> AI 에게 다른 방향 2개 받기
           </button>
-          <span className="muted small">같은 답으로 다른 축 조합을 만들어 봐요 · 보통 1~3분 · AI 2번(규칙에 걸리면 더)</span>
+          <TimeTag time="1~3분" hint="AI 2번(규칙에 걸리면 더)" />
         </div>
       )}
       {running && (

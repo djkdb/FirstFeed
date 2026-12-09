@@ -37,7 +37,7 @@ ${markCss(bg, look, fg)}
 
 export const draftE: Draft = {
   id: 'E',
-  name: '뒤집은 색 · 큰 타이포',
+  name: '뒤집은 색 · 큰 글자',
   description: '팔레트의 글자색을 바탕으로 뒤집고, 큰 제목과 왼쪽 세로 강조선 하나. 옅은 큰 쪽 번호를 깐다',
   html(look: BrandLook, c: FrameContent, s: number): string {
     const { width, height } = FRAME_SIZE[c.kind];

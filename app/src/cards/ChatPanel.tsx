@@ -1,5 +1,6 @@
 // 채팅으로 고치기 (FR-MK-3 · 2026-11-04). 「3번 카드 너무 설명조야」처럼 말하면 AI 가 그 카드만 고친 제안을 만든다.
 // 제안은 전/후(글 · 그림)만 보여 주고 세트는 그대로 — 「적용」을 눌러야 바뀐다(사용자 결정). 적용한 것은 「되돌리기」로 돌아간다
+import { TimeTag } from '../ui/kit.tsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useJob } from '../useJob.ts';
 import { StageLine } from '../StageLine.tsx';
@@ -175,7 +176,7 @@ export function ChatPanel({ setId, cardCount, pngOf, onChanged }: { setId: numbe
         {jobId && (
           <div className="chat-ai">
             <StageLine stage={job?.stage} />
-            <span className="small muted">고치는 중… 보통 30초~1분 </span>
+            <span className="small muted">고치는 중…</span> <TimeTag time="30초~1분" />
             <button type="button" className="small" onClick={() => void cancel()}>
               취소
             </button>

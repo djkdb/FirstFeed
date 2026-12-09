@@ -71,7 +71,7 @@ export function SuggestionsSection({ view, s, jobId, setJobId, job, cancel, setE
 
     <section className="card">
       <h2>반영한 변경</h2>
-      <p className="muted small">성과에서 온 변경이에요. 만료일이 지나면 생성 입력에서 빠지고 여기에 「만료됨」으로 남아요. 정체성 화면의 판 이력에서 되돌릴 수도 있어요.</p>
+      <p className="muted small">성과에서 온 변경이에요. 만료일이 지나면 생성 입력에서 빠지고 여기에 「만료됨」으로 남아요. 정체성 화면의 「고친 기록」에서 되돌릴 수도 있어요.</p>
       {view.accepted.length === 0 ? (
         <p className="empty-state">아직 반영한 변경이 없어요.</p>
       ) : (

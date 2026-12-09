@@ -1,6 +1,7 @@
 // 설정 탭 (사용자 지시 2026-11-20 「설정탭에서 로그인 토큰 저장해놓기, ui도 실제 서비스 수준으로」).
 // 묶음: AI 연결(Claude 구독 토큰) · 연결된 계정(Metricool 성과 · 티스토리 · 리틀리 로그인 유지) · API 키(Fish Audio · ElevenLabs) · 목소리(2026-12-01) · 업로드 · 화면.
 // 키 · 토큰은 서버가 OS 키체인에 저장하고 화면에는 끝 4자리만 돌아온다. 이 화면은 값을 들고 있지 않는다(보내고 나면 칸을 비운다)
+import { PageHead, Tag } from '../ui/kit.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import { blogCall } from '../blog/useBlogJob.tsx';
 import type { ThemeChoice } from '../theme.ts';
@@ -69,8 +70,7 @@ export function SettingsPage({ theme, setTheme }: { theme: ThemeChoice; setTheme
   return (
     <div className="settings">
       <header className="settings-head">
-        <h1>설정</h1>
-        <p className="muted">AI 연결 · 계정 로그인 · 키를 한 곳에서. 키와 토큰은 이 컴퓨터의 {secrets ? KEYCHAIN_NAME[secrets.keychain.kind] : '키체인'}에만 저장돼요.</p>
+        <PageHead area="settings" title="설정" sub="AI 연결 · 계정 · 키" actions={<Tag icon="lock" hint="키와 토큰은 이 컴퓨터 밖으로 나가지 않아요">{secrets ? KEYCHAIN_NAME[secrets.keychain.kind] : '키체인'}에만 저장</Tag>} />
         <nav className="settings-nav" aria-label="설정 묶음">
           {SECTIONS.map((s) => (
             <a key={s.id} href={`#${s.id}`} onClick={(e) => (e.preventDefault(), document.getElementById(s.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))}>

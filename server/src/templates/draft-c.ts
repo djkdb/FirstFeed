@@ -42,7 +42,7 @@ ${markCss(p.background, look)}
 
 export const draftC: Draft = {
   id: 'C',
-  name: '에디토리얼',
+  name: '잡지처럼 깔끔',
   description: '바탕색에 가는 선·큰 쪽 번호·왼쪽 정렬. 표지 제목은 위쪽, 릴스 표지는 정가운데에 위아래 선',
   html(look: BrandLook, c: FrameContent, s: number): string {
     const { width, height } = FRAME_SIZE[c.kind];

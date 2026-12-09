@@ -1,6 +1,8 @@
 // 브랜딩 키트 (FR-BR-1~4). 글(아이디·이름·바이오)과 시각(팔레트·폰트·그림 프롬프트)을 따로 만든다 — 결정 2026-10-14.
 // 후보를 누르면 바로 저장된다(이력으로 남음). 생성은 몇 분 걸려서 진행·취소를 보여 주고,
 // 새로고침해도 진행 중이던 작업을 이어서 보도록 작업 ID 를 이 브라우저에 임시 저장한다.
+import { Icon, type IconName } from '../ui/Icon.tsx';
+import { PageHead, SecHead, Tag, TimeTag } from '../ui/kit.tsx';
 import { HighlightUpload } from './HighlightUpload.tsx';
 import { loadError } from '../loadError.ts';
 import { useCallback, useEffect, useState } from 'react';
@@ -27,9 +29,9 @@ type Patch = Parameters<typeof api.api.brand.selection.$put>[0]['json'];
 
 const RUN_LABEL: Record<string, string> = { generate: '생성', json_retry: 'JSON 재요청', rewrite: '재작성', review: '자기 평가' };
 // 시간은 측정값(tests/results/2026-10-14-brand-v1-v1.md, 3명 × 2회 평균: 글 58~82초, 시각 37~44초)
-const COST: Record<Kind, string> = {
-  words: '보통 1~1.5분 · AI 2번(규칙에 걸리면 더)',
-  visual: '보통 40초 · AI 1번(규칙에 걸리면 더)',
+const COST: Record<Kind, { time: string; hint: string }> = {
+  words: { time: '1~1.5분', hint: 'AI 2번(규칙에 걸리면 더)' },
+  visual: { time: '40초', hint: 'AI 1번(규칙에 걸리면 더)' },
 };
 const jobKey = (k: Kind) => `firstfeed.brandJob.${k}`;
 
@@ -85,9 +87,9 @@ function KitJob({ kind, label, onDone }: { kind: Kind; label: string; onDone: ()
       {!jobId ? (
         <div className="actions">
           <button type="button" className="primary" onClick={() => void start()}>
-            {label}
+            <Icon name="sparkles" size={16} /> {label}
           </button>
-          <span className="muted small">{COST[kind]}</span>
+          <TimeTag time={COST[kind].time} hint={COST[kind].hint} />
         </div>
       ) : (
         <div className="job">
@@ -131,6 +133,8 @@ function Dropped({ items }: { items: Array<{ kind: string; value: string; reason
 }
 
 /** 글 후보 하나의 목록: 누르면 바로 저장, 직접 고쳐 써서 저장할 수도 있다 */
+const FIELD_ICON = { handle: 'hash', displayName: 'user', bio: 'file-text' } as const;
+
 function TextPick({
   title,
   field,
@@ -155,33 +159,44 @@ function TextPick({
   const [draft, setDraft] = useState<string | null>(null);
   const n = draft === null ? 0 : igLength(draft);
   const pending = countNote(countConfirmed);
+  const chosenItem = items.find((c) => c.value === chosen) ?? null;
+  const others = items.filter((c) => c !== chosenItem);
+  const option = (c: { value: string; why: string }) => (
+    <li key={c.value}>
+      <button type="button" role="radio" aria-checked={chosen === c.value} className={chosen === c.value ? 'option on' : 'option'} title={c.why} onClick={() => void save({ [field]: c.value })}>
+        <span className="option-dot" aria-hidden="true">{chosen === c.value && <Icon name="check" size={12} />}</span>
+        <span className={`option-text${field === 'bio' ? ' pre' : ''}`}>{c.value}</span>
+        <span className="option-count">{igLength(c.value)}자</span>
+      </button>
+      {/* 이유는 고른 후보에만 — 다른 후보는 마우스를 올리면 */}
+      {chosen === c.value && <span className="muted small why">{c.why}</span>}
+    </li>
+  );
   return (
     <div className="pick">
-      <h3>
-        {title} <span className="muted small">최대 {max}자</span>
-        {pending && (
-          <span className="muted small" title={pending.detail}>
-            {' '}
-            · {pending.note}
-          </span>
+      <SecHead icon={FIELD_ICON[field]} title={title}>
+        <Tag hint={pending ? `${pending.note} — ${pending.detail}` : undefined}>최대 {max}자</Tag>
+        {hint && (
+          <Tag icon="info" tone="line" hint={hint}>
+            참고
+          </Tag>
         )}
-      </h3>
-      {hint && <p className="muted small">{hint}</p>}
-      <ul className="options">
-        {items.map((c) => (
-          <li key={c.value}>
-            <button type="button" className={chosen === c.value ? 'option on' : 'option'} title={c.why} onClick={() => void save({ [field]: c.value })}>
-              <span className={field === 'bio' ? 'pre' : ''}>{c.value}</span>
-              <span className="muted small"> · {igLength(c.value)}자</span>
-            </button>
-            {/* 이유는 고른 후보에만 — 후보마다 두 줄씩 붙어 글이 너무 많았다(2026-12-09). 다른 후보는 마우스를 올리면 */}
-            {chosen === c.value && <span className="muted small why">{c.why}</span>}
-          </li>
-        ))}
-      </ul>
+      </SecHead>
+      {/* 고른 뒤에는 고른 것만 크게, 나머지는 접는다 — 처음 쓰는 사람에게 후보 15개를 한꺼번에 보이면 지친다(GPT 초보 페르소나 2026-12-09) */}
+      <ul className={chosenItem ? 'options picked' : 'options'}>{(chosenItem ? [chosenItem] : items).map(option)}</ul>
+      {chosenItem && others.length > 0 && (
+        <details className="more-options">
+          <summary>
+            <Tag icon="chevron-down" tone="line">
+              다른 후보 {others.length}개
+            </Tag>
+          </summary>
+          <ul className="options">{others.map(option)}</ul>
+        </details>
+      )}
       {draft === null ? (
         <button type="button" className="small" onClick={() => setDraft(chosen ?? items[0]?.value ?? '')}>
-          직접 고쳐 쓰기
+          <Icon name="pencil" size={14} /> 직접 고쳐 쓰기
         </button>
       ) : (
         <div className="editor">
@@ -250,6 +265,7 @@ const BRAND_TABS: Array<[BrandTab, string]> = [
   ['character', '내 캐릭터'],
   ['litly', '리틀리'],
 ];
+const BRAND_TAB_ICON: Record<BrandTab, IconName> = { words: 'type', look: 'palette', images: 'image', character: 'smartphone', litly: 'share-2' };
 
 export function BrandPage() {
   const [state, setState] = useState<BrandState | null>(null);
@@ -299,12 +315,8 @@ export function BrandPage() {
   return (
     <>
       <section className="card">
-        <h2>브랜딩 키트</h2>
-        {activeProfile ? (
-          <p className="muted small">
-            기준 프로필: v{activeProfile.version} · {activeProfile.accountLine}
-          </p>
-        ) : (
+        <PageHead area="brand" title="브랜딩 키트" sub={activeProfile ? '정체성에서 정한 방향으로 만들어요' : '아이디 · 계정 소개 · 색 · 글꼴'} />
+        {activeProfile ? null : (
           <p className="note">아직 적용 중인 프로필이 없어요. 「정체성」에서 프로필을 만들고 확정한 뒤 키트를 만들 수 있어요.</p>
         )}
         {notice && <p className="status ok small">{notice}</p>}
@@ -315,8 +327,13 @@ export function BrandPage() {
             const done = k === 'words' ? !!(selection.handle && selection.bio) : k === 'look' ? !!(selection.palette && selection.titleFont) : false;
             return (
               <button key={k} type="button" className={tab === k ? 'on' : ''} aria-pressed={tab === k} onClick={() => setTab(k)}>
-                {done && <span className="brand-tab-done" aria-label="고름">✓</span>}
+                <Icon name={BRAND_TAB_ICON[k]} size={16} />
                 {label}
+                {done && (
+                  <span className="brand-tab-done" aria-label="고름">
+                    <Icon name="check" size={12} />
+                  </span>
+                )}
               </button>
             );
           })}
@@ -325,11 +342,11 @@ export function BrandPage() {
 
       {tab === 'words' && (
       <section className="card">
-        <h2>
-          아이디 · 표시 이름 · 바이오 <PremadeBadge createdAt={words?.createdAt} />
-        </h2>
-        {wordsStale && <p className="note">이 후보를 만든 뒤 프로필이 바뀌었어요 — 아래 버튼으로 다시 만드세요.</p>}
-        <KitJob kind="words" label={words ? '글 후보 다시 만들기' : '글 후보 만들기'} onDone={() => void refresh()} />
+        <SecHead icon="type" title="아이디 · 표시 이름 · 바이오">
+          <PremadeBadge createdAt={words?.createdAt} />
+        </SecHead>
+        {wordsStale && <p className="note">계정 방향을 고쳤어요 — 전에 만든 후보는 지금 방향과 안 맞을 수 있어요. 새로 추천받아 보세요.</p>}
+        <KitJob kind="words" label={words ? (wordsStale ? '새 방향으로 다시 추천받기' : '글 후보 다시 만들기') : '글 후보 만들기'} onDone={() => void refresh()} />
         {words && (
           <>
             <TextPick
@@ -344,7 +361,7 @@ export function BrandPage() {
             />
             <TextPick title="표시 이름" field="displayName" items={words.candidates.displayNames} chosen={selection.displayName} max={limits.displayNameMax} countConfirmed={limits.countConfirmed} save={save} />
             <TextPick
-              title="바이오"
+              title="계정 소개(바이오)"
               field="bio"
               items={words.candidates.bios}
               chosen={selection.bio}
@@ -361,10 +378,12 @@ export function BrandPage() {
       )}
       {tab === 'images' && (
         <section className="card">
-          <h2>그림 스타일</h2>
-          <p className="muted small">
-            {MAX_ART_STYLES}개까지 고르세요. 첫 번째가 기본이에요 — 프로필 · 하이라이트 프롬프트와 「내 캐릭터」가 이 스타일로 만들어져요. 여러 개 고르면 프롬프트를 스타일별로 바꿔 보며 비교할 수 있어요. 그림은 같은 샘플 캐릭터를 스타일마다 뽑은 예시예요.
-          </p>
+          <SecHead icon="image" title="그림 스타일">
+            <Tag tone="accent">{MAX_ART_STYLES}개까지</Tag>
+            <Tag icon="info" tone="line" hint="첫 번째가 기본이에요 — 프로필 · 하이라이트 프롬프트와 「내 캐릭터」가 이 스타일로 만들어져요. 여러 개 고르면 프롬프트를 스타일별로 바꿔 보며 비교할 수 있어요. 그림은 같은 샘플 캐릭터를 스타일마다 뽑은 예시예요.">
+              첫 번째 = 기본
+            </Tag>
+          </SecHead>
           <StylePicker value={selection.artStyles} max={MAX_ART_STYLES} onChange={(ids) => void save({ artStyles: ids }).then((ok) => ok && setViewStyle(null))} />
           {selection.artStyles.length === 0 && <p className="note small">스타일을 고르지 않으면 프롬프트에 재질 · 빛 설명이 없어 그림이 밋밋하게 나오기 쉬워요.</p>}
         </section>
@@ -373,11 +392,11 @@ export function BrandPage() {
 
       {(tab === 'look' || tab === 'images') && (
       <section className="card">
-        <h2>
-          {tab === 'look' ? '색 · 글꼴' : '하이라이트 커버'} <PremadeBadge createdAt={visual?.createdAt} />
-        </h2>
-        {visualStale && <p className="note">이 후보를 만든 뒤 프로필이 바뀌었어요 — 「색 · 글꼴」의 버튼으로 다시 만드세요.</p>}
-        {tab === 'look' && <KitJob kind="visual" label={visual ? '시각 후보 다시 만들기' : '시각 후보 만들기'} onDone={() => void refresh()} />}
+        <SecHead icon={tab === 'look' ? 'palette' : 'bookmark'} title={tab === 'look' ? '색 · 글꼴' : '하이라이트 커버'}>
+          <PremadeBadge createdAt={visual?.createdAt} />
+        </SecHead>
+        {visualStale && <p className="note">계정 방향을 고쳤어요 — 전에 만든 색 후보는 지금 방향과 안 맞을 수 있어요. 「색 · 글꼴」에서 새로 추천받아 보세요.</p>}
+        {tab === 'look' && <KitJob kind="visual" label={visual ? '색 · 글꼴 후보 다시 만들기' : '색 · 글꼴 후보 만들기'} onDone={() => void refresh()} />}
         {tab === 'images' && !visual && <p className="empty-state">「색 · 글꼴」에서 시각 후보를 만들면 하이라이트 커버 그림 프롬프트가 같이 생겨요.</p>}
         {visual && tab === 'look' && (
           <>
@@ -401,7 +420,7 @@ export function BrandPage() {
                   />
                 </div>
               ) : (
-                <p className="empty-state">팔레트 후보가 없어요. 위 「시각 후보 다시 만들기」로 만들어 보세요.</p>
+                <p className="empty-state">팔레트 후보가 없어요. 위 「색 · 글꼴 후보 다시 만들기」로 만들어 보세요.</p>
               )
             ) : (
               <div className="palettes">
@@ -415,8 +434,8 @@ export function BrandPage() {
             {visual.candidates.fontPairs.length === 0 && (
               <p className="empty-state">
                 {selection.titleFont && selection.bodyFont
-                  ? `지금 쓰는 짝: ${font(selection.titleFont)?.name ?? selection.titleFont} + ${font(selection.bodyFont)?.name ?? selection.bodyFont}. 다른 짝을 보려면 「시각 후보 다시 만들기」.`
-                  : '폰트 짝 후보가 없어요. 위 「시각 후보 다시 만들기」로 만들어 보세요.'}
+                  ? `지금 쓰는 짝: ${font(selection.titleFont)?.name ?? selection.titleFont} + ${font(selection.bodyFont)?.name ?? selection.bodyFont}. 다른 짝을 보려면 「색 · 글꼴 후보 다시 만들기」.`
+                  : '폰트 짝 후보가 없어요. 위 「색 · 글꼴 후보 다시 만들기」로 만들어 보세요.'}
               </p>
             )}
             <div className="fontpairs">

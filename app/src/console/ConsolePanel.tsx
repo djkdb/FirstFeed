@@ -1,6 +1,7 @@
 // 작업 콘솔 (사용자 지시 2026-11-05 · insta_auto 의 오른쪽 칸 참고): 지금 도는 AI 작업과 지금까지 한 일을 한 줄씩.
 // 어느 화면에서 시작했든 여기서 보이고, 다른 화면으로 옮겨도 진행 상황 · 취소가 남는다. 줄을 누르면 그 결과가 있는 화면으로.
 // 시간은 실제로 흐른 시간만 보인다(남은 시간 짐작 없음 — 결정 2026-10-24)
+import { Icon } from '../ui/Icon.tsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { onChanged } from '../changed.ts';
 import type { InferResponseType } from 'hono/client';
@@ -245,8 +246,9 @@ export function ConsolePanel({ open, onClose, onRunning, onProgress }: { open: b
 /** 좁은 화면에서 콘솔을 여는 단추 — 도는 작업 수를 같이(숫자는 ConsolePanel 이 읽은 것) */
 export function ConsoleFab({ running, onOpen }: { running: number; onOpen: () => void }) {
   return (
-    <button type="button" className="console-fab primary" onClick={onOpen}>
-      작업 콘솔{running > 0 && <span className="con-count">{running}</span>}
+    <button type="button" className="console-fab" onClick={onOpen} title="AI 작업 기록 · 지금 도는 것">
+      {running > 0 ? <span className="live" aria-hidden="true" /> : <Icon name="history" size={16} />}
+      {running > 0 ? `AI 작업 중 ${running}` : '작업 기록'}
     </button>
   );
 }

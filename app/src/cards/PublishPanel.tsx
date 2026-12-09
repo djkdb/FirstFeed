@@ -1,5 +1,6 @@
 // 업로드 준비 (FR-PB-1 · 결정 2026-10-18): 최소 캡션 → 표시된 풀이를 모두 확인 → 업로드 폴더 만들기 → 폴더 열기.
 // 확인하지 않은 「소재에 없는 설명」이 있으면 폴더를 만들 수 없다 — 지나칠 수 있으면 「사람이 확인한다」는 결정이 의미가 없다
+import { Tag, TimeTag } from '../ui/kit.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import { onChanged as onDataChanged } from '../changed.ts';
 import { api } from '../api.ts';
@@ -92,7 +93,7 @@ export function PublishPanel({ setId, cardUnchecked, onChanged }: { setId: numbe
 
       <div className="pub-step">
         <strong>1. 캡션</strong>{' '}
-        <span className="muted small">첫 줄 + 핵심 몇 줄 + 해시태그 {settings.maxHashtags}개 이내 · 보통 30초 · AI 2번</span>
+        <Tag icon="hash" hint="첫 줄 + 핵심 몇 줄 + 해시태그">태그 {settings.maxHashtags}개 이내</Tag> <TimeTag time="30초" hint="AI 2번" />
         {jobId ? (
           <>
             <p className="small">

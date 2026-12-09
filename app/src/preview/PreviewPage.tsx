@@ -3,6 +3,7 @@
 // 붙이고 게시물 수도 나눠 보인다 — 계획을 실제로 만든 것처럼 보이게 하지 않는다. 표지가 틀에 안 들어가면 그 칸만 자리표시와 이유.
 // 격자 칸은 인스타 프로필처럼 카드의 양옆을 가린다(서버가 넘긴 render.safeArea.feed 값 그대로).
 // 처음 들어오거나 계획을 새로 만들면 바이오가 타이핑되고 9칸이 왼쪽 위부터 뒤집히며 채워진다(CSS 만 · 움직임 줄이기 설정이면 끔).
+import { PageHead, Tag } from '../ui/kit.tsx';
 import { loadError } from '../loadError.ts';
 import { useCallback, useEffect, useState } from 'react';
 import type { InferResponseType } from 'hono/client';
@@ -153,10 +154,16 @@ export function PreviewPage() {
   const pickedPlan = picked && picked.kind === 'plan' ? picked : null;
   return (
     <section className="card preview">
-      <h2>30일 뒤 내 계정 미리보기</h2>
-      <p className="muted small">
-        올리기 전에 프로필과 첫 {view.cells.length}개 게시물이 어떻게 보일지 봐요 · <b>「계획」 = 아직 만들지 않은 칸</b>
-      </p>
+      <PageHead
+        area="preview"
+        title="30일 뒤 내 계정"
+        sub={`프로필과 첫 ${view.cells.length}개 게시물 미리보기`}
+        actions={
+          <Tag icon="circle-dashed" tone="line" hint="점선 칸은 아직 만들지 않은, 앞으로 올릴 게시물이에요">
+            점선 칸 = 앞으로 올릴 것
+          </Tag>
+        }
+      />
 
       <div className="preview-layout">
         {/* 소개 페이지(site/)의 폰 프로필 모양 — 인스타 로고 · 인증 배지 · 무지개 테두리 · 고유 아이콘 없음, 팔로워 · 팔로잉은 「–」 */}
@@ -177,7 +184,7 @@ export function PreviewPage() {
               <Avatar image={p.profileImage} swatch={view.swatches?.avatar ?? null} />
             </span>
             <div className="phone-who">
-              <div className="ig-name">{p.displayName ?? <span className="phone-muted">(이름 미정)</span>}</div>
+              <div className="ig-name">{p.displayName ?? <span className="phone-muted">(이름 — 「브랜드」에서 골라요)</span>}</div>
               <div className="phone-stats">
                 <div>
                   <b>{view.counts.madeShown + view.counts.plan}</b>
@@ -209,7 +216,7 @@ export function PreviewPage() {
                     {line || ' '}
                   </span>
                 ))
-              : <span className="phone-muted">(바이오 미정)</span>}
+              : <span className="phone-muted">(계정 소개 — 「브랜드」에서 골라요)</span>}
           </div>
           <div className="phone-btns" aria-hidden="true">
             <span>프로필 편집</span>
@@ -263,7 +270,7 @@ export function PreviewPage() {
         <div className="preview-controls">
           <div className="actions">
             {!jobId ? (
-              <button type="button" className="primary" disabled={!view.ready.template} onClick={() => void plan()}>
+              <button type="button" className="primary" disabled={!view.ready.template} onClick={() => void plan()} title="AI 1번(규칙에 걸리면 다시 써요) · 숫자 · 영문 이름은 프로필 · 답에 있는 것만">
                 {view.plan ? '계획 다시 만들기(고정한 칸은 그대로)' : '첫 9개 게시물 계획 만들기'}
               </button>
             ) : (
@@ -284,7 +291,7 @@ export function PreviewPage() {
             )}
             {view.coverColor.stale > 0 && (
               <button type="button" disabled={recoloring} onClick={() => void recolor()} title="AI 없이 만든 카드의 표지만 지금 색 규칙으로 다시 그려요 — 본문 · 마무리는 그대로">
-                {recoloring ? '표지 다시 그리는 중…' : `표지 색 다시 맞추기(${view.coverColor.stale}개)`}
+                {recoloring ? '표지 다시 그리는 중…' : `옛 표지 ${view.coverColor.stale}개 새 색으로`}
               </button>
             )}
             <button type="button" disabled={saving || covers === null} onClick={saveImage} title="스토리 크기(1080×1920) PNG — 계획 칸의 「계획」 배지는 그대로 남아요">
@@ -295,7 +302,13 @@ export function PreviewPage() {
             </label>
           </div>
           {jobId && <StageLine stage={job?.stage} />}
-          <p className="muted small">계획은 AI 1번(규칙에 걸리면 다시 쓰기) — 숫자 · 영문 이름은 프로필 · 답에 있는 것만. 표지 그리기는 AI 를 부르지 않아요</p>
+          {view.counts.plan === 0 && view.cells.some((c) => c.kind === 'empty') && (
+            <p className="note small">
+              <span>
+                빈칸 {view.cells.filter((c) => c.kind === 'empty').length}개는 위 단추로 <b>앞으로 올릴 주제</b>를 채울 수 있어요 — 정체성의 「주로 올릴 내용」에 맞춰 골라 줘요. 채운 칸을 누르면 제목을 고칠 수 있어요.
+              </span>
+            </p>
+          )}
           {!view.ready.template && <p className="note small">「템플릿」에서 시안을 고정해야 계획 칸을 그 틀의 표지로 그릴 수 있어요.</p>}
           {view.plan?.stale && <p className="note small">계획을 만든 뒤 프로필이 바뀌었어요. 다시 만들면 바뀐 축으로 계획합니다.</p>}
           {error && <p className="status error">{error}</p>}
@@ -412,7 +425,7 @@ function GridCell({
   const box = cellBox(view.grid, showHidden);
   const anim = { animationDelay: `${flipDelay(i)}s`, animationDuration: `${FLIP_DURATION_S}s` };
   const badge = badgeFor(c);
-  if (c.kind === 'empty') return <div className="ig-cell ig-empty-cell" style={{ aspectRatio: box.aspect, ...anim }} />;
+  if (c.kind === 'empty') return <div className="ig-cell ig-empty-cell" style={{ aspectRatio: box.aspect, ...anim }}><span aria-hidden="true">+</span></div>;
   const img = (src: string, alt: string) => (
     <img src={src} alt={alt} style={{ width: `${box.imgWidthPct}%`, left: `${box.imgLeftPct}%` }} />
   );

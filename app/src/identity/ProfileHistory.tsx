@@ -39,7 +39,7 @@ export function ProfileHistory({ refreshKey, onChanged }: { refreshKey: number; 
   if (!h) return null;
   return (
     <details className="history">
-      <summary>판 이력 ({h.versions.length})</summary>
+      <summary>고친 기록 ({h.versions.length}) · 되돌리기</summary>
       <ol>
         {h.versions.map((v) => (
           <li key={v.id}>

@@ -1,6 +1,8 @@
 // 성과 (FR-IN-2~6 · 사용자 결정 2026-11-22). 숫자는 Metricool 에서 앱이 직접 받는다(AI 를 거치지 않음) — Metricool 에 없는 게시물만 직접 입력.
 // 게시물 ↔ 만든 세트는 앱이 후보만 내고 사용자가 「맞아요」를 눌러야 잇는다. 비어 있는 수치는 「입력 안 됨」 — 0 으로 보이지 않는다.
 // 제안은 AI 가 표의 값만 근거로 내고(코드가 대조), 「프로필에 반영」을 눌러야 프로필이 바뀐다(3주 뒤 생성 입력에서 빠짐)
+import { Icon } from '../ui/Icon.tsx';
+import { PageHead } from '../ui/kit.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import { blogCall } from '../blog/useBlogJob.tsx';
 import { loadError } from '../loadError.ts';
@@ -100,15 +102,16 @@ export function InsightsPage() {
   return (
     <div className="insights">
       <section className="card">
-        <div className="card-head">
-          <h2>성과</h2>
-          <div className="actions" style={{ marginTop: 0 }}>
+        <PageHead
+          area="insights"
+          title="성과"
+          sub="반응으로 다음에 더 할 것 · 줄일 것"
+          actions={
             <button type="button" className="primary" disabled={!conn?.connected || fetching} onClick={() => void fetchNow()}>
-              {fetching ? '불러오는 중…' : 'Metricool 에서 불러오기'}
+              <Icon name="refresh-cw" size={16} /> {fetching ? '불러오는 중…' : 'Metricool 에서 불러오기'}
             </button>
-          </div>
-        </div>
-        <p className="muted">게시물 성과로 다음에 더 할 것 · 줄일 것을 정해요.</p>
+          }
+        />
         <Summary posts={view.posts} />
         <details className="small muted">
           <summary>숫자는 어떻게 다루나요?</summary>

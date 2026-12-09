@@ -1,5 +1,6 @@
 // 템플릿 고정 (FR-TP-1·3). 시안들을 지금 브랜드로 그려 나란히 보여 주고, 하나를 고정한다.
 // 그리기는 서버(Playwright)가 한다 — 화면은 PNG 를 받아 보여 줄 뿐이라 화면과 결과물이 어긋나지 않는다
+import { PageHead, Tag } from '../ui/kit.tsx';
 import { loadError } from '../loadError.ts';
 import { useCallback, useEffect, useState } from 'react';
 import { notifyChanged } from '../changed.ts';
@@ -48,10 +49,10 @@ function Frames({ frames }: { frames: Frame[] }) {
           </figure>
         ))}
       </div>
-      {frames[0] && (
-        <p className="muted small">
-          찍은 브라우저: {frames[0].browser}
-          {!frames[0].reference && <strong> · 기준 브라우저 아님 — 넘침 판정이 기준과 다를 수 있어요</strong>}
+      {/* 어느 브라우저로 그렸는지는 기준과 다를 때만 알린다 — 늘 보이면 처음 쓰는 사람에게 뜻 없는 줄(2026-12-09 초보 페르소나 점검) */}
+      {frames[0] && !frames[0].reference && (
+        <p className="muted small" title={`그린 브라우저: ${frames[0].browser}`}>
+          <strong>기준 브라우저가 아니에요 — 글이 넘치는지 판정이 실제와 다를 수 있어요</strong>
         </p>
       )}
     </>
@@ -94,7 +95,7 @@ export function TemplatePage() {
     try {
       const r = await api.api.templates.fix.$post({ json: { draftId } });
       const b = (await r.json().catch(() => ({ error: `서버 오류(HTTP ${r.status})로 고정하지 못했습니다.` }))) as { version?: number; error?: string };
-      setNotice(b.version ? `시안 ${draftId} 를 v${b.version} 로 고정했어요. 이제 모든 카드가 이 틀로 나와요.` : (b.error ?? '고정하지 못했습니다.'));
+      setNotice(b.version ? `${draftId} 디자인으로 정했어요. 이제 모든 카드가 이 디자인으로 나와요.` : (b.error ?? '고정하지 못했습니다.'));
       await refresh();
       if (b.version) notifyChanged();
     } finally {
@@ -109,25 +110,29 @@ export function TemplatePage() {
   return (
     <>
       <section className="card">
-        <h2>템플릿</h2>
-        {state.missing.length > 0 ? (
-          <p className="note">「브랜드」 탭에서 {state.missing.join('·')}을(를) 먼저 고르세요. 고른 색·폰트로 시안을 그려 보여 드려요.</p>
-        ) : (
-          <p className="muted small">내 브랜드로 그린 시안 중 하나를 고정하면, 앞으로 모든 카드가 그 틀로 나와요.</p>
-        )}
+        <PageHead area="template" title="템플릿" sub="고른 디자인으로 모든 카드가 나와요" />
+        {state.missing.length > 0 && <p className="note">「브랜드」 탭에서 {state.missing.join('·')}을(를) 먼저 고르세요. 고른 색·폰트로 디자인을 그려 보여 드려요.</p>}
         {state.fixed && (
-          <p className="status ok small">
-            지금 고정: 시안 {state.fixed.draftId} · v{state.fixed.version}
-            {budget?.cover?.headline && ` · 표지 제목 한 줄 ${budget.cover.headline.charsPerLine}자 × ${budget.cover.headline.maxLines}줄`}
-            {budget?.body?.text?.maxChars && ` · 본문 약 ${budget.body.text.maxChars}자`}
-          </p>
+          <span className="tags">
+            <Tag
+              tone="ok"
+              icon="circle-check"
+              hint={[
+                '이제 모든 카드가 이 디자인으로 나와요',
+                budget?.cover?.headline ? `표지 제목은 한 줄 ${budget.cover.headline.charsPerLine}자 × ${budget.cover.headline.maxLines}줄까지` : '',
+                budget?.body?.text?.maxChars ? `본문은 카드마다 약 ${budget.body.text.maxChars}자까지 — 넘치면 AI 가 줄여요` : '',
+              ].filter(Boolean).join(' · ')}
+            >
+              {state.fixed.draftId} 디자인 쓰는 중
+            </Tag>
+          </span>
         )}
         {state.fixed && <NextStep after="template" />}
         {notice && <p className="status ok small">{notice}</p>}
         {/* 수치 · 표지 색 규칙은 고르는 데 필요 없어 접어 둔다 — 처음 쓰는 사람에게 34px · 240px 가 먼저 보였다(AI 가상 사용자 테스트 2026-11-28 ⑤) */}
         <details className="small">
           <summary>표지 색 · 격자 설정</summary>
-          <p className="muted">표지는 인스타 프로필 격자(3:4)에서 잘리는 자리를 피해 그려요 — 카드 좌우 34px · 릴스 표지 위아래 240px(실제 계정으로 확인한 값). 「사진 칸」 시안은 본문 카드마다 사진을 넣을 수 있어요.</p>
+          <p className="muted">표지는 인스타 프로필 격자(3:4)에서 잘리는 자리를 피해 그려요 — 카드 좌우 34px · 릴스 표지 위아래 240px(실제 계정으로 확인한 값). 「사진 칸」 디자인은 본문 카드마다 사진을 넣을 수 있어요.</p>
           <CoverColorOptions />
         </details>
       </section>
@@ -135,17 +140,17 @@ export function TemplatePage() {
       {/* 한눈에 보기 — 시안이 11개라 섹션을 하나씩 내려 봐야 했다(사용자 시뮬레이션 2026-11-20). 표지만 나란히, 누르면 그 시안으로 */}
       {state.missing.length === 0 && (
         <section className="card">
-          <h2>시안 고르기</h2>
+          <h2>디자인 고르기</h2>
           <div className="draft-strip">
             {state.drafts.map((d) => {
               const f = frames[d.id];
               const cover = Array.isArray(f) ? f.find((x) => x.kind === 'cover')?.png : null;
               return (
-                <a key={d.id} href={`#draft-${d.id}`} className={`draft-chip${shown === d.id ? ' on' : ''}${state.fixed?.draftId === d.id ? ' fixed' : ''}`} aria-pressed={shown === d.id} onClick={(e) => { e.preventDefault(); setPick(d.id); }}>
+                <a key={d.id} href={`#draft-${d.id}`} className={`draft-chip${shown === d.id ? ' on' : ''}${state.fixed?.draftId === d.id ? ' fixed' : ''}`} aria-pressed={shown === d.id} title={d.description} onClick={(e) => { e.preventDefault(); setPick(d.id); }}>
                   {cover ? <img src={cover} alt="" /> : <span className="draft-chip-empty">{f === 'loading' || !f ? '그리는 중' : '못 그림'}</span>}
                   <span className="small">
                     {d.id} · {d.name}
-                    {state.fixed?.draftId === d.id && ' · 고정'}
+                    {state.fixed?.draftId === d.id && ' · 쓰는 중'}
                     {'bodyPhoto' in d && d.bodyPhoto && ' · 사진 칸'}
                   </span>
                 </a>
@@ -161,10 +166,10 @@ export function TemplatePage() {
           <section key={d.id} id={`draft-${d.id}`} className="card draft-section">
             <div className="card-head">
               <h2>
-                시안 {d.id} · {d.name}
+                {d.id} · {d.name}
               </h2>
               <button type="button" className="primary" disabled={busy || state.missing.length > 0} onClick={() => void fix(d.id as DraftId)}>
-                {state.fixed?.draftId === d.id ? '이 틀로 다시 고정' : '이 틀로 고정'}
+                {state.fixed?.draftId === d.id ? '이 디자인 다시 쓰기' : '이 디자인 쓰기'}
               </button>
             </div>
             <p className="muted small">
@@ -179,11 +184,11 @@ export function TemplatePage() {
 
       {state.versions.length > 0 && (
         <section className="card history">
-          <h2>고정 이력</h2>
+          <h2>고른 기록</h2>
           <ul>
             {state.versions.map((v) => (
               <li key={v.id}>
-                v{v.version} · 시안 {v.draftId} · {v.palette ?? ''} · {localTime(v.createdAt)}
+                {v.draftId} 디자인 · {v.palette ?? ''} · {localTime(v.createdAt)}
                 {state.fixed?.id === v.id && <span className="badge ok">지금</span>}
               </li>
             ))}

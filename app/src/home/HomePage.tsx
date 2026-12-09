@@ -1,5 +1,6 @@
 // 「오늘 올릴 것」 홈 (FR-HM-1~3 · 결정 2026-10-24): 30일 계획에서 오늘 할 칸 → 만들기 · 업로드 준비 → 「올렸어요」.
 // 「올렸어요」는 사용자 표시일 뿐이라 화면에도 「내가 표시」로 적는다(인스타에 실제로 올라갔는지 확인하지 않음)
+import { PageHead, SecHead, Tag } from '../ui/kit.tsx';
 import { loadError } from '../loadError.ts';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api.ts';
@@ -105,10 +106,14 @@ export function HomePage() {
   if (!home.ready)
     return (
       <section className="card home">
-        <h2>오늘 올릴 것</h2>
+        <PageHead area="home" title="오늘 올릴 것" sub={progress?.identity ? '다음 할 일 하나만 하면 돼요' : '네 단계면 첫 게시물이 나와요'} />
+        <StepLine progress={progress} />
+        <NextAction progress={progress} />
         {home.freeSets.length > 0 && (
           <div className="home-ready">
-            <p className="eyebrow">지금 올릴 수 있는 게시물 · 만든 카드 세트 {home.freeSets.length}개</p>
+            <SecHead icon="image" title="올릴 수 있는 게시물">
+              <Tag tone="accent">{home.freeSets.length}세트</Tag>
+            </SecHead>
                         <ul className="home-ready-list">
               {home.freeSets.slice(0, 4).map((st) => (
                 <li key={st.id}>
@@ -121,8 +126,6 @@ export function HomePage() {
             </ul>
           </div>
         )}
-        <NextAction progress={progress} />
-        <StepLine progress={progress} />
       </section>
     );
 
@@ -132,8 +135,11 @@ export function HomePage() {
 
   return (
     <section className="card home">
-      <div className="card-head">
-        <h2>오늘 올릴 것</h2>
+      <PageHead
+        area="home"
+        title="오늘 올릴 것"
+        sub="30일 계획에서 오늘 칸"
+        actions={
         <label className="small">
           올리는 간격{' '}
           <select value={home.cadence} disabled={busy} onChange={(e) => run('PUT', '/api/home/settings', { cadence: e.target.value })}>
@@ -144,7 +150,8 @@ export function HomePage() {
             ))}
           </select>
         </label>
-      </div>
+        }
+      />
       {/* 만든 세트가 칸에 안 이어져 있으면 미리보기(「만든 카드 1」)와 여기(「만듦 0」)가 달라 보인다 — 왜 다른지와 할 일을 적는다 */}
       {home.freeSets.length > 0 && (
         <p className="note small">

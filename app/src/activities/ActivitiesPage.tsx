@@ -1,6 +1,8 @@
 // 대외활동 · 협찬 (FR-OP-1·2·4·5 · 사용자 결정 2026-11-30). 활동을 등록하고 공지를 붙여넣으면 AI 가 할 일을 뽑는다 —
 // 인용은 코드가 원문과 대조하고, 마감 날짜는 코드가 인용에서 읽는다(AI 가 계산하지 않음). 뽑은 할 일은 「확인 전」으로 올라와
 // 사람이 원문 인용을 보고 「확인했어요」를 누르거나 고쳐야 확인된다. 마감순으로 묶어 보이고 D-3 · 몰린 주를 알린다
+import { Icon } from '../ui/Icon.tsx';
+import { PageHead } from '../ui/kit.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api.ts';
 import { blogCall } from '../blog/useBlogJob.tsx';
@@ -121,14 +123,18 @@ export function ActivitiesPage() {
   return (
     <div className="activities">
       <section className="card">
-        <div className="card-head">
-          <h2>대외활동</h2>
-          {form === null && (
-            <button type="button" className="primary" onClick={() => setForm('new')}>
-              활동 추가
-            </button>
-          )}
-        </div>
+        <PageHead
+          area="activities"
+          title="대외활동"
+          sub="서포터즈 · 기자단 마감과 미션"
+          actions={
+            form === null && (
+              <button type="button" className="primary" onClick={() => setForm('new')}>
+                <Icon name="plus" size={16} /> 활동 추가
+              </button>
+            )
+          }
+        />
         {/* 인스타 도구에 대외활동이 왜 있는지 — 미션도 결국 내 계정에 올릴 콘텐츠. 글 대신 세 칸 흐름(사용자 「너무 글만 많아」 2026-12-09) */}
         <p className="muted act-sub">서포터즈 · 기자단 · 협찬 미션도 내 계정 게시물로.</p>
         <ol className="act-steps" aria-label="대외활동 흐름">

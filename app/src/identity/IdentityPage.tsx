@@ -1,4 +1,6 @@
 // 정체성 찾기: 설문 → 인터뷰 → 프로필 초안 → 확정. 진행 상태는 서버(DB)에 있어 새로고침해도 이어서 한다.
+import { Icon } from '../ui/Icon.tsx';
+import { PageHead, TimeTag } from '../ui/kit.tsx';
 import { loadError } from '../loadError.ts';
 import { useEffect, useState } from 'react';
 import { notifyChanged } from '../changed.ts';
@@ -126,14 +128,18 @@ export function IdentityPage() {
 
   return (
     <section className="card identity">
-      <div className="card-head">
-        <h2>정체성 찾기</h2>
-        {state && (
-          <button type="button" onClick={() => setNewSurvey(true)} disabled={running}>
-            처음부터 다시
-          </button>
-        )}
-      </div>
+      <PageHead
+        area="identity"
+        title="정체성 찾기"
+        sub={state?.status === 'profiled' ? '내 계정은 이런 계정이에요' : '몇 가지 질문에 답하면 계정 방향을 정해 드려요'}
+        actions={
+          state && (
+            <button type="button" className="ghost" onClick={() => setNewSurvey(true)} disabled={running}>
+              <Icon name="rotate-ccw" size={16} /> 처음부터
+            </button>
+          )
+        }
+      />
 
       {!state && <SurveyForm onSubmit={(s) => void submitSurvey(s)} busy={busy} />}
 
@@ -157,7 +163,7 @@ export function IdentityPage() {
       {running && job && (
         <div className="job">
           <p>
-            {jobKind === 'profile' ? '프로필 초안을 만드는 중… (생성 → 근거 대조 → 자기 평가, 보통 30초~1분)' : '다음 질문을 만드는 중…'}
+            {jobKind === 'profile' ? '프로필 초안을 만드는 중…' : '다음 질문을 만드는 중…'} {jobKind === 'profile' && <TimeTag time="30초~1분" hint="생성 → 근거 대조 → 자기 평가" />}
             <button type="button" onClick={() => void cancel()}>
               취소
             </button>
@@ -198,8 +204,8 @@ export function IdentityPage() {
         <>
           <ProfileView profile={state.profile} active={state.activeProfileId === state.profile.id} busy={busy} onConfirm={() => void confirm(state.profile!.id)} />
           <div className="actions">
-            <button type="button" onClick={() => setEditing(true)} disabled={running}>
-              {hasEditDraft(state.profile.id) ? '고치던 것 이어서 고치기' : '고치기'}
+            <button type="button" onClick={() => setEditing(true)} disabled={running} title="문장을 내가 직접 고쳐요">
+              <Icon name="pencil" size={16} /> {hasEditDraft(state.profile.id) ? '고치던 것 이어서 고치기' : '직접 고치기'}
             </button>
           </div>
           <Alternatives baseId={state.profile.id} onChosen={() => void refresh()} />

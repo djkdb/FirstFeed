@@ -1,6 +1,8 @@
 // 카드뉴스 만들기 (FR-MK-1): 소재 붙여넣기 → 표지 제목 후보(고정 틀로 그린 PNG) → 고르기 → 본문 → 세트.
 // 2회 재작성 뒤에도 넘친 카드는 어느 칸이 약 몇 자 넘쳤는지 보이고 직접 줄이게 한다(줄여야 저장).
 // 긴 AI 작업은 진행·취소를 보이고, 새로고침해도 이어서 보도록 작업 ID 를 이 브라우저에 임시 저장한다
+import { Icon } from '../ui/Icon.tsx';
+import { PageHead, Tag, TimeTag } from '../ui/kit.tsx';
 import { loadError } from '../loadError.ts';
 import { useCallback, useEffect, useState } from 'react';
 import type { InferResponseType } from 'hono/client';
@@ -187,11 +189,11 @@ export function MakePage() {
   return (
     <>
       <section className="card">
-        <h2>카드뉴스 만들기</h2>
+        <PageHead area="make" title="카드뉴스 만들기" sub="내 글을 붙여 넣으면 카드 세트가 나와요" />
         <ol className="stepper" aria-label="만드는 단계">
-          {['소재 붙여 넣기', '표지 고르기', '본문 카드', '다듬기 · 캡션', '업로드 폴더'].map((label, i) => (
+          {['글 붙여 넣기', '표지 고르기', '본문 카드', '확인 · 캡션', '올릴 파일 받기'].map((label, i) => (
             <li key={label} className={i < step ? 'done' : i === step ? 'now' : ''} aria-current={i === step ? 'step' : undefined}>
-              <span className="stepper-n">{i < step ? '✓' : i + 1}</span>
+              <span className="stepper-n">{i < step ? <Icon name="check" size={12} /> : i + 1}</span>
               {label}
             </li>
           ))}
@@ -199,9 +201,11 @@ export function MakePage() {
         {notReady ? (
           <p className="note">{notReady}</p>
         ) : (
-          <p className="muted small">
-            고정한 틀: 시안 {state.ready.template!.draftId} · v{state.ready.template!.version}. 소재를 붙여 넣으면 표지 제목 후보를 그 틀로 그려 보여 드려요.
-          </p>
+          <span className="tags">
+            <Tag icon="layout-template" hint="「템플릿」에서 고른 디자인 — 표지 제목 후보도 이 디자인으로 그려 보여 드려요">
+              {state.ready.template!.draftId} 디자인
+            </Tag>
+          </span>
         )}
         {slot !== null && (
           <p className="note small">
@@ -240,17 +244,19 @@ export function MakePage() {
         {task.notice && <p className="status ok small">{task.notice}</p>}
         {step === 0 && !body.trim() && <TemplateSample />}
         <label className="field">
-          <span className="field-label">소재 원문</span>
-          <span className="field-hint">휴대폰 메모 · 정리해 둔 글 · 공지처럼 이미 써 둔 글을 그대로 붙여 넣으세요. 숫자 · 이름은 여기 있는 것만 카드에 들어가요.</span>
+          <span className="field-label">
+            카드로 만들 글 <Tag icon="info" tone="line" hint="숫자 · 이름은 여기 있는 것만 카드에 들어가요 — 없는 걸 AI 가 지어내면 코드가 되돌려요">지어내지 않아요</Tag>
+          </span>
+          <span className="field-hint">거창하지 않아도 돼요 — 써 본 것 메모 몇 줄 · 정리해 둔 글 · 공지를 그대로</span>
           <textarea rows={8} value={body} onChange={(e) => setBody(e.target.value)} disabled={!!notReady} placeholder="예) 직접 써 본 도구의 공식 발표문이나, 써 보며 적어 둔 메모" />
         </label>
         {!body.trim() && !notReady && (
           <p className="small">
-            붙여 넣을 글이 아직 없다면{' '}
+            아직 쓸 글이 없나요?{' '}
             <button type="button" className="small ghost" onClick={() => setBody(SAMPLE_SOURCE)}>
-              연습용 예시 소재 넣기
+              연습용 예시 글 넣기
             </button>{' '}
-            <span className="muted">— 가상의 노트 앱 사용 메모로 흐름을 먼저 해 봐요</span>
+            <span className="muted">— 가상의 메모로 첫 카드뉴스가 어떻게 나오는지 먼저 봐요</span>
           </p>
         )}
         {body.trim() === SAMPLE_SOURCE.trim() && <p className="note small">연습용 가상 소재예요(실제 앱 · 내 경험이 아니에요). 흐름을 익힌 뒤, 실제로 올릴 카드는 내 메모로 만드세요.</p>}
@@ -258,14 +264,14 @@ export function MakePage() {
           <span className="field-label">
             메모 <span className="muted">(선택)</span>
           </span>
-          <span className="field-hint">내가 직접 쓴 말이라 카드에 써도 되는 사실이 돼요.</span>
+          <span className="field-hint">내 경험 한 줄 — 카드에 써도 되는 사실이 돼요</span>
           <input value={memo} onChange={(e) => setMemo(e.target.value)} disabled={!!notReady} />
         </label>
         <div className="actions">
           <label className="small">
             본문 카드 수{' '}
             <select value={requested ?? ''} onChange={(e) => setRequested(e.target.value ? Number(e.target.value) : null)}>
-              <option value="">자동 (소재 양에 따라 {state.range[0]}~{state.range[1]}장)</option>
+              <option value="">자동 (글 양에 따라 {state.range[0]}~{state.range[1]}장)</option>
               {Array.from({ length: state.range[1] - state.range[0] + 1 }, (_, i) => state.range[0] + i).map((n) => (
                 <option key={n} value={n}>
                   {n}장
@@ -274,10 +280,11 @@ export function MakePage() {
             </select>
           </label>
           <button type="button" className="primary big" disabled={!!notReady || body.trim().length < 20 || coverRunning} onClick={() => void startCovers()}>
-            표지 제목 후보 만들기
+            표지 제목 추천받기
           </button>
-          <span className="muted small">보통 1분 · AI 2번(규칙에 걸리면 더)</span>
+          <TimeTag time="1분" hint="AI 2번(규칙에 걸리면 더)" />
         </div>
+        <p className="field-hint">붙여 넣은 글에서 표지 제목 여러 개를 추천해요 — 하나 고르면 그 제목으로 본문 카드를 만들어요. 글에 없는 사실은 넣지 않아요.</p>
         {error && <p className="status error">{error}</p>}
       </section>
 

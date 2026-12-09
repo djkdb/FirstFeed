@@ -26,23 +26,24 @@ beforeAll(async () => {
 afterAll(() => closeBrowser());
 
 describe('그림 위 글자의 명암비로 띠 진하기를 고른다', () => {
-  it('어두운 그림은 가장 옅은 단계, 밝은 그림은 4.5:1 을 넘는 단계까지 진하게 — 모든 그림 위 칸이 4.5:1 이상', async () => {
+  it('어두운 그림은 어두운 띠 + 흰 글자, 밝은 그림은 옅은 막 + 어두운 글자(2026-12-09) — 둘 다 가장 옅은 단계 · 모든 그림 위 칸이 4.5:1 이상', async () => {
     if (!ready) return;
     const dark = await renderPhotoFrame(null, draftF, look, COVER, img('dark'));
     const light = await renderPhotoFrame(null, draftF, look, COVER, img('light'));
     expect(dark.ok && light.ok).toBe(true);
-    expect(dark.shade).toBe(0.3);
-    expect(light.shade).toBeGreaterThan(dark.shade!);
-    expect(light.shadeTries.slice(0, -1).every((t) => t.worst < 4.5)).toBe(true); // 앞 단계들은 실제로 모자랐다
+    expect([dark.shade, dark.mode]).toEqual([0.3, 'dark']);
+    expect([light.shade, light.mode]).toEqual([0.3, 'light']);
+    expect(light.shadeTries[0]).toMatchObject({ mode: 'dark' }); // 어두운 띠를 먼저 그려 보고 모자라서 넘어갔다
+    expect(light.shadeTries[0]!.worst).toBeLessThan(4.5);
     for (const r of [dark, light]) expect(r.contrast!.map((c) => c.slot).sort()).toEqual(['headline', 'sub']);
     for (const r of [dark, light]) expect(Math.min(...r.contrast!.map((c) => c.ratio))).toBeGreaterThanOrEqual(4.5);
   }, 60_000);
 
-  it('가장 진하게 해도 모자라면 PNG 없이 실패(low_contrast_on_photo) — 단계를 옅은 것 하나로 줄여 재현', async () => {
+  it('가장 진하게 해도 모자라면 PNG 없이 실패(low_contrast_on_photo) — 단계를 옅은 것 하나로 줄이고 밝고 어두운 곳이 섞인 그림으로 재현', async () => {
     if (!ready) return;
     const db = openDb(':memory:');
     setSetting(db, 'render.photoShadeSteps', [0.1]);
-    const r = await renderPhotoFrame(db, draftF, look, COVER, img('light'));
+    const r = await renderPhotoFrame(db, draftF, look, COVER, img('busy'));
     expect(r.ok).toBe(false);
     expect(r.png).toBeNull();
     expect(r.problems.map((p) => p.code)).toContain('low_contrast_on_photo');
@@ -54,6 +55,14 @@ describe('그림 위 글자의 명암비로 띠 진하기를 고른다', () => {
     expect(r.ok).toBe(true);
     expect(r.shade).toBeNull();
     expect(r.contrast).toBeUndefined();
+  }, 60_000);
+
+  it('마무리(CTA)도 그림을 주면 같은 단계로 고른다 — 밝은 그림은 옅은 막 + 어두운 글자', async () => {
+    if (!ready) return;
+    const r = await renderPhotoFrame(null, draftF, look, { kind: 'closing', headline: '저장해 두고\n하나씩 써 보세요', sub: null }, img('light'));
+    expect(r.ok).toBe(true);
+    expect(r.mode).toBe('light');
+    expect(Math.min(...r.contrast!.map((c) => c.ratio))).toBeGreaterThanOrEqual(4.5);
   }, 60_000);
 
   it('복잡한 그림(줄무늬·점)도 같은 기준으로 고른다', async () => {

@@ -166,7 +166,7 @@ describe('본문 카드 (FR-MK-1·2·8)', () => {
     const light = fs.readFileSync(path.join(env.repoRoot, 'tests/fixtures/generated/images/light.png'));
     const done = await applyCoverImage(s.db, s.dataDir, setId, light);
     expect(done).toMatchObject({ ok: true });
-    expect((done as { shade: number }).shade).toBeGreaterThan(0.3); // 밝은 그림이라 띠를 진하게
+    expect((done as { shade: number }).shade).toBe(0.3); // 밝은 그림 — 옅은 막 + 어두운 글자로 가장 옅은 단계(2026-12-09)
     const set = getSet(s.db, setId)!;
     expect(set.coverImage).toMatch(/^cover-.+\.png$/);
     expect(set.cards[0]!.edited).toBe(false); // 그림만 바꾼 것은 「직접 고침」이 아니다

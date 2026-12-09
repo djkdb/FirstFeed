@@ -12,33 +12,49 @@ import { FRAME_SIZE, type BrandLook, type Draft, type FrameContent, type PhotoOp
 
 const WHITE = '#FFFFFF';
 
-/** 그림 위 강조 글자색: 팔레트 중 검정과 가장 대비가 큰 색이 4.5:1 이상이면 그 색, 아니면 흰 글자 + 주색 밑줄 띠 (팔레트 밖 색을 지어내지 않는다) */
-function photoMark(look: BrandLook): string {
+/**
+ * 그림 위 강조 글자색: 띠 색(어두운 띠 = 검정 · 밝은 막 = 종이색)과 가장 대비가 큰 팔레트 색이 4.5:1 이상이면 그 색,
+ * 아니면 글자색 그대로 + 주색 밑줄 띠 (팔레트 밖 색을 지어내지 않는다)
+ */
+function photoMark(look: BrandLook, behind: string): string {
   const p = look.palette;
-  const best = [p.accent, p.primary, p.secondary].sort((a, b) => contrastRatio(b, '#000000') - contrastRatio(a, '#000000'))[0]!;
-  if (contrastRatio(best, '#000000') >= 4.5) return `.mk{color:${best}}`;
+  const best = [p.accent, p.primary, p.secondary].sort((a, b) => contrastRatio(b, behind) - contrastRatio(a, behind))[0]!;
+  if (contrastRatio(best, behind) >= 4.5) return `.mk{color:${best}}`;
   return `.mk{background:linear-gradient(transparent 80%, ${p.primary} 80%, ${p.primary} 94%, transparent 94%)}`;
 }
+
+/**
+ * 밝은 막 위 강조: 글자는 본문과 같은 어두운 색, 뒤에 강조색 형광펜 띠. 처음엔 주색 글자로 했다가 옅은 막 너머 그림(라벤더 물결)과
+ * 3.6:1 밖에 안 나와 어두운 띠로 밀려났다(2026-12-09 실제 캐릭터 배경) — 글자색이 제목과 같으면 명암비도 제목과 같다
+ */
+const lightMark = (look: BrandLook) => `.mk{background:linear-gradient(transparent 58%, ${look.palette.accent} 58%, ${look.palette.accent} 92%, transparent 92%)}`;
+
+const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(',');
 
 function css(look: BrandLook, s: number, w: number, h: number, o: PhotoOpts): string {
   const p = look.palette;
   const photo = !!o.background;
-  const fg = photo ? WHITE : inkOn(p.primary, look);
+  // 밝은 막 모드: 팔레트의 글자색 · 바탕색 중 어두운 쪽이 글자, 밝은 쪽이 막(어두운 테마 브랜드도 그대로 맞게)
+  const [ink, paper] = [p.text, p.background].sort((a, b) => contrastRatio(b, WHITE) - contrastRatio(a, WHITE)) as [string, string];
+  const light = photo && o.mode === 'light';
+  const fg = photo ? (light ? ink : WHITE) : inkOn(p.primary, look);
+  const veil = light ? rgb(paper) : '0,0,0';
   const shade = Math.min(1, Math.max(0, o.shade ?? 0));
   return `${baseCss(look, w, h)}
 [data-card]{background:${p.primary};color:${fg}}
 .bg{position:absolute;inset:0;background:#000 url("${o.background ?? ''}") center/cover no-repeat}
 /* 아래에서 위로 옅어지는 어두운 띠 — 글자가 있는 아래쪽 40% 는 같은 진하기 */
-.shade{position:absolute;inset:0;background:linear-gradient(to top, rgba(0,0,0,${shade}) 0%, rgba(0,0,0,${shade}) 40%, rgba(0,0,0,0) 78%)}
+.shade{position:absolute;inset:0;background:linear-gradient(to top, rgba(${veil},${shade}) 0%, rgba(${veil},${shade}) 40%, rgba(${veil},0) 78%)}
 .inner{position:relative;flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:0 76px 96px}
 .chip{display:inline-block;white-space:nowrap;border-radius:999px;padding:14px 28px;font-size:${Math.round(26 * s)}px;font-weight:${weight(look.bodyFont, 700)};
   line-height:1;background:${photo ? p.primary : p.background};color:${inkOn(photo ? p.primary : p.background, look)}}
 h1{font-size:${Math.round(92 * s)}px;font-weight:${weight(look.titleFont, 800)};line-height:1.16;letter-spacing:-.03em;margin-top:30px}
 .sub{margin-top:24px;font-size:${Math.round(32 * s)}px;line-height:1.45;font-weight:${weight(look.bodyFont, 500)}}
-${photo ? photoMark(look) : `.mk{text-decoration:underline;text-decoration-thickness:.08em;text-underline-offset:.12em}`}
-/* 마무리(CTA) 그림 바탕: 글이 가운데라 띠 대신 카드 전체에 같은 진하기(사용자 결정 2026-12-09 — 캐릭터는 표지 · 마무리 배경에만) */
-.closing .shade{background:rgba(0,0,0,${shade})}
-.closing .inner{justify-content:center;align-items:center;text-align:center;padding:0 80px}
+${light ? lightMark(look) : photo ? photoMark(look, '#000000') : `.mk{text-decoration:underline;text-decoration-thickness:.08em;text-underline-offset:.12em}`}
+/* 마무리(CTA) 그림 바탕: 띠 대신 카드 전체에 같은 진하기(사용자 결정 2026-12-09 — 캐릭터는 표지 · 마무리 배경에만).
+   글은 위쪽 가운데 — 캐릭터는 아래 3분의 1(배경 프롬프트). 가운데에 두면 부제가 캐릭터 머리에 겹쳤다(실제 배경으로 확인) */
+.closing .shade{background:rgba(${veil},${shade})}
+.closing .inner{justify-content:flex-start;align-items:center;text-align:center;padding:300px 80px 0}
 .closing h2{font-size:${Math.round(76 * s)}px;font-weight:${weight(look.titleFont, 800)};line-height:1.22;letter-spacing:-.03em;margin-bottom:34px}
 .closing .sub{font-size:${Math.round(38 * s)}px;line-height:1.6}
 /* 릴스 표지: 격자가 위아래 240px 를 자른다 — 아래 여백을 그만큼 더 */

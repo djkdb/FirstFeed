@@ -91,8 +91,10 @@ export async function renderFrame(
 export interface PhotoFrameResult extends FrameResult {
   /** 쓴 띠 진하기 (그림이 없으면 null) */
   shade: number | null;
+  /** 쓴 글자 모양(어두운 띠 + 흰 글자 / 밝은 막 + 어두운 글자, 그림이 없으면 null) */
+  mode?: 'dark' | 'light' | null;
   /** 진하기 단계마다 가장 나쁜 칸의 명암비 — 기록용 */
-  shadeTries: Array<{ shade: number; worst: number }>;
+  shadeTries: Array<{ shade: number; worst: number; mode?: 'dark' | 'light' }>;
 }
 
 /**
@@ -116,14 +118,18 @@ export async function renderPhotoFrame(
   const steps = getSetting(db, 'render.photoShadeSteps');
   const shadeTries: PhotoFrameResult['shadeTries'] = [];
   let last: FrameResult | null = null;
+  // 단계마다 어두운 띠(흰 글자) → 밝은 막(어두운 글자) 순서로 — 가장 옅은 막으로 통과하는 쪽을 쓴다. 어두운 그림은 지금까지와 같고,
+  // 밝은 그림은 탁한 회색 대신 옅은 막 + 어두운 글자가 된다(2026-12-09 캐릭터 배경)
   for (const shade of steps) {
-    // 측정용(captureEvenIfBad)은 단계마다 넘김 — 넘침은 첫 단계에서 바로 돌려주므로, 마지막 단계에만 넘기면 넘친 PNG 가 안 남는다(측정에서 빈 칸으로 발견)
-    const r = await renderFrame(db, draft, look, content, { photo: { background, shade }, captureEvenIfBad: opts.captureEvenIfBad === true, pillarIndex: opts.pillarIndex, postIndex: opts.postIndex });
-    const worst = Math.min(21, ...(r.contrast ?? []).map((x) => x.ratio));
-    shadeTries.push({ shade, worst });
-    last = r;
-    if (!r.ok) return { ...r, shade, shadeTries };
-    if (worst >= min) return { ...r, shade, shadeTries };
+    for (const mode of ['dark', 'light'] as const) {
+      // 측정용(captureEvenIfBad)은 단계마다 넘김 — 넘침은 첫 단계에서 바로 돌려주므로, 마지막 단계에만 넘기면 넘친 PNG 가 안 남는다(측정에서 빈 칸으로 발견)
+      const r = await renderFrame(db, draft, look, content, { photo: { background, shade, mode }, captureEvenIfBad: opts.captureEvenIfBad === true, pillarIndex: opts.pillarIndex, postIndex: opts.postIndex });
+      const worst = Math.min(21, ...(r.contrast ?? []).map((x) => x.ratio));
+      shadeTries.push({ shade, worst, mode });
+      last = r;
+      if (!r.ok) return { ...r, shade, mode, shadeTries };
+      if (worst >= min) return { ...r, shade, mode, shadeTries };
+    }
   }
   const shade = steps[steps.length - 1]!;
   const bad = (last!.contrast ?? []).filter((x) => x.ratio < min);

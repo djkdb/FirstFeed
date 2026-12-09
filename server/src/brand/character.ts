@@ -316,7 +316,7 @@ export function characterPrompts(s: CharacterSpec, palette: Palette): CharacterP
     .join(' ');
   const cardClosing = [
     dna,
-    `Instagram card-news closing card background: this character waving goodbye with ${p['표정']}, small in the lower-right corner, filling about 30% of the frame.`,
+    `Instagram card-news closing card background: this character waving goodbye with ${p['표정']}, small in the lower-right corner, staying inside the bottom third of the frame.`,
     `Set on ${p['배경']}. Keep the center, the upper part and the bottom edge of the frame plain and empty, because a short closing message and the account name will be laid over them.`,
     p['덧붙인 말'] ? `${p['덧붙인 말']}.` : '',
     cardTail,

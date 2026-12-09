@@ -54,6 +54,11 @@ export const FRAME_SIZE: Record<FrameKind, { width: number; height: number; safe
 export interface PhotoOpts {
   background?: string | null;
   shade?: number;
+  /**
+   * 그림 위 글자 모양: dark = 어두운 띠 + 흰 글자(지금까지) · light = 밝은 막 + 팔레트의 어두운 글자.
+   * 밝은 그림(캐릭터 배경처럼 옅은 바탕)에 어두운 띠를 70% 깔면 카드가 탁한 회색이 됐다(2026-12-09 실제 캐릭터 배경으로 확인)
+   */
+  mode?: 'dark' | 'light';
 }
 
 export const DRAFT_IDS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'] as const;

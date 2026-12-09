@@ -269,6 +269,7 @@ export function PreviewPage() {
 
         {/* 조작은 폰 틀 밖에 — 폰 안은 인스타 화면처럼 보이게 */}
         <div className="preview-controls">
+          <StatusSummary view={view} />
           <div className="actions">
             {!jobId ? (
               <button type="button" className="primary" disabled={!view.ready.template} onClick={() => void plan()} title="AI 1번(규칙에 걸리면 다시 써요) · 숫자 · 영문 이름은 프로필 · 답에 있는 것만">
@@ -313,9 +314,83 @@ export function PreviewPage() {
           {error && <p className="status error">{error}</p>}
           {info && <p className="status ok small">{info}</p>}
           {view.counts.plan > 0 && <SlotEditor key={pickedPlan ? `${pickedPlan.slot}:${pickedPlan.title}` : 'none'} cell={pickedPlan} edit={edit} slotImage={slotImage} photoDraft={view.draftId === 'F'} onClose={() => setSelected(null)} />}
+          <StatusLists view={view} covers={covers} coverRev={coverRev} selected={selected} onSelect={setSelected} />
         </div>
       </div>
     </section>
+  );
+}
+
+// 상태별로 나눠 보기(화면 틀 v5, Planoly 격자 참고) — 폰 안 격자는 인스타 순서 그대로 두고, 같은 칸을 왼쪽에서 「올린 것 · 만든 것 · 앞으로 올릴 것 · 빈칸」으로 묶는다
+type Group = 'posted' | 'made' | 'plan' | 'empty';
+const GROUPS: Array<{ key: Group; label: string; hint: string }> = [
+  { key: 'plan', label: '앞으로 올릴 것', hint: '아직 만들지 않은 계획 칸 — 눌러서 제목을 고치거나 고정해요' },
+  { key: 'made', label: '만든 것', hint: '카드뉴스로 만든 세트' },
+  { key: 'posted', label: '올린 것', hint: '내가 「올렸어요」로 표시한 칸' },
+  { key: 'empty', label: '빈칸', hint: '계획을 만들면 채워져요' },
+];
+const groupOf = (c: Cell): Group => (c.kind === 'empty' ? 'empty' : c.state === 'posted' ? 'posted' : c.kind === 'made' ? 'made' : 'plan');
+
+function StatusSummary({ view }: { view: View }) {
+  const n = (g: Group) => view.cells.filter((c) => groupOf(c) === g).length;
+  return (
+    <div className="pv-summary">
+      {GROUPS.map((g) => (
+        <div key={g.key} className={`pv-sum pv-${g.key}`} title={g.hint}>
+          <b>{n(g.key)}</b>
+          <span>{g.label}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function StatusLists({ view, covers, coverRev, selected, onSelect }: { view: View; covers: Record<number, Cover> | null; coverRev: number; selected: number | null; onSelect: (slot: number) => void }) {
+  const cells = view.cells.map((c, i) => ({ c, i })).filter(({ c }) => c.kind !== 'empty');
+  if (cells.length === 0) return null;
+  return (
+    <div className="pv-lists">
+      {GROUPS.filter((g) => g.key !== 'empty').map((g) => {
+        const rows = cells.filter(({ c }) => groupOf(c) === g.key);
+        if (rows.length === 0) return null;
+        return (
+          <section key={g.key} className="pv-group">
+            <h3 className={`pv-group-h pv-${g.key}`}>
+              {g.label} <span>{rows.length}</span>
+            </h3>
+            <ol>
+              {rows.map(({ c, i }) => {
+                if (c.kind === 'empty') return null;
+                const src = c.kind === 'made' ? `/api/cards/sets/${c.setId}/png/01-cover.png?r=${coverRev}` : covers?.[c.slot]?.ok ? `/api/preview/png/${(covers[c.slot] as { file: string }).file}` : null;
+                const title = c.kind === 'made' ? c.headline.replace(/\*\*/g, '').replace(/\s*\n\s*/g, ' ') : c.title;
+                const meta = c.kind === 'plan' ? [c.pillarName, c.locked ? '고정' : null].filter(Boolean).join(' · ') : c.slot !== null ? `계획 ${c.slot + 1}번 칸에 이음` : '계획 칸에 안 이음';
+                const body = (
+                  <>
+                    <span className="pv-pos">{i + 1}</span>
+                    <span className="pv-thumb">{src && <img src={src} alt="" loading="lazy" />}</span>
+                    <span className="pv-title">
+                      {title}
+                      {meta && <small>{meta}</small>}
+                    </span>
+                  </>
+                );
+                return (
+                  <li key={i} className={c.kind === 'plan' && selected === c.slot ? 'on' : ''}>
+                    {c.kind === 'plan' ? (
+                      <button type="button" onClick={() => onSelect(c.slot)} aria-pressed={selected === c.slot}>
+                        {body}
+                      </button>
+                    ) : (
+                      <div>{body}</div>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        );
+      })}
+    </div>
   );
 }
 

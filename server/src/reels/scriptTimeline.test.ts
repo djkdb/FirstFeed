@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { getSetting } from '../config.ts';
 import { checkMotion } from './motionCheck.ts';
-import { FPS, newReelDoc, STYLE_PRESETS, SUBTITLE_Y, type Palette, type ReelDoc } from './model.ts';
+import { LAYOUTS } from './layouts.ts';
+import { FPS, newReelDoc, STYLE_PRESETS, type Palette, type ReelDoc } from './model.ts';
 import { scriptToTimeline, type ScriptSentence } from './scriptTimeline.ts';
 
 const palette: Palette = { primary: '#10b981', secondary: '#1e293b', accent: '#fde047', background: '#0b1220', text: '#e2e8f0' };
@@ -41,7 +42,7 @@ describe('대본 → 편집 화면', () => {
     const r = scriptToTimeline(newReelDoc('시험'), v2, { totalSeconds: 20 });
     const atStart = r.doc.texts.filter((t) => t.start === 0);
     expect(atStart.map((t) => [t.text, t.subtitle])).toEqual([['영수증 214장', false]]);
-    expect(atStart[0]!.style.y).toBe(SUBTITLE_Y);
+    expect(atStart[0]!.style.y).toBe(LAYOUTS.full.hook.y);
     // 둘째 이후 제목은 원래 자리(위쪽) — 그 아래 자막과 겹치지 않게
     expect(r.doc.texts.find((t) => t.text === '정산 12번 · 지각 0번')!.style.y).toBe(STYLE_PRESETS.title.style.y);
     // 훅에 화면 글자가 없으면 자막을 그대로 둔다(첫 화면이 비지 않게)

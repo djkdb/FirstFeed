@@ -2,6 +2,7 @@
 // 결정 2026-11-06(편집 화면 녹이기): 색은 브랜딩 키트 팔레트, 글꼴은 브랜딩 키트 + 앱의 OFL 목록, 가이드는 격자 가림(확인값)만.
 // 올린 원본은 data 폴더의 복사본만 쓰고 고치지 않는다
 import { FONTS } from '../brand/fonts.ts';
+import type { LayoutId } from './layouts.ts';
 
 export const FPS = 30;
 export const W = 1080;
@@ -161,6 +162,10 @@ export interface ReelDoc {
   original: Record<string, { text: string; color: string }>;
   /** 아래 진행 막대 색(팔레트 칸). 없거나 null 이면 막대 없음 */
   progress?: PaletteRole | null;
+  /** 릴스 틀(layouts.ts). 없으면 기본 — 예전 릴스 그대로 */
+  layout?: LayoutId;
+  /** 「화면 + 얼굴 버블」 틀의 동그라미에 넣은 얼굴 · 캐릭터(없으면 비움) */
+  bubble?: Media | null;
 }
 
 export type Track = 'texts' | 'overlays' | 'scenes' | 'audio';

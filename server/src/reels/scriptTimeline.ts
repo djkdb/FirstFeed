@@ -2,7 +2,8 @@
 // 문장 하나 = 자막 하나 · 화면 글자 = 같은 시간의 큰 제목. 대본 v2 가 장면 지시(shot)를 내면 문장마다 장면을 하나씩 깐다 —
 // 장면 이름이 「무엇을 보여 줄지」라 사용자는 그 자리에 찍은 영상 · 사진만 끌어 넣으면 된다. 문장마다 카메라 움직임이 바뀌어
 // 몇 초마다 화면이 달라진다(릴스-계획.md 14장). 이미 영상 · 사진을 넣은 장면이 있으면 장면은 건드리지 않고 지시를 메모로 남긴다.
-import { defaultTextStyle, FPS, scriptToSubtitles, STYLE_PRESETS, SUBTITLE_Y, uid, type Camera, type ReelDoc, type Scene, type TextClip, type TextMotion, type Transition } from './model.ts';
+import { layoutOf, placeTitles } from './layouts.ts';
+import { defaultTextStyle, FPS, scriptToSubtitles, STYLE_PRESETS, uid, type Camera, type ReelDoc, type Scene, type TextClip, type TextMotion, type Transition } from './model.ts';
 
 export type ScriptBeat = 'hook' | 'tension' | 'point' | 'payoff' | 'action';
 export interface ScriptSentence {
@@ -64,14 +65,18 @@ export function scriptToTimeline(doc: ReelDoc, sentences: ScriptSentence[], opts
   const replacedTitles = hasScreen ? doc.texts.filter(isBigTitle).length : 0;
   // 훅(첫 문장)에 화면 글자가 있으면 첫 화면에는 그 큰 제목 하나만 — 같은 뜻의 자막을 같이 두면 첫 1초에 같은 말이 두 번 보이고
   // 제목은 위 · 자막은 아래로 시선이 갈린다(2026-12-09 전체 평가 · Claude · GPT 둘 다 지적). 목소리는 문장 전체를 그대로 읽는다.
-  // 제목은 비운 자막 자리(아래쪽 가운데)로 — 위쪽 가운데는 캐릭터 · 인물 얼굴이 오기 쉬운 자리라 그림과 겹쳤다(릴스 3 첫 프레임)
+  // 제목 자리는 릴스 틀(layouts.ts)이 정한다 — 기본 틀은 훅 제목을 비운 자막 자리(아래쪽 가운데)로: 위쪽 가운데는 캐릭터 · 인물 얼굴이
+  // 오기 쉬운 자리라 그림과 겹쳤다(릴스 3 첫 프레임). 훅 = 0프레임에 시작하는 큰 제목
   const hookOnly = !!sentences[0]?.on_screen;
-  const titles: TextClip[] = sentences.flatMap((x, i) => {
-    if (!x.on_screen) return [];
-    const motion = titleMotion(subs[i]!.duration, i === 0);
-    const style = { ...defaultTextStyle(), ...STYLE_PRESETS.title.style, ...(i === 0 && hookOnly ? { y: SUBTITLE_Y } : {}) };
-    return [{ id: uid(), start: subs[i]!.start, duration: subs[i]!.duration, text: x.on_screen, subtitle: false, style, ...(motion ? { motion } : {}) }];
-  });
+  const titles: TextClip[] = placeTitles(
+    sentences.flatMap((x, i) => {
+      if (!x.on_screen) return [];
+      const motion = titleMotion(subs[i]!.duration, i === 0);
+      const style = { ...defaultTextStyle(), ...STYLE_PRESETS.title.style };
+      return [{ id: uid(), start: subs[i]!.start, duration: subs[i]!.duration, text: x.on_screen, subtitle: false, style, ...(motion ? { motion } : {}) }];
+    }),
+    layoutOf(doc),
+  );
   const texts = [...doc.texts.filter((t) => !t.subtitle && !(hasScreen && isBigTitle(t))), ...(hookOnly ? subs.slice(1) : subs), ...titles];
 
   // 장면 — 대본에 장면 지시가 있을 때만. 영상 · 사진이 든 장면이 하나라도 있으면 사용자가 만든 것이라 건드리지 않는다

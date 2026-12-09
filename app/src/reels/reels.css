@@ -182,3 +182,10 @@
 .reels-steps > li > b { display: flex; align-items: center; gap: 8px; }
 .reels-steps > li > b img { width: 28px; height: 28px; flex: none; }
 .reels-steps .chip { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border: 1px solid var(--line); font-size: 12px; }
+
+/* 릴스 틀 고르기 — 지금 릴스로 그린 썸네일 6개 */
+.layout-picker { display: flex; flex-direction: column; gap: 8px; }
+.layout-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.reels button.layout-card { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 4px; min-height: 0; border: 2px solid var(--line); background: var(--bg); font-size: 12px; }
+.reels button.layout-card.on { border-color: var(--ink); }
+.layout-card > span { text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

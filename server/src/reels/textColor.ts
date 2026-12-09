@@ -1,10 +1,13 @@
 // 글자 「자동」 색 — 화면 · 영상 · 테스트가 같이 쓴다(영상 컴포지션은 글꼴 CSS 를 불러와 테스트에서 못 읽어서 따로)
 import { contrast, readableOn, shade, themeColors } from './color.ts';
 import type { Palette, ReelDoc, TextClip } from './model.ts';
+import { layoutOf } from './layouts.ts';
 import { bgTone } from './themed.ts';
 
-/** 글자가 나올 때 그 뒤 배경의 대표 색 — 그 시각의 장면(영상 · 사진이 있으면 모름) */
-export function toneBehind(r: Pick<ReelDoc, 'scenes' | 'bg'>, t: TextClip, palette: Palette): string | null {
+/** 글자가 나올 때 그 뒤 배경의 대표 색 — 틀의 제목 띠 위면 띠 색, 아니면 그 시각의 장면(영상 · 사진이 있으면 모름) */
+export function toneBehind(r: Pick<ReelDoc, 'scenes' | 'bg' | 'layout'>, t: TextClip, palette: Palette): string | null {
+  const band = layoutOf(r).band;
+  if (band && t.style.y >= band.y && t.style.y <= band.y + band.h) return titlePanel(palette);
   const s = r.scenes.find((x) => t.start >= x.start && t.start < x.start + x.duration);
   if (s?.media) return null;
   return bgTone(s?.bg ?? r.bg, palette);
@@ -36,7 +39,7 @@ export function titlePanel(palette: Palette): string {
 export const onPanel = (t: TextClip, behind: string | null) => t.style.preset === 'title' && behind === null;
 
 /** 글자 바로 뒤의 색 — 박스가 있는 스타일은 박스 색, 판을 깐 큰 제목은 판 색, 아니면 장면 배경(영상 · 사진이면 모름) */
-export function glyphBehind(r: Pick<ReelDoc, 'scenes' | 'bg'>, t: TextClip, palette: Palette): string | null {
+export function glyphBehind(r: Pick<ReelDoc, 'scenes' | 'bg' | 'layout'>, t: TextClip, palette: Palette): string | null {
   if (t.style.preset === 'softbox') return themeColors(palette.primary).soft;
   if (t.style.preset === 'blackbox') return '#000000';
   const scene = toneBehind(r, t, palette);

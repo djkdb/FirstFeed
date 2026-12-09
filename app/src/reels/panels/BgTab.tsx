@@ -5,6 +5,7 @@ import { shade, tint } from '../../../../server/src/reels/color.ts';
 import { sceneAt, type Bg, type PaletteRole } from '../../../../server/src/reels/model.ts';
 import { PATTERNS, THEMED_LOOKS } from '../../../../server/src/reels/themed.ts';
 import { bgStyle } from '../video/Reel.tsx';
+import { LayoutPicker } from './LayoutPicker.tsx';
 import { useCtx } from '../context.ts';
 import { useUpload } from './FilesTab.tsx';
 
@@ -41,6 +42,8 @@ export function BgTab() {
 
   return (
     <div className="tab-body">
+      <div className="list-head">릴스 틀</div>
+      <LayoutPicker />
       <div className="seg">
         <button className={scope === 'now' ? 'on' : ''} onClick={() => setScope('now')} disabled={!now}>
           지금 장면{now ? ` · ${now.name}` : ''}

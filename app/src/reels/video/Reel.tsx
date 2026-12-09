@@ -6,6 +6,7 @@ import { mix, themeColors } from '../../../../server/src/reels/color.ts';
 import { cameraAt, motionAt, sceneMotionAt, sceneSpan, segmentsFor, splitVisible } from '../../../../server/src/reels/motion.ts';
 import { fontFamily, fontIdOf, H, totalFrames, W, type Bg, type Box, type Overlay, type Palette, type ReelBrand, type ReelDoc, type Scene, type TextClip } from '../../../../server/src/reels/model.ts';
 import { inkOnAccent, onPanel, textColor, titlePanel, toneBehind } from '../../../../server/src/reels/textColor.ts';
+import { layoutOf, sceneMarks, SPLIT_BOTTOM, SPLIT_TOP } from '../../../../server/src/reels/layouts.ts';
 import { resolveBg } from '../../../../server/src/reels/themed.ts';
 
 export interface ReelProps {
@@ -44,11 +45,94 @@ function Background({ bg: stored, base, palette }: { bg: Bg; base: string; palet
   );
 }
 
-function SceneView({ s, doc, base, palette }: { s: Scene; doc: ReelDoc; base: string; palette: Palette }) {
+/** 장면의 배경 + 영상 · 사진 + 느린 카메라 — 칸(box) 안에 그린다 */
+function SceneBody({ s, doc, base, palette, cam }: { s: Scene; doc: ReelDoc; base: string; palette: Palette; cam: { scale: number; ty: number } }) {
+  return (
+    <AbsoluteFill style={{ transform: cam.scale !== 1 || cam.ty ? `translateY(${cam.ty * 100}%) scale(${cam.scale})` : undefined }}>
+      <Background bg={s.bg ?? doc.bg} base={base} palette={palette} />
+      {/* 영상은 따로 겹(AbsoluteFill)에 — 위치가 정해진 배경 겹 다음에 그냥 두면 브라우저가 영상을 배경 아래에 그린다(툴에서 겪음) */}
+      {s.media && (
+        <AbsoluteFill>
+          {s.media.kind === 'video' ? (
+            <OffthreadVideo src={url(base, s.media.src)} startFrom={s.media.trim} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          ) : (
+            <Img src={url(base, s.media.src)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          )}
+        </AbsoluteFill>
+      )}
+    </AbsoluteFill>
+  );
+}
+
+/** 틀의 칸 — 둥근 카드(그림자로 칸이 보이게) */
+const boxCss = (b: Box, round = true): CSSProperties => ({ position: 'absolute', left: b.x, top: b.y, width: b.w, height: b.h, overflow: 'hidden', borderRadius: round ? 36 : 0, boxShadow: round ? '0 14px 44px rgba(0,0,0,.28)' : undefined });
+
+/** 틀의 표시(번호 · ✕/✓ · 전/후) — 판 색은 개성색을 어둡게 한 판(흰 글자 4.5:1), ✕ 는 무채색 판 */
+function MarkChip({ text, at, kind, brand, big }: { text: string; at: { x: number; y: number }; kind: 'number' | 'wrong' | 'right' | 'label'; brand: ReelBrand; big?: boolean }) {
+  const round = kind === 'number';
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        left: at.x,
+        top: at.y,
+        transform: 'translate(-50%, -50%)',
+        background: kind === 'wrong' ? '#1d1d22' : titlePanel(brand.palette),
+        color: '#ffffff',
+        fontFamily: fontFamily('title', brand),
+        fontWeight: 700,
+        fontSize: round ? 62 : big ? 72 : 56,
+        lineHeight: 1,
+        padding: round ? 0 : big ? '22px 40px' : '20px 38px',
+        width: round ? 150 : undefined,
+        height: round ? 150 : undefined,
+        borderRadius: 999,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        whiteSpace: 'nowrap',
+        letterSpacing: '-0.02em',
+        boxShadow: '0 8px 24px rgba(0,0,0,.25)',
+      }}
+    >
+      {text}
+    </div>
+  );
+}
+
+function SceneView({ s, doc, base, brand }: { s: Scene; doc: ReelDoc; base: string; brand: ReelBrand }) {
   // 장면 안 프레임(Sequence 기준) — 들어오는 전환 · 느린 카메라. 앞 장면은 그 아래에서 겹치는 만큼 더 그려진다(sceneSpan)
   const f = useCurrentFrame();
   const tr = sceneMotionAt(f, s);
   const cam = cameraAt(f, s.duration, s.camera);
+  const palette = brand.palette;
+  const layout = layoutOf(doc);
+  const mark = sceneMarks(doc).get(s.id);
+  const before = mark?.kind === 'split' ? doc.scenes.find((x) => x.id === mark.before) : undefined;
+  let body;
+  if (before) {
+    // 비포 → 애프터: 위 = 앞 장면(전), 아래 = 이 장면(후) — 격자(3:4) 안을 반씩
+    body = (
+      <>
+        <Background bg={doc.bg} base={base} palette={palette} />
+        <div style={boxCss(SPLIT_TOP, false)}>
+          <SceneBody s={before} doc={doc} base={base} palette={palette} cam={{ scale: 1, ty: 0 }} />
+        </div>
+        <div style={boxCss(SPLIT_BOTTOM, false)}>
+          <SceneBody s={s} doc={doc} base={base} palette={palette} cam={cam} />
+        </div>
+        <div style={{ position: 'absolute', left: 0, right: 0, top: SPLIT_BOTTOM.y - 4, height: 8, background: '#ffffff' }} />
+        <MarkChip text="전" at={layout.mark ?? { x: 150, y: 330 }} kind="wrong" brand={brand} big />
+        <MarkChip text="후" at={{ x: (layout.mark ?? { x: 150 }).x, y: SPLIT_BOTTOM.y + 90 }} kind="right" brand={brand} big />
+      </>
+    );
+  } else if (layout.media) {
+    body = (
+      <div style={boxCss(layout.media)}>
+        <SceneBody s={s} doc={doc} base={base} palette={palette} cam={cam} />
+      </div>
+    );
+  } else body = <SceneBody s={s} doc={doc} base={base} palette={palette} cam={cam} />;
   return (
     <AbsoluteFill
       style={{
@@ -58,20 +142,32 @@ function SceneView({ s, doc, base, palette }: { s: Scene; doc: ReelDoc; base: st
         overflow: 'hidden',
       }}
     >
-      <AbsoluteFill style={{ transform: cam.scale !== 1 || cam.ty ? `translateY(${cam.ty * 100}%) scale(${cam.scale})` : undefined }}>
-        <Background bg={s.bg ?? doc.bg} base={base} palette={palette} />
-        {/* 영상은 따로 겹(AbsoluteFill)에 — 위치가 정해진 배경 겹 다음에 그냥 두면 브라우저가 영상을 배경 아래에 그린다(툴에서 겪음) */}
-        {s.media && (
-          <AbsoluteFill>
-            {s.media.kind === 'video' ? (
-              <OffthreadVideo src={url(base, s.media.src)} startFrom={s.media.trim} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-            ) : (
-              <Img src={url(base, s.media.src)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-            )}
-          </AbsoluteFill>
-        )}
-      </AbsoluteFill>
+      {body}
+      {mark && mark.kind !== 'split' && layout.mark && <MarkChip text={mark.text} at={layout.mark} kind={mark.kind} brand={brand} />}
     </AbsoluteFill>
+  );
+}
+
+/** 「화면 + 얼굴 버블」의 동그라미 — 넣은 것이 없으면 편집 화면에만 자리 표시 */
+function Bubble({ doc, base, brand, edit }: { doc: ReelDoc; base: string; brand: ReelBrand; edit: boolean }) {
+  const b = layoutOf(doc).bubble;
+  if (!b) return null;
+  const m = doc.bubble;
+  const box: CSSProperties = { position: 'absolute', left: b.cx - b.r, top: b.cy - b.r, width: b.r * 2, height: b.r * 2, borderRadius: '50%', overflow: 'hidden' };
+  if (!m)
+    return edit ? (
+      <div style={{ ...box, border: '6px dashed rgba(255,255,255,.9)', background: 'rgba(0,0,0,.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', color: '#fff', fontSize: 34, fontFamily: 'sans-serif', lineHeight: 1.3 }}>
+        얼굴 ·<br />캐릭터
+      </div>
+    ) : null;
+  return (
+    <div style={{ ...box, border: `10px solid ${brand.palette.primary}`, boxShadow: '0 10px 30px rgba(0,0,0,.3)', background: '#000' }}>
+      {m.kind === 'video' ? (
+        <OffthreadVideo src={url(base, m.src)} startFrom={m.trim} muted style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+      ) : (
+        <Img src={url(base, m.src)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+      )}
+    </div>
   );
 }
 
@@ -250,9 +346,12 @@ export function Reel({ doc, brand, guide: g, mediaBase: base, edit }: ReelProps)
       {/* 시작 순서로 그려야 들어오는 장면이 앞 장면 위에 겹친다 */}
       {[...doc.scenes].sort((a, b) => a.start - b.start).map((s) => (
         <Sequence key={s.id} from={s.start} durationInFrames={sceneSpan(doc.scenes, s)} layout="none">
-          <SceneView s={s} doc={doc} base={base} palette={brand.palette} />
+          <SceneView s={s} doc={doc} base={base} brand={brand} />
         </Sequence>
       ))}
+      {/* 틀의 제목 띠 — 장면이 넘어가도 그대로 있는 판(띠 위 글자색은 이 색 기준, textColor.ts toneBehind) */}
+      {layoutOf(doc).band && <div style={{ ...boxCss(layoutOf(doc).band!, false), background: titlePanel(brand.palette) }} />}
+      <Bubble doc={doc} base={base} brand={brand} edit={!!edit} />
       {doc.overlays.map((o) => (
         <Sequence key={o.id} from={o.start} durationInFrames={Math.max(1, o.duration)} layout="none">
           <OverlayView o={o} base={base} selected={edit?.selected === o.id} accent={brand.palette.primary} />

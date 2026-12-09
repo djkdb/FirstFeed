@@ -9,6 +9,7 @@ import { Inspector } from './Inspector.tsx';
 import { MotionPanel } from './MotionPanel.tsx';
 import type { MotionLimits } from '../../../server/src/reels/motionCheck.ts';
 import { outsideItems } from './outside.ts';
+import { LayoutPicker } from './panels/LayoutPicker.tsx';
 import { BgTab } from './panels/BgTab.tsx';
 import { FilesTab } from './panels/FilesTab.tsx';
 import { ScenesTab } from './panels/ScenesTab.tsx';
@@ -255,6 +256,10 @@ export function ReelsPage() {
           {mode === 'basic' ? (
             <aside className="reels-left reels-guide">
               <ul className="reels-steps">
+                <li>
+                  <b title="장면 · 제목 · 자막이 놓이는 모양"><img src="/emoji/newspaper_flat.svg" alt="" /> 틀</b>
+                  <LayoutPicker />
+                </li>
                 <li>
                   <b><img src="/emoji/memo_flat.svg" alt="" /> ① 대본</b>
                   <button className={scriptOpen ? '' : 'primary'} onClick={() => setScriptOpen(true)} disabled={scriptOpen} title="자막 · 장면까지 깔려요">✍️ 대본(AI) 열기</button>

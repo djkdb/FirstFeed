@@ -45,7 +45,7 @@ export async function planCover(db: DatabaseSync, dataDir: string, brandId: numb
   const look = resolveLook(fixed.look, dataDir);
   const tone = surfaceColor(draft.id, coverLook(db, draft, look, content, place));
   // 칸에 올린 그림: 시안 F(그림 바탕 표지)일 때만 바탕으로 깐다 — 카드 세트의 그림 바탕 표지와 같은 함수(글자 뒤 명암비를 재서 띠 진하기를 고른다)
-  const imageFile = slot.image && draft.id === 'F' ? assetPath(dataDir, slot.image) : null;
+  const imageFile = slot.image && draft.photoCover ? assetPath(dataDir, slot.image) : null;
   const image = imageFile && fs.existsSync(imageFile) ? imageFile : null;
   const key = crypto.createHash('sha256').update(JSON.stringify([slot.title, chip, fixed.id, tone, image ? slot.image : null])).digest('hex').slice(0, 16);
   const dir = previewDir(dataDir);

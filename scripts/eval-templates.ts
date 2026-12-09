@@ -61,7 +61,7 @@ fs.rmSync(outDir, { recursive: true, force: true });
 const testImage = (ph: string) => `data:image/png;base64,${fs.readFileSync(path.join(env.repoRoot, `tests/fixtures/generated/images/${ph}.png`)).toString('base64')}`;
 const VARIANTS = DRAFTS.filter((d) => !onlyDrafts || onlyDrafts.includes(d.id)).flatMap((d) => [
   { key: d.id, d, photo: null as string | null, pillar: null as number | null },
-  ...(d.id === 'F' ? photos.map((ph) => ({ key: `F·${ph}`, d, photo: testImage(ph), pillar: null })) : []),
+  ...(d.photoCover ? photos.map((ph) => ({ key: `${d.id}·${ph}`, d, photo: testImage(ph), pillar: null })) : []),
   // 본문 사진 칸 시안(2026-11-19): 복잡한 그림 하나로 본문 원고만
   ...(d.bodyPhoto ? [{ key: `${d.id}·사진`, d, photo: testImage('busy'), pillar: null }] : []),
   ...pillars.map((n) => ({ key: `${d.id}·축${n}`, d, photo: null, pillar: n })),

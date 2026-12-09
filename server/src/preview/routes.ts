@@ -61,6 +61,7 @@ export function previewRoutes(ai: AiService, jobs: JobStore, dataDir = env.dataD
         look: fixed?.look.palette ?? sel.palette?.colors ?? null,
         /** 고정한 시안 — F(그림 바탕 표지)면 계획 칸에 올린 그림을 바탕으로 그린다 */
         draftId: fixed?.draftId ?? null,
+        photoCover: draftById(fixed?.draftId ?? '')?.photoCover === true,
         /** 글자 원(2026-10-25): 사진이 없을 때의 프로필 원 · 하이라이트 원 — 축 색은 그 축 표지 바탕색과 같게 */
         swatches: (() => {
           const pal = fixed?.look.palette ?? (sel.palette ? { name: sel.palette.name, ...sel.palette.colors } : null);

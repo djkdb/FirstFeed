@@ -313,7 +313,7 @@ export function PreviewPage() {
           {view.plan?.stale && <p className="note small">계획을 만든 뒤 프로필이 바뀌었어요. 다시 만들면 바뀐 축으로 계획합니다.</p>}
           {error && <p className="status error">{error}</p>}
           {info && <p className="status ok small">{info}</p>}
-          {view.counts.plan > 0 && <SlotEditor key={pickedPlan ? `${pickedPlan.slot}:${pickedPlan.title}` : 'none'} cell={pickedPlan} edit={edit} slotImage={slotImage} photoDraft={view.draftId === 'F'} onClose={() => setSelected(null)} />}
+          {view.counts.plan > 0 && <SlotEditor key={pickedPlan ? `${pickedPlan.slot}:${pickedPlan.title}` : 'none'} cell={pickedPlan} edit={edit} slotImage={slotImage} photoDraft={view.photoCover} onClose={() => setSelected(null)} />}
           <StatusLists view={view} covers={covers} coverRev={coverRev} selected={selected} onSelect={setSelected} />
         </div>
       </div>

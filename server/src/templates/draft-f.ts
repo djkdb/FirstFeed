@@ -67,6 +67,7 @@ ${light ? lightMark(look) : photo ? photoMark(look, '#000000') : `.mk{text-decor
 export const draftF: Draft = {
   id: 'F',
   name: '그림 바탕 표지',
+  photoCover: true,
   description: '표지·릴스 표지는 올린 그림을 꽉 채워 깔고 왼쪽 아래에 배지·큰 제목·안내문. 그림이 없으면 주색 단색. 마무리는 그림을 올리면 그림 바탕(가운데 글), 본문은 시안 A',
   html(look: BrandLook, c: FrameContent, s: number, o: PhotoOpts = {}): string {
     // 마무리는 그림을 올렸을 때만 그림 바탕 — 없으면 시안 A 글자 틀 그대로(지금까지 만든 세트가 바뀌지 않게)

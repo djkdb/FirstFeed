@@ -16,7 +16,8 @@ import { draftN } from './draft-n.ts';
 import { draftO } from './draft-o.ts';
 import { draftP } from './draft-p.ts';
 import { draftQ } from './draft-q.ts';
+import { draftR } from './draft-r.ts';
 import type { Draft } from './types.ts';
 
-export const DRAFTS: Draft[] = [draftA, draftB, draftC, draftD, draftE, draftF, draftG, draftH, draftI, draftJ, draftK, draftL, draftM, draftN, draftO, draftP, draftQ];
+export const DRAFTS: Draft[] = [draftA, draftB, draftC, draftD, draftE, draftF, draftG, draftH, draftI, draftJ, draftK, draftL, draftM, draftN, draftO, draftP, draftQ, draftR];
 export const draftById = (id: string): Draft | undefined => DRAFTS.find((d) => d.id === id);

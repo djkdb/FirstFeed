@@ -7,7 +7,7 @@ import { getSetting } from '../config.ts';
 import type { Db } from '../db/index.ts';
 import { assetPath, MIME, saveAsset, type ImageType } from '../brand/assets.ts';
 import { resolveLook } from '../templates/look.ts';
-import { draftById } from '../templates/index.ts';
+import { DRAFTS, draftById } from '../templates/index.ts';
 import { renderPhotoFrame } from '../templates/render-frame.ts';
 import { getTemplateVersion } from '../templates/store.ts';
 import type { Draft } from '../templates/types.ts';
@@ -34,7 +34,7 @@ export async function applyBodyPhoto(db: Db, dataDir: string, setId: number, idx
   const tv = getTemplateVersion(db, set.templateVersionId);
   const draft = tv ? draftById(tv.draftId) : undefined;
   if (!tv || !draft) throw new CardPhotoError('이 세트를 그린 템플릿 판을 찾지 못했습니다.');
-  if (!draft.bodyPhoto) throw new CardPhotoError(`이 세트는 시안 ${draft.id}(${draft.name})로 그렸습니다. 본문 사진은 사진 칸이 있는 시안(G · I · J)으로 고정한 뒤 만든 세트에만 넣을 수 있어요.`);
+  if (!draft.bodyPhoto) throw new CardPhotoError(`이 세트는 시안 ${draft.id}(${draft.name})로 그렸습니다. 본문 사진은 사진 칸이 있는 시안(${DRAFTS.filter((d) => d.bodyPhoto).map((d) => d.id).join(' · ')})으로 고정한 뒤 만든 세트에만 넣을 수 있어요.`);
   const name = bytes ? saveAsset(dataDir, bytes, getSetting(db, 'brand.maxUploadBytes'), 'photo') : null;
   const r = await renderPhotoFrame(db, draft, resolveLook(tv.look, dataDir), card.content, assetDataUrl(dataDir, name));
   if (!r.ok || !r.png) {

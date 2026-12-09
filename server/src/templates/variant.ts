@@ -17,7 +17,7 @@ type Role = 'background' | 'text' | 'primary' | 'secondary' | 'accent';
 const ROLES: Role[] = ['primary', 'secondary', 'accent', 'background', 'text'];
 
 /** 시안의 표지 바탕 역할 */
-export const COVER_SURFACE: Record<Draft['id'], Role> = { A: 'background', B: 'primary', C: 'background', D: 'primary', E: 'text', F: 'primary', G: 'primary', H: 'background', I: 'primary', J: 'background', K: 'primary', L: 'background', M: 'primary', N: 'background', O: 'background', P: 'primary', Q: 'background' };
+export const COVER_SURFACE: Record<Draft['id'], Role> = { A: 'background', B: 'primary', C: 'background', D: 'primary', E: 'text', F: 'primary', G: 'primary', H: 'background', I: 'primary', J: 'background', K: 'primary', L: 'background', M: 'primary', N: 'background', O: 'background', P: 'primary', Q: 'background', R: 'primary' };
 
 const MIN = 4.5;
 

@@ -19,7 +19,9 @@ export async function applyCoverImage(db: Db, dataDir: string, setId: number, by
   const tv = getTemplateVersion(db, set.templateVersionId);
   const draft = tv ? draftById(tv.draftId) : undefined;
   if (!tv || !draft) throw new CoverImageError('이 세트를 그린 템플릿 판을 찾지 못했습니다.');
-  if (draft.id !== 'F') throw new CoverImageError(`이 세트는 시안 ${draft.id} 로 그렸습니다. 그림 바탕 ${which === 'cover' ? '표지' : '마무리'}는 시안 F 로 고정한 뒤 만든 세트에만 올릴 수 있어요.`);
+  // 표지 그림은 그림 표지 시안(F · R), 마무리 그림은 F 만 — R 의 마무리는 운영 계정 틀대로 어두운 단색
+  if (which === 'cover' ? !draft.photoCover : draft.id !== 'F')
+    throw new CoverImageError(`이 세트는 시안 ${draft.id} 로 그렸습니다. 그림 바탕 ${which === 'cover' ? '표지는 그림 표지 시안(F · R)' : '마무리는 시안 F'}로 고정한 뒤 만든 세트에만 올릴 수 있어요.`);
   const name = saveAsset(dataDir, bytes, getSetting(db, 'brand.maxUploadBytes'), which);
   const file = assetPath(dataDir, name)!;
   const type = name.split('.').pop() as ImageType;

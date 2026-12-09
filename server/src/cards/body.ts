@@ -17,6 +17,7 @@ import type { BodyContent, ClosingContent, CoverContent, FrameContent } from '..
 import { cardContext, estimatedLines, profileBlock, type CardContext } from './context.ts';
 import { cardCountClaims, countClaims, countMismatch } from './count.ts';
 import { reasonOf } from './covers.ts';
+import { sourceLabel } from './source-label.ts';
 import { saveSet, type CardToSave } from './store.ts';
 import { pillarIndexOf } from '../templates/variant.ts';
 import { postOrderOf } from '../preview/post-order.ts';
@@ -66,7 +67,9 @@ export function targetCount(cover: ChosenCover, requested: number | null, source
 export function frames(c: CardContext, cover: ChosenCover, d: BodyOutput): FrameContent[] {
   const total = d.cards.length + 2;
   const coverFrame: CoverContent = { kind: 'cover', headline: cover.headline, sub: cover.sub, chip: cover.chip };
-  const bodies: BodyContent[] = d.cards.map((x, i) => ({ kind: 'body', title: x.title, text: x.text, page: i + 2, total, chip: cover.chip }));
+  // 출처는 소재 원문에서 코드가 뽑는다(시안 R 의 출처 상자 — 다른 시안은 칸이 없어 그리지 않는다)
+  const source = sourceLabel(c.source.body);
+  const bodies: BodyContent[] = d.cards.map((x, i) => ({ kind: 'body', title: x.title, text: x.text, page: i + 2, total, chip: cover.chip, ...(source ? { source } : {}) }));
   const closing: ClosingContent = { kind: 'closing', headline: d.closing.headline, sub: d.closing.sub };
   return [coverFrame, ...bodies, closing];
 }

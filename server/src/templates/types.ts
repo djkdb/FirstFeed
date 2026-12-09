@@ -29,6 +29,8 @@ export interface BodyContent {
   page: number;
   total: number;
   chip?: string | null;
+  /** 소재 원문에 있던 출처(주소의 도메인 · @아이디) — 출처 상자가 있는 시안(R)만 그린다. 없으면 칸이 없다 */
+  source?: string | null;
 }
 export interface ClosingContent {
   kind: 'closing';
@@ -64,7 +66,7 @@ export interface PhotoOpts {
   mode?: 'dark' | 'light';
 }
 
-export const DRAFT_IDS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q'] as const;
+export const DRAFT_IDS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R'] as const;
 export type DraftId = (typeof DRAFT_IDS)[number];
 
 export interface Draft {
@@ -73,6 +75,8 @@ export interface Draft {
   description: string;
   /** 본문 카드에 사진 칸이 있는가 (결정 2026-11-19) — 사진이 없으면 글만 있는 모양으로 그린다 */
   bodyPhoto?: boolean;
+  /** 표지 · 릴스 표지가 그림 바탕인가(시안 F · F 표지를 쓰는 R) — 「표지 그림 올리기」 · 30일 격자 그림이 이 시안에서만 된다. 마무리 그림은 F 만 */
+  photoCover?: boolean;
   /** scale: 넘칠 때 글자 크기를 줄이는 비율 (1 = 원래 크기) */
   html(look: BrandLook, content: FrameContent, scale: number, photo?: PhotoOpts): string;
 }

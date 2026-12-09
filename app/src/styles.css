@@ -741,6 +741,31 @@ a.button.small { min-height: 32px; padding: 0 var(--s-3); font-size: 13px; borde
   .insights .card-head { align-items: flex-start; }
 }
 .ins-posts { list-style: none; margin: var(--s-3) 0 0; padding: 0; }
+.ins-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: var(--s-4) 0 var(--s-2); }
+.ins-tile { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: var(--r-md); background: var(--surface-2); }
+.ins-tile-k { font-size: 12.5px; color: var(--muted); }
+.ins-tile-v { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.ins-tile-sub { font-size: 11.5px; color: var(--muted); }
+.ins-posts-table td { vertical-align: middle; padding: 8px; }
+.ins-row { cursor: pointer; }
+.ins-row:hover td { background: var(--surface-2); }
+.ins-row.open td { background: var(--surface-2); border-bottom-color: transparent; }
+.ins-row.immature td.num { color: var(--muted); }
+.ins-when { white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ins-type { font-size: 12px; padding: 2px 8px; border-radius: var(--r-pill); background: var(--surface-3); white-space: nowrap; }
+.ins-posts-table { table-layout: fixed; }
+.ins-posts-table th:nth-child(1) { width: 84px; }
+.ins-posts-table th:nth-child(2) { width: 58px; }
+.ins-posts-table th:nth-child(n+4) { width: 56px; }
+.ins-posts-table th:nth-child(4) { width: 66px; }
+.ins-posts-table td, .ins-posts-table th { padding-left: 4px; padding-right: 4px; }
+.ins-title-in { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ins-title-text { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ins-title .badge { flex: none; }
+.ins-detail td { background: var(--surface-2); padding: 4px 12px 12px; }
+.ins-detail-body p { margin: 4px 0; }
+.ins-more { display: block; width: 100%; margin-top: var(--s-2); }
+@media (max-width: 900px) { .ins-tiles { grid-template-columns: repeat(2, 1fr); } }
 .ins-post { padding: var(--s-4) 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
 .ins-post:first-child { border-top: 0; }
 .ins-post-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--s-2); }

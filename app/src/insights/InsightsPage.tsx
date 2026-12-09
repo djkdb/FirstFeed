@@ -6,7 +6,7 @@ import { blogCall } from '../blog/useBlogJob.tsx';
 import { loadError } from '../loadError.ts';
 import { isoLocal } from '../time.ts';
 import { useJob } from '../useJob.ts';
-import { clip, DIMS, formatName, NUMS, type Conn, type Dim, type Draft, type View } from './insightsShared.tsx';
+import { clip, DIMS, formatName, NUMS, pct, type Conn, type Dim, type Draft, type Post, type View } from './insightsShared.tsx';
 import { PostsSection } from './PostsSection.tsx';
 import { GroupsSection } from './GroupsSection.tsx';
 import { SuggestionsSection } from './SuggestionsSection.tsx';
@@ -108,9 +108,12 @@ export function InsightsPage() {
             </button>
           </div>
         </div>
-        <p className="muted">
-          게시물 성과를 보고 다음에 더 할 것 · 줄일 것을 정해요. 숫자는 Metricool 에서 이 앱이 직접 받아 와요 — AI 는 숫자를 만지지 않아요. 게시 뒤 {s.matureHours}시간이 지난 게시물만 분석에 쓰고, 한 묶음에 값이 있는 게시물이 {s.minSamples}개보다 적으면 결론을 내지 않아요.
-        </p>
+        <p className="muted">게시물 성과로 다음에 더 할 것 · 줄일 것을 정해요.</p>
+        <Summary posts={view.posts} />
+        <details className="small muted">
+          <summary>숫자는 어떻게 다루나요?</summary>
+          숫자는 Metricool 에서 이 앱이 직접 받아 와요 — AI 는 숫자를 만지지 않아요. 게시 뒤 {s.matureHours}시간이 지난 게시물만 분석에 쓰고, 한 묶음에 값이 있는 게시물이 {s.minSamples}개보다 적으면 결론을 내지 않아요.
+        </details>
         <div className="ins-conn">
           {conn?.connected ? (
             <span className={`badge ${conn.needsReconnect ? 'badge-warn' : 'badge-ok'}`}>{conn.needsReconnect ? 'Metricool 다시 연결 필요' : 'Metricool 연결됨 · 읽기만'}</span>
@@ -166,11 +169,43 @@ export function InsightsPage() {
         </section>
       )}
 
-      <PostsSection view={view} draft={draft} setDraft={setDraft} editing={editing} setEditing={setEditing} saveDraft={saveDraft} setTitle={setTitle} act={act} />
+      {/* 할 일(제안)이 먼저, 근거 표 · 게시물 목록은 그 아래 */}
+      <SuggestionsSection view={view} s={s} jobId={jobId} setJobId={setJobId} job={job} cancel={cancel} setError={setError} setInfo={setInfo} groupLabel={groupLabel} pending={pending} act={act} />
 
       <GroupsSection groups={groups} dim={dim} setDim={setDim} s={s} />
 
-      <SuggestionsSection view={view} s={s} jobId={jobId} setJobId={setJobId} job={job} cancel={cancel} setError={setError} setInfo={setInfo} groupLabel={groupLabel} pending={pending} act={act} />
+      <PostsSection view={view} draft={draft} setDraft={setDraft} editing={editing} setEditing={setEditing} saveDraft={saveDraft} setTitle={setTitle} act={act} />
     </div>
   );
 }
+
+/**
+ * 요약 숫자 — 분석에 쓰는(게시 뒤 48시간이 지나 받은) 게시물만, 값이 있는 것끼리의 평균. 비율은 게시물마다 낸 비율의 평균(묶음 표와 같은 식).
+ * 값이 하나도 없으면 「—」(0 으로 보이지 않는다)
+ */
+function Summary({ posts }: { posts: Post[] }) {
+  const m = posts.filter((p) => p.mature);
+  const avg = (xs: Array<number | null>) => {
+    const v = xs.filter((x): x is number => x !== null);
+    return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+  };
+  const reach = avg(m.map((p) => p.reach));
+  const tiles: Array<[string, string, string]> = [
+    ['게시물', String(posts.length), `분석에 쓰는 것 ${m.length}개`],
+    ['평균 도달', reach === null ? '—' : Math.round(reach).toLocaleString('ko-KR'), '분석에 쓰는 게시물'],
+    ['평균 저장률', pct(avg(m.map((p) => p.saveRate))) ?? '—', '저장 ÷ 도달'],
+    ['평균 공유율', pct(avg(m.map((p) => p.shareRate))) ?? '—', '공유 ÷ 도달'],
+  ];
+  return (
+    <div className="ins-tiles">
+      {tiles.map(([k, v, sub]) => (
+        <div key={k} className="ins-tile">
+          <span className="ins-tile-k">{k}</span>
+          <b className="ins-tile-v">{v}</b>
+          <span className="ins-tile-sub">{sub}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+

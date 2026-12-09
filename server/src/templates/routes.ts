@@ -24,7 +24,27 @@ function samplePhoto(look: BrandLook): string {
   return `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
 }
 
+/**
+ * 시안 미리 보기 캐시 — 템플릿 탭을 열 때마다 시안 10개를 Playwright 로 다시 그려 9~10초씩 「그리는 중」이었다
+ * (외부 평가 2026-12-09: 「시안이 모두 그리는 중으로 보여 미완성처럼 보인다」). 같은 시안 · 같은 브랜드 모양 · 같은 표지 색 규칙이면
+ * 그림이 같으니 서버가 기억한다. 열쇠에 모양 전체가 들어가 브랜드를 바꾸면 새로 그린다. 서버를 다시 켜면 비운다
+ */
+const previewCache = new Map<string, Awaited<ReturnType<typeof drawPreviewFrames>>>();
+const PREVIEW_CACHE_MAX = 40;
 async function previewFrames(db: Db, draft: Draft, look: BrandLook, dataDir: string) {
+  const key = `${draft.id}|${getSetting(db, 'render.coverColorRule')}|${JSON.stringify(look)}`;
+  const hit = previewCache.get(key);
+  if (hit) return hit;
+  const frames = await drawPreviewFrames(db, draft, look, dataDir);
+  // 실패한 칸이 있으면 기억하지 않는다(브라우저가 잠깐 없었던 것일 수 있다)
+  if (frames.every((f) => f.ok)) {
+    if (previewCache.size >= PREVIEW_CACHE_MAX) previewCache.delete(previewCache.keys().next().value!);
+    previewCache.set(key, frames);
+  }
+  return frames;
+}
+
+async function drawPreviewFrames(db: Db, draft: Draft, look: BrandLook, dataDir: string) {
   const resolved = resolveLook(look, dataDir);
   const frames = [];
   for (const c of SAMPLE_CONTENT) {

@@ -31,6 +31,15 @@ describe('템플릿 API', () => {
       ['reel_cover', true, true],
     ]);
     expect(prev.frames[0]!.png).toMatch(/^data:image\/png;base64,/);
+    // 같은 시안 · 같은 브랜드는 서버가 기억한 그림을 바로 준다(2026-12-09 — 탭을 열 때마다 9~10초 「그리는 중」), 팔레트를 바꾸면 새로 그린다
+    const t0 = Date.now();
+    const cached = (await (await post('/preview', { draftId: 'B' })).json()) as typeof prev;
+    expect(Date.now() - t0).toBeLessThan(500);
+    expect(cached.frames[0]!.png).toBe(prev.frames[0]!.png);
+    saveSelection(db, 1, null, { palette: { ...palette, colors: { ...palette.colors, primary: '#EF4444' } }, titleFont: 'paperlogy', bodyFont: 'pretendard', handle: 'zun.ai.tools' });
+    const changed = (await (await post('/preview', { draftId: 'B' })).json()) as typeof prev;
+    expect(changed.frames[0]!.png).not.toBe(prev.frames[0]!.png);
+    saveSelection(db, 1, null, { palette, titleFont: 'paperlogy', bodyFont: 'pretendard', handle: 'zun.ai.tools' });
 
     const fix = (await (await post('/fix', { draftId: 'B' })).json()) as { id: number; version: number; budget: Record<string, unknown> };
     expect(fix.version).toBe(1);

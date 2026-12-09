@@ -17,6 +17,8 @@ import { ActivitiesPage } from './activities/ActivitiesPage.tsx';
 import { DeadlineLine } from './home/DeadlineLine.tsx';
 import { ConsoleFab, ConsolePanel, type Feed } from './console/ConsolePanel.tsx';
 import { useTheme, type ThemeChoice } from './theme.ts';
+import { Icon, type IconName } from './ui/Icon.tsx';
+import { AREA_ICON } from './ui/kit.tsx';
 
 const THEMES: Array<{ id: ThemeChoice; label: string }> = [
   { id: 'system', label: '시스템' },
@@ -57,6 +59,10 @@ const NAV: Array<{
   },
   { group: '설정', items: [{ tab: 'settings', label: '설정' }, { tab: 'check', label: '점검' }] },
 ];
+
+const TAB_ICON: Record<Tab, IconName> = { ...AREA_ICON, check: 'stethoscope' };
+/** 처음 다섯 단계 — 왼쪽 위 진행 막대가 센다 */
+const STEPS = ['identity', 'brand', 'template', 'make'] as const;
 
 export function App() {
   const [server, setServer] = useState<ServerState>({ kind: 'checking' });
@@ -123,21 +129,38 @@ export function App() {
             <span className="muted small">{account?.handle ? `@${account.handle}` : '아직 브랜드 없음'}</span>
           </span>
         </a>
+        {progress && (() => {
+          const done = STEPS.filter((k) => progress[k as keyof Feed['progress']]).length;
+          return done < STEPS.length ? (
+            <div className="side-progress" title="정체성 → 브랜드 → 템플릿 → 첫 카드뉴스">
+              <div className="side-progress-top">
+                <span>시작하기</span>
+                <b>
+                  {done}/{STEPS.length}
+                </b>
+              </div>
+              <div className="bar">
+                <span style={{ width: `${(done / STEPS.length) * 100}%` }} />
+              </div>
+            </div>
+          ) : null;
+        })()}
         <nav className="side-nav" aria-label="화면">
           {NAV.map((g) => (
             <div key={g.group ?? 'top'} className="side-group">
               {g.group && <div className="side-label">{g.group}</div>}
               {g.items.map((it) => (
                 <a key={it.tab} href={`#/${it.tab}`} className={tab === it.tab ? 'on' : ''} aria-current={tab === it.tab ? 'page' : undefined}>
+                  <Icon name={TAB_ICON[it.tab]} size={18} />
+                  {it.label}
                   {it.step &&
                     (progress?.[it.tab as keyof Feed['progress']] ? (
-                      <span className="side-step done" aria-label="끝냄">
-                        ✓
+                      <span className="side-done" aria-label="끝냄">
+                        <Icon name="check" size={12} />
                       </span>
                     ) : (
-                      <span className="side-step">{it.step}</span>
+                      <span className="side-num">{it.step}</span>
                     ))}
-                  {it.label}
                 </a>
               ))}
             </div>
@@ -151,7 +174,6 @@ export function App() {
               </button>
             ))}
           </div>
-          <p className="muted small" style={{ margin: 0 }}>"나는 누구인가"에서 "무엇이 먹혔나"까지</p>
         </div>
       </aside>
       <main className="shell">

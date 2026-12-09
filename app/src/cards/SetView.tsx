@@ -33,10 +33,14 @@ function GlossItem({ setId, idx, gloss, onChanged }: { setId: number; idx: numbe
     }
   };
   return (
-    <div className={`gloss small${gloss.checkedAt ? ' checked' : ''}`}>
+    // 카드 아래를 덮던 상자를 뱃지로 줄였다(사용자 요청 2026-12-09) — 누르면 문장 · 확인 · 고치기가 펼쳐진다. 고치는 중이거나 오류가 있으면 펼친 채로
+    <details className={`gloss small${gloss.checkedAt ? ' checked' : ''}`} open={draft !== null || !!err || undefined}>
+      <summary className="gloss-badge" title={`「${gloss.term}」 풀이 · 소재에 없는 설명 — 올리기 전에 맞는지 확인하세요`}>
+        {gloss.checkedAt ? '✓' : '!'} 「{gloss.term}」 {gloss.checkedAt ? '확인함' : '확인 필요'}
+      </summary>
       <mark>{gloss.sentence}</mark>
       <br />
-      <span className="muted">「{gloss.term}」 풀이 · 소재에 없는 설명이에요 — 올리기 전에 맞는지 확인하세요</span>
+      <span className="muted">소재에 없는 풀이예요 — 맞는지 확인하세요</span>
       {draft === null ? (
         <div className="actions">
           <label>
@@ -58,7 +62,7 @@ function GlossItem({ setId, idx, gloss, onChanged }: { setId: number; idx: numbe
         </div>
       )}
       {err && <span className="status error">{err}</span>}
-    </div>
+    </details>
   );
 }
 

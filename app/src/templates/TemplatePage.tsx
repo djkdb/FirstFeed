@@ -63,6 +63,8 @@ export function TemplatePage() {
   const [frames, setFrames] = useState<Record<string, Frame[] | 'loading' | { error: string }>>({});
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // 고른 시안 하나만 크게 — 11개가 4장씩 모두 펼쳐져 높이 5,700px 였다(2026-12-09 UI 고도화). 처음엔 고정한 시안
+  const [pick, setPick] = useState<string | null>(null);
 
   const refresh = useCallback(() => fetchState().then(setState), []);
 
@@ -101,6 +103,7 @@ export function TemplatePage() {
   };
 
   if (!state) return <section className="card">불러오는 중…</section>;
+  const shown = pick ?? state.fixed?.draftId ?? state.drafts[0]?.id ?? null;
   const budget = state.fixed?.budget as Record<string, Record<string, { charsPerLine: number; maxLines: number | null; maxChars: number | null }>> | undefined;
 
   return (
@@ -110,7 +113,7 @@ export function TemplatePage() {
         {state.missing.length > 0 ? (
           <p className="note">「브랜드」 탭에서 {state.missing.join('·')}을(를) 먼저 고르세요. 고른 색·폰트로 시안을 그려 보여 드려요.</p>
         ) : (
-          <p className="muted small">시안을 지금 브랜드(고른 팔레트·폰트·아이디)로 그렸어요. 「사진 칸」 시안은 본문 카드마다 사진을 넣을 수 있어요(없으면 글만). 하나를 고정하면 이후 모든 카드가 그 틀로 나와요. 고정한 뒤에도 다시 골라 새 판을 만들 수 있어요.</p>
+          <p className="muted small">내 브랜드로 그린 시안 중 하나를 고정하면, 앞으로 모든 카드가 그 틀로 나와요.</p>
         )}
         {state.fixed && (
           <p className="status ok small">
@@ -121,25 +124,24 @@ export function TemplatePage() {
         )}
         {state.fixed && <NextStep after="template" />}
         {notice && <p className="status ok small">{notice}</p>}
-        {/* 수치는 고르는 데 필요 없어 접어 둔다 — 처음 쓰는 사람에게 34px · 240px 가 먼저 보였다(AI 가상 사용자 테스트 2026-11-28 ⑤) */}
-        <p className="muted small">표지는 인스타 프로필 격자에서 잘리지 않게 그려요.</p>
-        <details className="muted small">
-          <summary>자세히</summary>
-          격자(3:4)에서 잘리는 자리를 피해요 — 카드 좌우 34px · 릴스 표지 위아래 240px(실제 계정으로 확인한 값).
+        {/* 수치 · 표지 색 규칙은 고르는 데 필요 없어 접어 둔다 — 처음 쓰는 사람에게 34px · 240px 가 먼저 보였다(AI 가상 사용자 테스트 2026-11-28 ⑤) */}
+        <details className="small">
+          <summary>표지 색 · 격자 설정</summary>
+          <p className="muted">표지는 인스타 프로필 격자(3:4)에서 잘리는 자리를 피해 그려요 — 카드 좌우 34px · 릴스 표지 위아래 240px(실제 계정으로 확인한 값). 「사진 칸」 시안은 본문 카드마다 사진을 넣을 수 있어요.</p>
+          <CoverColorOptions />
         </details>
-        <CoverColorOptions />
       </section>
 
       {/* 한눈에 보기 — 시안이 11개라 섹션을 하나씩 내려 봐야 했다(사용자 시뮬레이션 2026-11-20). 표지만 나란히, 누르면 그 시안으로 */}
       {state.missing.length === 0 && (
         <section className="card">
-          <h2>한눈에 보기</h2>
+          <h2>시안 고르기</h2>
           <div className="draft-strip">
             {state.drafts.map((d) => {
               const f = frames[d.id];
               const cover = Array.isArray(f) ? f.find((x) => x.kind === 'cover')?.png : null;
               return (
-                <a key={d.id} href={`#draft-${d.id}`} className={state.fixed?.draftId === d.id ? 'draft-chip on' : 'draft-chip'} onClick={(e) => { e.preventDefault(); document.getElementById(`draft-${d.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>
+                <a key={d.id} href={`#draft-${d.id}`} className={`draft-chip${shown === d.id ? ' on' : ''}${state.fixed?.draftId === d.id ? ' fixed' : ''}`} aria-pressed={shown === d.id} onClick={(e) => { e.preventDefault(); setPick(d.id); }}>
                   {cover ? <img src={cover} alt="" /> : <span className="draft-chip-empty">{f === 'loading' || !f ? '그리는 중' : '못 그림'}</span>}
                   <span className="small">
                     {d.id} · {d.name}
@@ -153,7 +155,7 @@ export function TemplatePage() {
         </section>
       )}
 
-      {state.drafts.map((d) => {
+      {state.drafts.filter((d) => d.id === shown).map((d) => {
         const f = frames[d.id];
         return (
           <section key={d.id} id={`draft-${d.id}`} className="card draft-section">

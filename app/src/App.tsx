@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SettingsPage } from './settings/SettingsPage.tsx';
 import { onChanged } from './changed.ts';
 import { api } from './api.ts';
@@ -29,14 +29,15 @@ const TABS: Tab[] = ['home', 'identity', 'brand', 'template', 'make', 'reels', '
 const tabFromHash = (): Tab => TABS.find((t) => window.location.hash.split('?')[0] === `#/${t}`) ?? 'home';
 
 // 위쪽 한 줄 메뉴(화면 틀 v5, 2026-12-09 사용자 「ui 레이아웃 자체가 너무 별로야」 · GDWEB 수상작 리서치) — 묶음은 세로선으로만 나눈다.
-// 순서는 실제 흐름(정체성 → 브랜드 → 템플릿 → 만들기 → 돌아보기). 설정 · 점검은 오른쪽 아이콘
-const NAV: Array<Array<{ tab: Tab; label: string; step?: boolean }>> = [
-  [{ tab: 'home', label: '오늘' }],
-  [
-    { tab: 'identity', label: '정체성', step: true },
-    { tab: 'brand', label: '브랜드', step: true },
-    { tab: 'template', label: '템플릿', step: true },
-  ],
+// 순서는 실제 흐름(정체성 → 브랜드 → 템플릿 → 만들기 → 돌아보기). 설정 · 점검은 오른쪽 아이콘.
+// 정체성 · 브랜드 · 템플릿은 처음에 한 번 끝내면 드물게 여는 화면이라 「내 브랜드 ▾」 하나로 묶는다(2026-12-09, 메뉴 10개 → 7개 — 좁은 창에서 뒤 메뉴가 가로 넘김 뒤로 숨던 문제)
+const BRAND_MENU: Array<{ tab: 'identity' | 'brand' | 'template'; label: string; hint: string }> = [
+  { tab: 'identity', label: '정체성', hint: '나는 누구고 무엇을 올리나' },
+  { tab: 'brand', label: '브랜드', hint: '이름 · 바이오 · 색 · 글꼴' },
+  { tab: 'template', label: '템플릿', hint: '카드뉴스 틀 고정' },
+];
+const NAV: Array<Array<{ tab: Tab; label: string; step?: boolean } | 'brand-menu'>> = [
+  [{ tab: 'home', label: '오늘' }, 'brand-menu'],
   [
     { tab: 'make', label: '카드뉴스', step: true },
     { tab: 'reels', label: '릴스' },
@@ -117,7 +118,9 @@ export function App() {
         <nav className="top-nav" aria-label="화면">
           {NAV.map((g, gi) => (
             <div key={gi} className="top-group">
-              {g.map((it) => (
+              {g.map((it) => it === 'brand-menu' ? (
+                <BrandMenu key="brand-menu" tab={tab} progress={progress} />
+              ) : (
                 <a key={it.tab} href={`#/${it.tab}`} className={tab === it.tab ? 'on' : ''} aria-current={tab === it.tab ? 'page' : undefined}>
                   {it.label}
                   {it.step && progress?.[it.tab as keyof Feed['progress']] && (
@@ -193,5 +196,85 @@ export function App() {
       <ConsolePanel open={consoleOpen} onClose={() => setConsoleOpen(false)} onRunning={setRunning} onProgress={setProgress} />
       {consoleOpen && <div className="console-scrim" onClick={() => setConsoleOpen(false)} aria-hidden="true" />}
     </div>
+  );
+}
+
+/** 「내 브랜드 ▾」 — 정체성 · 브랜드 · 템플릿 묶음. 메뉴가 가로로 넘겨지는 상자(overflow) 안에 있어 펼친 목록은 화면 기준(fixed)으로 단추 아래에 띄운다 */
+function BrandMenu({ tab, progress }: { tab: Tab; progress: Feed['progress'] | null }) {
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ left: number; top: number }>({ left: 0, top: 64 });
+  const btn = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const active = BRAND_MENU.find((m) => m.tab === tab);
+  const done = BRAND_MENU.filter((m) => progress?.[m.tab]).length;
+  // 바깥을 누르거나 Esc · 화면을 옮기면 닫는다
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (!btn.current?.contains(t) && !box.current?.contains(t)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        btn.current?.focus();
+      }
+    };
+    const close = () => setOpen(false);
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('hashchange', close);
+    window.addEventListener('resize', close);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('hashchange', close);
+      window.removeEventListener('resize', close);
+    };
+  }, [open]);
+  const toggle = () => {
+    const r = btn.current?.getBoundingClientRect();
+    if (r) setPos({ left: Math.max(8, Math.min(r.left, window.innerWidth - 296)), top: r.bottom });
+    setOpen((o) => !o);
+  };
+  return (
+    <>
+      <button ref={btn} type="button" className={`top-menu-btn${active ? ' on' : ''}`} aria-expanded={open} aria-haspopup="true" onClick={toggle}>
+        {/* 지금 묶음 안 화면을 보고 있으면 그 이름을 같이 — 어디 있는지 메뉴만 봐도 알게 */}
+        내 브랜드{active && <span className="top-menu-sub">· {active.label}</span>}
+        {progress && (done === BRAND_MENU.length ? (
+          <span className="top-done" aria-label="세 단계 끝냄">
+            <Icon name="check" size={10} />
+          </span>
+        ) : (
+          <span className="top-menu-count" aria-label={`세 단계 중 ${done}개 끝냄`}>{done}/{BRAND_MENU.length}</span>
+        ))}
+        <span className="top-menu-chev">
+          <Icon name="chevron-down" size={14} />
+        </span>
+      </button>
+      {open && (
+        <div ref={box} className="top-menu" style={{ left: pos.left, top: pos.top }}>
+          {BRAND_MENU.map((m, i) => (
+            <a key={m.tab} href={`#/${m.tab}`} className={tab === m.tab ? 'on' : ''} aria-current={tab === m.tab ? 'page' : undefined}>
+              <span className="top-menu-icon">
+                <Icon name={TAB_ICON[m.tab]} size={18} />
+              </span>
+              <span className="top-menu-text">
+                <b>
+                  {i + 1}. {m.label}
+                </b>
+                <small>{m.hint}</small>
+              </span>
+              {progress?.[m.tab] && (
+                <span className="top-done" aria-label="끝냄">
+                  <Icon name="check" size={10} />
+                </span>
+              )}
+            </a>
+          ))}
+        </div>
+      )}
+    </>
   );
 }

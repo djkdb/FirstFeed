@@ -361,8 +361,13 @@ label.block textarea,label.block input{display:block;width:100%;margin-top:4px;f
 .template-sample{margin:var(--s-4) 0 0}
 .template-sample div{display:flex;gap:10px}
 .template-sample img{width:150px;aspect-ratio:4/5;object-fit:cover;border-radius:var(--r-md);border:1px solid var(--line)}
-.act-why{margin:var(--s-3) 0;padding:10px 14px;border-radius:var(--r-md);background:var(--surface-2);line-height:1.6}
-.act-flow{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.act-sub{margin:4px 0 0}
+.act-steps{list-style:none;margin:var(--s-4) 0 var(--s-3);padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;counter-reset:st}
+.act-steps li{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 10px;border-radius:var(--r-md);background:var(--surface-2);text-align:center;font-size:13px;counter-increment:st}
+.act-steps li b{font-size:14.5px}
+.act-steps li span:last-child{color:var(--muted)}
+.act-steps li+li::before{content:'→';position:absolute;left:-12px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.act-step-ico{font-size:22px}
 .evidence summary{cursor:pointer;color:var(--ok, inherit);font-weight:600}
 .evidence.warn summary{color:var(--warn-ink)}
 .evidence blockquote{margin:6px 0 4px;padding:6px 8px;border-left:3px solid var(--line-strong);background:var(--surface-2);border-radius:4px}

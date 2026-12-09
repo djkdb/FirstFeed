@@ -90,6 +90,16 @@ describe('분석 계산 (FR-IN-3 · 4)', () => {
     expect(r.groups.find((g) => g.key === 'format:FEED_IMAGE')!.n).toBe(1);
   });
 
+  it('Metricool 수치는 받은 시각 기준 — 게시 뒤 48시간 전에 받은 값은 분석에 안 쓰고 「다시 불러오기」(2026-12-09)', () => {
+    const pub = '2026-11-10T00:00:00.000Z';
+    const r = analyze(
+      [base({ id: 1, publishedAt: pub, fetchedAt: '2026-11-10T13:00:00.000Z' }), base({ id: 2, publishedAt: pub, fetchedAt: '2026-11-12T01:00:00.000Z' }), base({ id: 3, publishedAt: '2026-11-21T12:00:00.000Z', fetchedAt: '2026-11-21T13:00:00.000Z' })],
+      OPTS,
+    );
+    expect(r.posts.map((p) => [p.mature, p.refetch])).toEqual([[false, true], [true, false], [false, false]]);
+    expect(r.groups.find((g) => g.key === 'format:FEED_IMAGE')!.n).toBe(1);
+  });
+
   it('비율: 분자나 도달이 비었거나 도달 0 이면 null(0 으로 치지 않는다) — 평균에서도 빠진다', () => {
     expect([rate(5, 100), rate(null, 100), rate(5, null), rate(5, 0), rate(0, 50)]).toEqual([0.05, null, null, null, 0]);
     const r = analyze(

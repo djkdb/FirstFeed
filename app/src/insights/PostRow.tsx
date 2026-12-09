@@ -30,7 +30,11 @@ export function PostRow({
         <span className="ins-post-when">{p.publishedAt ? isoLocal(p.publishedAt) : <span className="muted">날짜 모름</span>}</span>
         <span className="small muted">{formatName(p.type)}</span>
         <span className="badge badge-off">{p.source === 'metricool' ? 'Metricool' : '직접 입력'}</span>
-        {!p.mature && p.publishedAt && <span className="badge badge-warn">집계 중</span>}
+        {!p.mature && p.publishedAt && (
+          <span className="badge badge-warn" title={p.refetch ? '다 집계되기 전에 받은 수치라 분석에 쓰지 않아요. 「Metricool 에서 불러오기」를 다시 누르면 바뀌어요.' : '게시 뒤 시간이 더 지나야 분석에 써요.'}>
+            {p.refetch ? '집계 전에 받은 값 · 다시 불러오기' : '집계 중'}
+          </span>
+        )}
         {p.source === 'manual' && (
           <span className="ins-post-actions">
             <button type="button" className="small ghost" onClick={onEdit}>

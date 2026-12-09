@@ -49,8 +49,14 @@ export interface SetInfo {
 }
 
 export interface AnalyzedPost extends InsightPost {
-  /** 48시간이 지났는가. 게시 시각을 모르면 false */
+  /**
+   * 수치가 게시 뒤 48시간 이상 지나 **받은** 값인가. Metricool 에서 받은 것은 받은 시각(fetchedAt) 기준 —
+   * 지금 시각으로 보면 올린 지 몇 시간 만에 받은 0 이 「다 집계된 값」으로 분석에 들어간다(2026-12-09 외부 평가에서 「도달 0」을 보고 찾음).
+   * 직접 입력(받은 시각 없음)은 지금 시각 기준. 게시 시각을 모르면 false
+   */
   mature: boolean;
+  /** 지금은 48시간이 지났는데 수치는 그 전에 받은 것 — 다시 불러오면 바뀐다 */
+  refetch: boolean;
   saveRate: number | null;
   shareRate: number | null;
   title: string | null;
@@ -100,7 +106,8 @@ export function analyze(posts: InsightPost[], o: AnalyzeOptions): { posts: Analy
     const title = info?.title ? plainTitle(info.title) : null;
     return {
       ...p,
-      mature: !Number.isNaN(t) && t + o.matureHours * 3_600_000 <= o.now,
+      mature: !Number.isNaN(t) && t + o.matureHours * 3_600_000 <= (p.fetchedAt ? Date.parse(p.fetchedAt) : o.now),
+      refetch: !Number.isNaN(t) && p.fetchedAt !== null && t + o.matureHours * 3_600_000 > Date.parse(p.fetchedAt) && t + o.matureHours * 3_600_000 <= o.now,
       saveRate: rate(p.saved, p.reach),
       shareRate: rate(p.shares, p.reach),
       title,

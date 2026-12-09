@@ -14,6 +14,7 @@ import { OverflowEditor } from './OverflowEditor.tsx';
 import { SetView } from './SetView.tsx';
 import { SetHistory } from './SetHistory.tsx';
 import { useActivityTask } from './useActivityTask.ts';
+import { SAMPLE_SOURCE } from './sampleSource.ts';
 
 type State = InferResponseType<typeof api.api.cards.$get>;
 
@@ -241,6 +242,16 @@ export function MakePage() {
           <span className="field-hint">휴대폰 메모 · 정리해 둔 글 · 공지처럼 이미 써 둔 글을 그대로 붙여 넣으세요. 숫자 · 이름은 여기 있는 것만 카드에 들어가요.</span>
           <textarea rows={8} value={body} onChange={(e) => setBody(e.target.value)} disabled={!!notReady} placeholder="예) 직접 써 본 도구의 공식 발표문이나, 써 보며 적어 둔 메모" />
         </label>
+        {!body.trim() && !notReady && (
+          <p className="small">
+            붙여 넣을 글이 아직 없다면{' '}
+            <button type="button" className="small ghost" onClick={() => setBody(SAMPLE_SOURCE)}>
+              연습용 예시 소재 넣기
+            </button>{' '}
+            <span className="muted">— 가상의 노트 앱 사용 메모로 흐름을 먼저 해 봐요</span>
+          </p>
+        )}
+        {body.trim() === SAMPLE_SOURCE.trim() && <p className="note small">연습용 가상 소재예요(실제 앱 · 내 경험이 아니에요). 흐름을 익힌 뒤, 실제로 올릴 카드는 내 메모로 만드세요.</p>}
         <label className="field">
           <span className="field-label">
             메모 <span className="muted">(선택)</span>

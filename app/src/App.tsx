@@ -16,15 +16,10 @@ import { InsightsPage } from './insights/InsightsPage.tsx';
 import { ActivitiesPage } from './activities/ActivitiesPage.tsx';
 import { DeadlineLine } from './home/DeadlineLine.tsx';
 import { ConsoleFab, ConsolePanel, type Feed } from './console/ConsolePanel.tsx';
-import { useTheme, type ThemeChoice } from './theme.ts';
+import { useTheme } from './theme.ts';
 import { Icon, type IconName } from './ui/Icon.tsx';
 import { AREA_ICON } from './ui/kit.tsx';
 
-const THEMES: Array<{ id: ThemeChoice; label: string }> = [
-  { id: 'system', label: '시스템' },
-  { id: 'light', label: '밝게' },
-  { id: 'dark', label: '어둡게' },
-];
 
 type ServerState = { kind: 'checking' } | { kind: 'ok'; brandName: string | null } | { kind: 'error'; message: string };
 
@@ -33,31 +28,24 @@ const TABS: Tab[] = ['home', 'identity', 'brand', 'template', 'make', 'reels', '
 // 「#/make?slot=3」처럼 뒤에 값이 붙어도 그 탭으로. 첫 화면은 「오늘 올릴 것」(설계서 1장 — 계획이 없으면 그 화면이 할 일을 안내)
 const tabFromHash = (): Tab => TABS.find((t) => window.location.hash.split('?')[0] === `#/${t}`) ?? 'home';
 
-// 스크린샷(insta_auto) 처럼 왼쪽 묶음 메뉴 — 순서는 실제 흐름(정체성 → 브랜드 → 템플릿 → 만들기)
-const NAV: Array<{
-  group: string | null;
-  items: Array<{ tab: Tab; label: string; step?: string }>;
-}> = [
-  { group: null, items: [{ tab: 'home', label: '오늘 올릴 것' }] },
-  {
-    group: '시작하기',
-    items: [
-      { tab: 'identity', label: '정체성', step: '1' },
-      { tab: 'brand', label: '브랜드', step: '2' },
-      { tab: 'template', label: '템플릿', step: '3' },
-    ],
-  },
-  {
-    group: '만들기',
-    items: [
-      { tab: 'make', label: '카드뉴스 만들기', step: '4' },
-      { tab: 'reels', label: '릴스 만들기' },
-      { tab: 'preview', label: '30일 뒤 미리보기' },
-      { tab: 'insights', label: '성과' },
-      { tab: 'activities', label: '대외활동' },
-    ],
-  },
-  { group: '설정', items: [{ tab: 'settings', label: '설정' }, { tab: 'check', label: '점검' }] },
+// 위쪽 한 줄 메뉴(화면 틀 v5, 2026-12-09 사용자 「ui 레이아웃 자체가 너무 별로야」 · GDWEB 수상작 리서치) — 묶음은 세로선으로만 나눈다.
+// 순서는 실제 흐름(정체성 → 브랜드 → 템플릿 → 만들기 → 돌아보기). 설정 · 점검은 오른쪽 아이콘
+const NAV: Array<Array<{ tab: Tab; label: string; step?: boolean }>> = [
+  [{ tab: 'home', label: '오늘' }],
+  [
+    { tab: 'identity', label: '정체성', step: true },
+    { tab: 'brand', label: '브랜드', step: true },
+    { tab: 'template', label: '템플릿', step: true },
+  ],
+  [
+    { tab: 'make', label: '카드뉴스', step: true },
+    { tab: 'reels', label: '릴스' },
+    { tab: 'preview', label: '30일 뒤' },
+  ],
+  [
+    { tab: 'insights', label: '성과' },
+    { tab: 'activities', label: '대외활동' },
+  ],
 ];
 
 const TAB_ICON: Record<Tab, IconName> = { ...AREA_ICON, check: 'stethoscope' };
@@ -121,63 +109,48 @@ export function App() {
   return (
     // 릴스 편집 화면은 넓게 — 작업 콘솔은 단추로 여는 덮개로 접는다(좁은 화면과 같은 모양)
     <div className={`layout${tab === 'reels' ? ' wide' : ''}`}>
-      <aside className="sidebar">
-        <a href="#/home" className="account">
+      <header className="topbar">
+        <a href="#/home" className="account" title={account?.handle ? `@${account.handle}` : '아직 브랜드 없음'}>
           {account?.image ? <img className="account-avatar" src={`/api/brand/assets/${account.image}`} alt="" /> : <span className="account-avatar empty">{(account?.name ?? '퍼').slice(0, 1)}</span>}
-          <span className="account-text">
-            <b>{account?.name ?? '퍼스트피드'}</b>
-            <span className="muted small">{account?.handle ? `@${account.handle}` : '아직 브랜드 없음'}</span>
-          </span>
+          <b className="account-name">{account?.name ?? '퍼스트피드'}</b>
         </a>
-        {progress && (() => {
-          const done = STEPS.filter((k) => progress[k as keyof Feed['progress']]).length;
-          return done < STEPS.length ? (
-            <div className="side-progress" title="정체성 → 브랜드 → 템플릿 → 첫 카드뉴스">
-              <div className="side-progress-top">
-                <span>시작하기</span>
-                <b>
-                  {done}/{STEPS.length}
-                </b>
-              </div>
-              <div className="bar">
-                <span style={{ width: `${(done / STEPS.length) * 100}%` }} />
-              </div>
-            </div>
-          ) : null;
-        })()}
-        <nav className="side-nav" aria-label="화면">
-          {NAV.map((g) => (
-            <div key={g.group ?? 'top'} className="side-group">
-              {g.group && <div className="side-label">{g.group}</div>}
-              {g.items.map((it) => (
+        <nav className="top-nav" aria-label="화면">
+          {NAV.map((g, gi) => (
+            <div key={gi} className="top-group">
+              {g.map((it) => (
                 <a key={it.tab} href={`#/${it.tab}`} className={tab === it.tab ? 'on' : ''} aria-current={tab === it.tab ? 'page' : undefined}>
-                  <Icon name={TAB_ICON[it.tab]} size={18} />
                   {it.label}
-                  {it.step &&
-                    (progress?.[it.tab as keyof Feed['progress']] ? (
-                      <span className="side-done" aria-label="끝냄">
-                        <Icon name="check" size={12} />
-                      </span>
-                    ) : (
-                      <span className="side-num">{it.step}</span>
-                    ))}
+                  {it.step && progress?.[it.tab as keyof Feed['progress']] && (
+                    <span className="top-done" aria-label="끝냄">
+                      <Icon name="check" size={10} />
+                    </span>
+                  )}
                 </a>
               ))}
             </div>
           ))}
         </nav>
-        <div className="side-foot">
-          {/* 작업 기록은 메뉴 아래 — 오른쪽 아래에 떠 있던 알약이 메뉴 · 본문과 따로 놀았다(2026-12-09 사용자 지적) */}
+        <div className="top-right">
+          {progress && (() => {
+            const done = STEPS.filter((k) => progress[k as keyof Feed['progress']]).length;
+            return done < STEPS.length ? (
+              <span className="top-progress" title="정체성 → 브랜드 → 템플릿 → 첫 카드뉴스">
+                시작하기 <b>{done}/{STEPS.length}</b>
+                <span className="bar">
+                  <span style={{ width: `${(done / STEPS.length) * 100}%` }} />
+                </span>
+              </span>
+            ) : null;
+          })()}
           <ConsoleFab running={running} onOpen={() => setConsoleOpen(true)} inSidebar />
-          <div className="theme-switch" role="radiogroup" aria-label="화면 밝기">
-            {THEMES.map((t) => (
-              <button key={t.id} type="button" role="radio" aria-checked={theme === t.id} className={theme === t.id ? 'on' : ''} onClick={() => setTheme(t.id)}>
-                {t.label}
-              </button>
-            ))}
-          </div>
+          <a href="#/settings" className={`top-icon${tab === 'settings' ? ' on' : ''}`} aria-label="설정" title="설정">
+            <Icon name={TAB_ICON.settings} size={18} />
+          </a>
+          <a href="#/check" className={`top-icon${tab === 'check' ? ' on' : ''}`} aria-label="점검" title="점검">
+            <Icon name={TAB_ICON.check} size={18} />
+          </a>
         </div>
-      </aside>
+      </header>
       <main className="shell">
         {server.kind === 'error' && (
           <p className="status error">
@@ -219,7 +192,6 @@ export function App() {
       </main>
       <ConsolePanel open={consoleOpen} onClose={() => setConsoleOpen(false)} onRunning={setRunning} onProgress={setProgress} />
       {consoleOpen && <div className="console-scrim" onClick={() => setConsoleOpen(false)} aria-hidden="true" />}
-      <ConsoleFab running={running} onOpen={() => setConsoleOpen(true)} />
     </div>
   );
 }

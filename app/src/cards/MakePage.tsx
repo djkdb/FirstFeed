@@ -202,15 +202,10 @@ export function MakePage() {
             </li>
           ))}
         </ol>
-        {notReady ? (
-          <p className="note">{notReady}</p>
-        ) : (
-          <span className="tags">
-            <Tag icon="layout-template" hint="「템플릿」에서 고른 디자인 — 표지 제목 후보도 이 디자인으로 그려 보여 드려요">
-              {state.ready.template!.draftId} 디자인
-            </Tag>
-          </span>
-        )}
+        {notReady && <p className="note">{notReady}</p>}
+        {/* 두 칸(화면 틀 v5): 왼쪽 입력, 오른쪽 「이렇게 나와요」 — 쓰는 동안 결과 모양을 계속 보게(Typefully 미리보기 기본 열기 참고) */}
+        <div className="work-grid">
+        <div className="work-main">
         {slot !== null && (
           <p className="note small">
             홈의 {slot + 1}번 칸{slotTitle ? ` 「${slotTitle}」` : ''}으로 만들어요. 이 칸에 맞는 소재를 붙여 넣으세요 — 표지 제목은 소재에서 다시 만들어요(칸 제목을 그대로 쓰지 않아요). 다 만들면 그 칸에 저절로 이어요.{' '}
@@ -246,22 +241,21 @@ export function MakePage() {
           </div>
         )}
         {task.notice && <p className="status ok small">{task.notice}</p>}
-        {step === 0 && !body.trim() && <TemplateSample />}
-        <div className="src-tabs">
-          <span className="field-label">글 가져오기</span>
-          <div className="seg" role="tablist" aria-label="글 가져오기">
-            {(
-              [
-                ['paste', '내 글 붙여 넣기'],
-                ['topic', '주제로 찾기'],
-                ['rss', 'RSS 피드'],
-              ] as const
-            ).map(([m, label]) => (
-              <button key={m} type="button" role="tab" aria-selected={srcMode === m} className={srcMode === m ? 'on' : ''} onClick={() => setSrcMode(m)}>
-                {label}
-              </button>
-            ))}
-          </div>
+        <h3 className="work-h">어디서 시작할까요?</h3>
+        <div className="src-tiles" role="tablist" aria-label="글 가져오기">
+          {(
+            [
+              ['paste', '내 글', '써 둔 메모 · 공지를 붙여 넣어요', '/emoji/memo_flat.svg', 't-gray'],
+              ['topic', '주제로 찾기', '웹에서 사실과 출처를 모아요', '/emoji/magnifying_glass_tilted_left_flat.svg', 't-indigo'],
+              ['rss', 'RSS 피드', '자주 보는 블로그의 새 글', '/emoji/newspaper_flat.svg', 't-amber'],
+            ] as const
+          ).map(([m, label, desc, img, tone]) => (
+            <button key={m} type="button" role="tab" aria-selected={srcMode === m} className={`src-tile ${tone}${srcMode === m ? ' on' : ''}`} onClick={() => setSrcMode(m)}>
+              <img src={img} alt="" />
+              <b>{label}</b>
+              <span>{desc}</span>
+            </button>
+          ))}
         </div>
         {srcMode !== 'paste' && (
           <SourceFinder
@@ -317,6 +311,31 @@ export function MakePage() {
         </div>
         <p className="field-hint">이 글에서 표지 제목 여러 개를 추천해요 — 하나 고르면 그 제목으로 본문 카드를 만들어요. 글에 없는 사실은 넣지 않아요.</p>
         {error && <p className="status error">{error}</p>}
+        </div>
+        <aside className="work-side">
+          <div className="work-preview">
+            <div className="work-preview-head">
+              <b>이렇게 나와요</b>
+              {!notReady && (
+                <Tag icon="layout-template" hint="「템플릿」에서 고른 디자인 — 표지 제목 후보도 이 디자인으로 그려 보여 드려요">
+                  {state.ready.template!.draftId} 디자인
+                </Tag>
+              )}
+            </div>
+            <TemplateSample />
+            <dl className="work-meta">
+              <div>
+                <dt>본문 카드</dt>
+                <dd>{requested ? `${requested}장` : `자동 ${state.range[0]}~${state.range[1]}장`}</dd>
+              </div>
+              <div>
+                <dt>지어내기 막기</dt>
+                <dd>글에 있는 숫자 · 이름만</dd>
+              </div>
+            </dl>
+          </div>
+        </aside>
+        </div>
       </section>
 
       {coverRunning && <Progress job={coverJob.job} onCancel={() => void coverJob.cancel()} label="표지 제목 후보를 만드는 중… (생성 → 규칙 → 고정 틀로 그려 넘침 재기 → 자기 평가)" />}

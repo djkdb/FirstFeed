@@ -129,6 +129,10 @@ export function ActivitiesPage() {
             </button>
           )}
         </div>
+        {/* 인스타 도구에 대외활동이 왜 있는지 — 미션도 결국 내 계정에 올릴 콘텐츠(외부 평가 2026-12-09: 「핵심 서비스와의 연결성이 약하다」) */}
+        <p className="act-why">
+          서포터즈 · 기자단 · 협찬 미션도 결국 <b>내 계정에 올릴 게시물</b>이에요. 공지를 붙여 넣으면 → 낼 것 · 마감이 할 일로 정리되고 → 할 일마다 <b>「이 할 일로 카드 만들기」</b>로 내 브랜드 틀의 카드뉴스를 만들고 → 필수 해시태그 · 표기를 올리기 전에 확인해요. 다가오는 마감은 홈에도 떠요.
+        </p>
         <p className="muted">
           서포터즈 · 기자단 · 협찬 공지를 붙여넣으면 AI 가 내가 낼 할 일을 뽑아요. 마감 날짜는 AI 가 계산하지 않고 앱이 원문 글에서 읽어요 — 「내일」 같은 말은 공지 작성일이 있을 때만 풀어요. 뽑은 할 일은 「확인 전」으로 올라오니 원문 인용을 보고 확인해 주세요.
         </p>
@@ -145,7 +149,20 @@ export function ActivitiesPage() {
         {form === 'new' && <ActivityForm initial={emptyActivity()} colors={colors} onCancel={() => setForm(null)} onSave={(d) => void act('POST', '/api/activities', activityBody(d), '활동을 넣었어요.').then((ok) => ok && setForm(null))} />}
 
         {view.activities.length === 0 && form === null ? (
-          <p className="note">아직 등록한 활동이 없어요. 「활동 추가」로 하나 넣은 뒤 공지를 붙여넣으세요.</p>
+          <div className="note">
+            <p style={{ margin: 0 }}>아직 등록한 활동이 없어요. 「활동 추가」로 하나 넣은 뒤 공지를 붙여넣으세요.</p>
+            <ol className="act-flow small">
+              <li>
+                <b>활동 추가</b> — 이름 · 기간 · 꼭 넣을 표기(예: 「#서포터즈」, 「협찬 표시」)
+              </li>
+              <li>
+                <b>공지 붙여넣기</b>(또는 캡처) — 할 일 · 마감이 「확인 전」으로 정리돼요
+              </li>
+              <li>
+                <b>이 할 일로 카드 만들기</b> — 만든 세트가 그 할 일에 이어지고, 올리기 전에 필수 표기를 확인해요
+              </li>
+            </ol>
+          </div>
         ) : (
           <ul className="act-list">
             {view.activities.map((a) =>

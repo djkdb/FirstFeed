@@ -4,6 +4,7 @@
 // - 생김새는 사용자가 고른 값만 들어간다 — AI 가 지어내지 않는다(결정 2026-10-15 「캐릭터 생김새는 지어내지 않는다」와 같은 뜻: 여기서는 사용자가 직접 정한다)
 // - 실사 사람 · 실존 인물 이름 · 「in the style of …」(작가 화풍 흉내)는 금지 — 카드 그림 규칙(C안)과 같은 이유. 몸매 · 성인 옵션 같은 민감 항목은 두지 않는다
 import type { Palette, PaletteRole } from '../reels/model.ts';
+import { ART_STYLES, artStyle, normalizeStyleId } from './artStyle.ts';
 
 export type CharacterKind = 'human' | 'animal' | 'object' | 'creature';
 
@@ -23,24 +24,14 @@ export const CHARACTER_OPTIONS = {
     object: [o('laptop', '노트북', 'a laptop'), o('mug', '머그컵', 'a coffee mug'), o('book', '책', 'a book'), o('plant', '화분', 'a potted plant'), o('camera', '카메라', 'a camera'), o('note', '메모지', 'a sticky note'), o('robot', '작은 로봇', 'a small robot'), o('cloud', '구름', 'a cloud')],
     creature: [o('ghost', '꼬마 유령', 'a little ghost'), o('slime', '슬라임', 'a jelly slime'), o('dragon', '아기 용', 'a baby dragon'), o('star', '별 요정', 'a star sprite'), o('dino', '공룡', 'a baby dinosaur'), o('alien', '외계인', 'a tiny alien')],
   },
-  style: [
-    o('flat', '플랫 벡터', 'flat vector illustration'),
-    o('webtoon', '웹툰', 'Korean webtoon-style illustration'),
-    o('chibi', 'SD 미니', 'chibi illustration with big head proportions'),
-    o('sticker', '스티커', 'die-cut sticker illustration with a white outline'),
-    o('watercolor', '수채화', 'soft watercolor illustration'),
-    o('crayon', '크레용 낙서', 'hand-drawn crayon doodle illustration'),
-    o('pixel', '픽셀', '16-bit pixel art illustration'),
-    o('clay', '클레이 느낌', 'soft clay-like 3D illustration, toy figure look'),
-    o('lineart', '선 하나 낙서', 'minimal single-line doodle illustration'),
-    o('storybook', '그림책', "children's picture book illustration"),
-  ],
+  /** 그림 스타일 — 캐릭터 · 프로필 · 하이라이트가 같은 표(server/src/brand/artStyle.ts)를 쓴다(2026-12-09) */
+  style: ART_STYLES,
   line: [o('clean', '깔끔한 선', 'clean even outlines'), o('bold', '굵은 선', 'thick bold outlines'), o('sketchy', '연필 느낌 선', 'loose sketchy lines'), o('none', '선 없음', 'no outlines, shape-based')],
   shading: [o('flat', '단색', 'flat colors without shading'), o('cel', '2단 명암', 'two-tone cel shading'), o('soft', '부드러운 그라데이션', 'soft gradient shading'), o('grain', '종이 질감', 'subtle paper grain texture')],
   eyes: [o('dot', '점 눈', 'simple dot eyes'), o('round', '동그란 눈', 'big round shiny eyes'), o('sleepy', '졸린 눈', 'half-closed sleepy eyes'), o('smile', '웃는 눈(^^)', 'happy closed curved eyes'), o('glasses', '안경 쓴 눈', 'round glasses over the eyes')],
   hair: [o('none', '없음', ''), o('short', '짧은 머리', 'short tidy hair'), o('bob', '단발', 'a bob cut'), o('long', '긴 머리', 'long straight hair'), o('curly', '곱슬', 'fluffy curly hair'), o('bun', '똥머리', 'a top bun'), o('beanie', '비니로 덮음', 'a beanie covering the hair')],
   marking: [o('none', '없음', ''), o('spots', '점박이', 'small round spots'), o('stripes', '줄무늬', 'soft stripes'), o('patch', '한쪽 눈 얼룩', 'a color patch around one eye'), o('blush', '볼터치', 'rosy cheek blush'), o('sticker', '몸에 작은 스티커', 'a small sticker on its body')],
-  outfit: [o('none', '없음', ''), o('hoodie', '후드티', 'a hoodie'), o('shirt', '셔츠', 'a collared shirt'), o('apron', '앞치마', 'an apron'), o('overalls', '멜빵바지', 'overalls'), o('raincoat', '우비', 'a raincoat'), o('scarf', '목도리', 'a knitted scarf'), o('cape', '망토', 'a small cape')],
+  outfit: [o('none', '없음', ''), o('hoodie', '후드티', 'a hoodie'), o('shirt', '셔츠', 'a collared shirt'), o('apron', '앞치마', 'an apron'), o('overalls', '멜빵바지', 'overalls'), o('raincoat', '우비', 'a raincoat'), o('scarf', '목도리', 'a knitted scarf'), o('cape', '망토', 'a small cape'), o('hood', '후드 뒤집어쓰기', 'an oversized hoodie with the hood up')],
   accessory: [
     o('headphones', '헤드폰', 'headphones'),
     o('cap', '모자', 'a cap'),
@@ -64,12 +55,34 @@ export const CHARACTER_OPTIONS = {
     o('grumpy', '시큰둥 귀염', 'grumpy but cute'),
   ],
   expression: [o('smile', '미소', 'a gentle smile'), o('grin', '활짝', 'a big grin'), o('wink', '윙크', 'a playful wink'), o('focused', '집중', 'a focused look'), o('surprised', '놀람', 'a surprised face'), o('thinking', '생각 중', 'a thinking face')],
-  pose: [o('wave', '손 흔들기', 'waving hello'), o('thumbs', '엄지 척', 'giving a thumbs up'), o('point', '가리키기', 'pointing to the side'), o('hold', '소품 들어 보이기', 'holding up its item proudly'), o('sit', '앉아 있기', 'sitting comfortably'), o('jump', '폴짝', 'jumping with joy'), o('peek', '빼꼼', 'peeking from the side')],
-  background: [o('plain', '브랜드 바탕색', 'a plain solid background'), o('white', '흰 바탕(누끼용)', 'a plain white background'), o('gradient', '부드러운 그라데이션', 'a soft two-color gradient background')],
+  pose: [o('wave', '손 흔들기', 'waving hello'), o('thumbs', '엄지 척', 'giving a thumbs up'), o('point', '가리키기', 'pointing to the side'), o('hold', '소품 들어 보이기', 'holding up its item proudly'), o('sit', '앉아 있기', 'sitting comfortably'), o('jump', '폴짝', 'jumping with joy'), o('peek', '빼꼼', 'peeking from the side'), o('laptop', '노트북 두드리기', 'sitting and typing on a laptop')],
+  /**
+   * 상징 — 이 계정이 무엇을 하는지 한눈에 보이는 작은 아이콘(2026-12-09 「개성 고도화」: 참고 그림의 </> · 구름 로고처럼). 2개까지.
+   * 글자는 아니고 기호 · 그림이다(「no text」와 부딪히지 않게)
+   */
+  motif: [
+    o('code', '코드 괄호 </>', 'code bracket </> symbols'),
+    o('camera', '카메라', 'tiny camera icons'),
+    o('coffee', '커피콩', 'coffee bean icons'),
+    o('music', '음표', 'music note icons'),
+    o('book', '책', 'open book icons'),
+    o('leaf', '새싹', 'small leaf sprouts'),
+    o('chart', '오르는 그래프', 'rising bar chart icons'),
+    o('game', '게임 패드', 'game controller icons'),
+    o('paint', '붓 · 물감', 'paint brush and color drop icons'),
+    o('fitness', '아령', 'dumbbell icons'),
+    o('travel', '종이비행기', 'paper plane icons'),
+    o('food', '숟가락 · 포크', 'fork and spoon icons'),
+    o('spark', '반짝이', 'sparkle stars'),
+    o('heart', '하트', 'small hearts'),
+    o('bolt', '번개', 'lightning bolt icons'),
+    o('cloud', '구름', 'cloud icons'),
+  ],
+  background: [o('style', '스타일에 맞춘 바탕', ''), o('plain', '브랜드 바탕색', 'a plain solid background'), o('white', '흰 바탕(누끼용)', 'a plain white background'), o('gradient', '부드러운 그라데이션', 'a soft two-color gradient background')],
   aspect: [o('1:1', '1:1 정사각', 'square 1:1 composition'), o('4:5', '4:5 피드', 'vertical 4:5 composition'), o('9:16', '9:16 릴스', 'vertical 9:16 composition')],
 } as const;
 
-type IdsOf<T extends readonly Opt[]> = T[number]['id'];
+type IdsOf<T extends ReadonlyArray<{ id: string }>> = T[number]['id'];
 type Options = typeof CHARACTER_OPTIONS;
 
 export interface CharacterSpec {
@@ -95,6 +108,10 @@ export interface CharacterSpec {
   /** 몸 · 옷 · 소품 색 — 팔레트 칸 이름(팔레트를 바꾸면 따라간다) */
   bodyColor: PaletteRole;
   accentColor: PaletteRole;
+  /** 상징 아이콘 — 최대 2개(2026-12-09) */
+  motifs: Array<IdsOf<Options['motif']>>;
+  /** 옷에 새길 글자(선택) — 영문 대문자 · 숫자 8자까지. 아이디 · 이름 글자만(2026-12-09 「개인화」: 참고 그림의 후드 ZUN) */
+  printText: string;
   /** 사용자가 덧붙이는 영어 한 줄(선택) — 규칙 검사를 거친다 */
   extra: string;
 }
@@ -114,12 +131,20 @@ export const defaultCharacter = (): CharacterSpec => ({
   personality: ['curious'],
   expression: 'smile',
   pose: 'wave',
-  background: 'plain',
+  background: 'style',
   aspect: '1:1',
   bodyColor: 'primary',
   accentColor: 'accent',
+  motifs: [],
+  printText: '',
   extra: '',
 });
+
+/** 저장해 둔 옛 캐릭터(상징 · 글자 칸이 없고 그림체 id 가 옛것)도 지금 모양으로 읽는다 */
+export const normalizeCharacter = (spec: Partial<CharacterSpec>): CharacterSpec => {
+  const s = { ...defaultCharacter(), ...spec };
+  return { ...s, style: normalizeStyleId(s.style), motifs: s.motifs ?? [], printText: s.printText ?? '' };
+};
 
 const find = (list: readonly Opt[], id: string) => list.find((x) => x.id === id);
 
@@ -139,12 +164,18 @@ export function characterParts(s: CharacterSpec, palette: Palette): PromptPart[]
   const C = CHARACTER_OPTIONS;
   const kind = find(C.kind, s.kind)!;
   const species = find(C.species[s.kind], s.species);
+  const style = artStyle(s.style);
+  const flat3d = style?.medium === '3d';
+  const motifs = s.motifs.map((m) => find(C.motif, m)).filter((x): x is Opt => !!x);
+  const outfitPicked = s.outfit !== 'none';
+  const text = s.printText.trim();
   const parts: PromptPart[] = [
     { step: '종류', picked: kind.ko, phrase: kind.en },
     { step: s.kind === 'human' ? '몸 비율' : '무엇', picked: species?.ko ?? '-', phrase: s.kind === 'human' ? (species?.en ?? '') : species ? `shaped like ${species.en}` : '' },
-    { step: '그림체', picked: find(C.style, s.style)?.ko ?? '-', phrase: find(C.style, s.style)?.en ?? '' },
-    { step: '선', picked: find(C.line, s.line)?.ko ?? '-', phrase: find(C.line, s.line)?.en ?? '' },
-    { step: '채색', picked: find(C.shading, s.shading)?.ko ?? '-', phrase: find(C.shading, s.shading)?.en ?? '' },
+    { step: '그림체', picked: style?.ko ?? '-', phrase: style?.en(palette) ?? '' },
+    // 3D 스타일은 선 · 채색 대신 재질 · 빛이 정한다 — 「굵은 선」이 3D 피규어에 붙으면 둘이 부딪힌다
+    { step: '선', picked: flat3d ? '3D 라 안 씀' : (find(C.line, s.line)?.ko ?? '-'), phrase: flat3d ? '' : (find(C.line, s.line)?.en ?? '') },
+    { step: '채색', picked: flat3d ? '3D 라 안 씀' : (find(C.shading, s.shading)?.ko ?? '-'), phrase: flat3d ? '' : (find(C.shading, s.shading)?.en ?? '') },
     { step: '눈', picked: find(C.eyes, s.eyes)?.ko ?? '-', phrase: find(C.eyes, s.eyes)?.en ?? '' },
   ];
   if (s.kind === 'human') parts.push({ step: '머리', picked: find(C.hair, s.hair)?.ko ?? '-', phrase: find(C.hair, s.hair)?.en ?? '' });
@@ -155,13 +186,26 @@ export function characterParts(s: CharacterSpec, palette: Palette): PromptPart[]
     { step: '옷', picked: outfit?.ko ?? '-', phrase: outfit?.en ? `wearing ${outfit.en} in ${palette[s.accentColor]}` : '' },
     { step: '소품', picked: s.accessories.map((a) => find(C.accessory, a)?.ko).filter(Boolean).join(' · ') || '없음', phrase: s.accessories.map((a) => find(C.accessory, a)?.en).filter(Boolean).join(' and ') },
     { step: '강조 색', picked: `${ROLE_KO[s.accentColor]} ${palette[s.accentColor]}`, phrase: `accent color ${palette[s.accentColor]}` },
+    {
+      step: '상징',
+      picked: motifs.map((m) => m.ko).join(' · ') || '없음',
+      phrase: motifs.length ? `${motifs.map((m) => m.en).join(' and ')} as small floating symbols around it${outfitPicked ? ' and as a small patch on its outfit' : ''}, in ${palette[s.accentColor]}` : '',
+    },
+    { step: '새긴 글자', picked: text || '없음', phrase: text ? `the letters "${text}" printed boldly on the front of its ${outfitPicked ? 'outfit' : 'body'}` : '' },
     { step: '성격', picked: s.personality.map((p) => find(C.personality, p)?.ko).filter(Boolean).join(' · ') || '없음', phrase: s.personality.length ? `a ${s.personality.map((p) => find(C.personality, p)?.en).filter(Boolean).join(', ')} personality` : '' },
     { step: '표정', picked: find(C.expression, s.expression)?.ko ?? '-', phrase: find(C.expression, s.expression)?.en ?? '' },
     { step: '포즈', picked: find(C.pose, s.pose)?.ko ?? '-', phrase: find(C.pose, s.pose)?.en ?? '' },
     {
       step: '배경',
       picked: find(C.background, s.background)?.ko ?? '-',
-      phrase: s.background === 'plain' ? `a plain solid ${palette.background} background` : s.background === 'gradient' ? `a soft gradient background from ${palette.background} to ${palette.secondary}` : (find(C.background, s.background)?.en ?? ''),
+      phrase:
+        s.background === 'style'
+          ? (style?.bg(palette) ?? `a plain solid ${palette.background} background`)
+          : s.background === 'plain'
+            ? `a plain solid ${palette.background} background`
+            : s.background === 'gradient'
+              ? `a soft gradient background from ${palette.background} to ${palette.secondary}`
+              : (find(C.background, s.background)?.en ?? ''),
     },
     { step: '비율', picked: find(C.aspect, s.aspect)?.ko ?? '-', phrase: find(C.aspect, s.aspect)?.en ?? '' },
   );
@@ -172,11 +216,16 @@ export function characterParts(s: CharacterSpec, palette: Palette): PromptPart[]
 /** 같은 캐릭터를 다시 뽑을 때 늘 붙이는 「고정 설명」— 생김새 · 색만(포즈 · 표정 · 배경 · 비율 빼고). 카드 그림 프롬프트가 참고하는 설명 */
 export function characterDna(s: CharacterSpec, palette: Palette): string {
   const p = Object.fromEntries(characterParts(s, palette).map((x) => [x.step, x.phrase])) as Record<string, string>;
-  const look = [p['몸 비율'] ?? p['무엇'], p['눈'], p['머리'] ?? p['무늬'], p['몸 색'], p['옷'], p['소품'], p['강조 색']].filter(Boolean).join(', ');
-  return `${p['종류']}, ${look}. ${p['그림체']}, ${p['선']}, ${p['채색']}.`;
+  const look = [p['몸 비율'] ?? p['무엇'], p['눈'], p['머리'] ?? p['무늬'], p['몸 색'], p['옷'], p['소품'], p['강조 색'], p['상징'], p['새긴 글자']].filter(Boolean).join(', ');
+  return `${p['종류']}, ${look}. ${[p['그림체'], p['선'], p['채색']].filter(Boolean).join(', ')}.`;
 }
 
-const TAIL = 'Illustrated character, not photorealistic. Clean silhouette, centered, full body visible, no text, no letters, no watermark, no logo.';
+/** 끝 문장 — 3D 스타일은 「입체 캐릭터」, 새긴 글자가 있으면 「그 밖의 글자 없음」(둘 다 2026-12-09) */
+function tail(s: CharacterSpec, frame: string): string {
+  const kind = artStyle(s.style)?.medium === '3d' ? 'Stylized 3D character, not photorealistic.' : 'Illustrated character, not photorealistic.';
+  const text = s.printText.trim() ? `no other text or letters besides "${s.printText.trim()}"` : 'no text, no letters';
+  return `${kind} Clean silhouette, ${frame}, ${text}, no watermark, no logo.`;
+}
 // 한 덩어리 부정문으로 — 쉼표로 끊으면 「real photo」 같은 뒤 조각이 부정 밖으로 나와 사진 표현으로 읽힌다(카드 그림 규칙 withoutNegations 와 같은 읽기)
 const AVOID = 'Avoid photorealistic rendering or real photos or extra limbs or a cropped head or a busy background.';
 
@@ -187,6 +236,8 @@ export interface CharacterPrompts {
   sheet: string;
   /** 고정 설명 — 다시 뽑을 때 · 카드 그림이 부를 때 */
   dna: string;
+  /** 프로필 사진용 — 상반신을 원 안 가운데에(동그랗게 잘려도 보이게). 2026-12-09: 프로필 사진이 캐릭터와 따로 놀았다 */
+  profile: string;
   /** 한국어 풀이(사람이 읽는 것 — 프롬프트에는 안 넣음) */
   ko: string;
   parts: PromptPart[];
@@ -197,19 +248,29 @@ export function characterPrompts(s: CharacterSpec, palette: Palette): CharacterP
   const p = Object.fromEntries(parts.map((x) => [x.step, x.phrase])) as Record<string, string>;
   const dna = characterDna(s, palette);
   const scene = [p['성격'] ? `It has ${p['성격']}, showing ${p['표정']}` : `It shows ${p['표정']}`, p['포즈']].filter(Boolean).join(', ');
-  const main = [dna, `${scene}.`, `Set on ${p['배경']}, ${p['비율']}.`, p['덧붙인 말'] ? `${p['덧붙인 말']}.` : '', TAIL, AVOID].filter(Boolean).join(' ');
+  const main = [dna, `${scene}.`, `Set on ${p['배경']}, ${p['비율']}.`, p['덧붙인 말'] ? `${p['덧붙인 말']}.` : '', tail(s, 'centered, full body visible'), AVOID].filter(Boolean).join(' ');
+  const profile = [
+    dna,
+    `Profile picture: a head-and-shoulders close-up of this character with ${p['표정']}, centered and filling about 70% of the frame so it reads clearly in a small circular crop.`,
+    `Set on ${p['배경']}, square 1:1, 1080x1080.`,
+    p['덧붙인 말'] ? `${p['덧붙인 말']}.` : '',
+    tail(s, 'centered'),
+    AVOID,
+  ]
+    .filter(Boolean)
+    .join(' ');
   const sheet = [
     'Character reference sheet of one consistent character:',
     dna,
     'Show the same character three times in a row (front view, side view, back view), and below it six facial expressions (happy, surprised, thinking, sad, laughing, determined).',
     'Identical proportions, colors and details in every view.',
-    `Plain white background, wide 16:9 sheet layout. ${TAIL} ${AVOID}`,
+    `Plain white background, wide 16:9 sheet layout. ${tail(s, 'every view fully visible')} ${AVOID}`,
   ].join(' ');
   const ko = parts
     .filter((x) => x.phrase)
     .map((x) => `${x.step}: ${x.picked}`)
     .join(' · ');
-  return { main, sheet, dna, ko, parts };
+  return { main, sheet, dna, profile, ko, parts };
 }
 
 export interface CharacterIssue {
@@ -231,6 +292,11 @@ export function characterIssues(s: CharacterSpec): CharacterIssue[] {
   const C = CHARACTER_OPTIONS;
   if (!find(C.kind, s.kind) || !find(C.species[s.kind], s.species)) out.push({ level: 'error', code: 'bad_option', message: '종류 · 무엇을 다시 고르세요.' });
   if (s.accessories.length > 2) out.push({ level: 'error', code: 'too_many_accessories', message: '소품은 2개까지 — 많으면 캐릭터가 복잡해져 다시 뽑을 때 달라져요.' });
+  if (s.motifs.length > 2) out.push({ level: 'error', code: 'too_many_motifs', message: '상징은 2개까지 — 많으면 캐릭터보다 아이콘이 눈에 띄어요.' });
+  if (!artStyle(s.style)) out.push({ level: 'error', code: 'bad_style', message: '그림 스타일을 다시 고르세요.' });
+  const printed = s.printText.trim();
+  if (printed && !/^[A-Z0-9][A-Z0-9._ ]{0,7}$/.test(printed))
+    out.push({ level: 'error', code: 'bad_print_text', message: '새길 글자는 영문 대문자 · 숫자 8자까지 — 그림 도구는 짧은 영문 글자만 또렷하게 그려요.' });
   if (s.personality.length > 2) out.push({ level: 'error', code: 'too_many_personality', message: '성격은 2개까지 골라요.' });
   if (s.name && !/^[A-Za-z][A-Za-z0-9]{0,15}$/.test(s.name)) out.push({ level: 'error', code: 'bad_name', message: '이름은 영문 한 낱말(16자 이내)로 — 카드 그림 프롬프트가 이 이름으로 부르는데, 프롬프트는 영어라서요.' });
   const extra = s.extra.trim();

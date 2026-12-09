@@ -2,7 +2,7 @@
 import type { Db } from '../db/index.ts';
 import { saveEdit } from '../identity/edit.ts';
 import { activeProfile } from '../identity/store.ts';
-import { characterPrompts, defaultCharacter, type CharacterSpec } from './character.ts';
+import { characterPrompts, normalizeCharacter, type CharacterSpec } from './character.ts';
 import { currentSelection } from './store.ts';
 
 export interface SavedCharacter {
@@ -78,5 +78,5 @@ export function accountCharacter(db: Db, brandId: number): { name: string; dna: 
   const c = listCharacters(db, brandId).find((x) => x.name === m[1]);
   const palette = currentSelection(db, brandId).palette?.colors;
   if (!c || !palette) return null;
-  return { name: c.name, dna: characterPrompts({ ...defaultCharacter(), ...c.spec }, palette).dna };
+  return { name: c.name, dna: characterPrompts(normalizeCharacter(c.spec), palette).dna };
 }

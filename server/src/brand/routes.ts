@@ -15,9 +15,10 @@ import { contrastRatio, handleProblems, instagramLength, URL_IN_TEXT } from './l
 import { currentSelection, latestKit, saveSelection, selectionHistory } from './store.ts';
 import type { Selection, VisualCandidates, WordsCandidates } from './types.ts';
 import { generateVisual } from './visual.ts';
-import { CHARACTER_OPTIONS, characterIssues, defaultCharacter, type CharacterSpec } from './character.ts';
+import { CHARACTER_OPTIONS, characterIssues, defaultCharacter, normalizeCharacter, type CharacterSpec } from './character.ts';
 import { deleteCharacter, getCharacter, listCharacters, saveCharacter, useAsAccountCharacter } from './characterStore.ts';
 import { suggestCharacters } from './characterSuggest.ts';
+import { ART_STYLES, MAX_ART_STYLES } from './artStyle.ts';
 import { generateWords } from './words.ts';
 
 const BRAND_ID = 1; // 브랜드 여러 개(FR-AC-3)는 F 범위 — 지금은 로컬 브랜드 하나
@@ -36,6 +37,11 @@ export const SelectionPatch = z
     profileImage: z.string().nullable(),
     /** 하이라이트 이름 → 올린 그림 파일 이름. 통째로 바꾼다(뺄 때는 그 이름을 지운 객체) */
     highlightImages: z.record(z.string().min(1).max(30), z.string()).refine((o) => Object.keys(o).length <= 10, '하이라이트는 10개까지'),
+    /** 그림 스타일 id — 첫 번째가 기본(2026-12-09) */
+    artStyles: z
+      .array(z.string().refine((id) => ART_STYLES.some((x) => x.id === id), '모르는 그림 스타일이에요. 화면을 새로고침하세요.'))
+      .max(MAX_ART_STYLES, `그림 스타일은 ${MAX_ART_STYLES}개까지`)
+      .refine((l) => new Set(l).size === l.length, '같은 스타일을 두 번 골랐어요.'),
   })
   .partial();
 export type SelectionPatch = z.infer<typeof SelectionPatch>;
@@ -132,7 +138,7 @@ export function brandRoutes(ai: AiService, jobs: JobStore, dataDir = env.dataDir
       }),
       (c) => {
         const { id, spec: raw } = c.req.valid('json');
-        const spec = { ...defaultCharacter(), ...raw } as CharacterSpec;
+        const spec = normalizeCharacter(raw as Partial<CharacterSpec>);
         const errors = characterIssues(spec).filter((e) => e.level === 'error');
         if (errors.length) return c.json({ error: errors.map((e) => e.message).join(' ') }, 400);
         if (!spec.name) return c.json({ error: '이름(영문 한 낱말)을 정한 뒤 저장하세요.' }, 400);

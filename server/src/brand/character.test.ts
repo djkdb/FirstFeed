@@ -6,7 +6,7 @@ import { createApp } from '../app.ts';
 import { openDb } from '../db/index.ts';
 import { saveProfileVersion } from '../identity/store.ts';
 import type { ProfileContent } from '../identity/model.ts';
-import { CHARACTER_OPTIONS, characterIssues, characterPrompts, defaultCharacter, type CharacterSpec } from './character.ts';
+import { CHARACTER_OPTIONS, characterIssues, characterPrompts, defaultCharacter, normalizeCharacter, type CharacterSpec } from './character.ts';
 import { presenceFor } from './characterStore.ts';
 import { saveSelection } from './store.ts';
 import { cardPeopleRule, imagePromptIssues } from './visual.ts';
@@ -103,7 +103,7 @@ describe('캐릭터 추천 · 저장 · 계정 캐릭터로 쓰기(API)', () => 
     saveSelection(db, 1, null, { palette: { name: '시험', colors: palette, why: '' }, titleFont: 'suit', bodyFont: 'pretendard', handle: 'test.id' });
     saveProfileVersion(db, 1, profile, { reason: 'interview', sessionId: null, basedOn: null, jobId: null, activate: true });
     const bad = { candidates: [sugg(), sugg({ name: 'Mochi' }), sugg({ name: 'Bolt', kind: 'object', species: 'cat' })] };
-    const good = { candidates: [sugg(), sugg({ name: 'Mochi', species: 'rabbit', style: 'chibi' }), sugg({ name: 'Bolt', kind: 'object', species: 'robot', style: 'pixel' })] };
+    const good = { candidates: [sugg(), sugg({ name: 'Mochi', species: 'rabbit', style: 'neon3d', motifs: ['code'] }), sugg({ name: 'Bolt', kind: 'object', species: 'robot', style: 'pixel' })] };
     const provider = new FakeProvider([{ structured: bad }, { structured: good }]);
     const app = createApp({ db, ai: new AiService({ db, provider }) });
     const { jobId } = (await (await app.request('/api/brand/characters/suggest', { method: 'POST', headers: H })).json()) as { jobId: string };
@@ -144,5 +144,62 @@ describe('계정 캐릭터로 쓰기 — 원래 보여 주는 방식을 남긴�
     expect(presenceWithCharacter('Mochi', a)).toBe(`${presenceFor('Mochi')} · 사진은 일부만(손·뒷모습) — 손이랑 컵만 나오게`);
     expect([...presenceWithCharacter('Puff', '가'.repeat(200))].length).toBeLessThanOrEqual(100);
     expect(presenceWithCharacter('Puff', null)).toBe(presenceFor('Puff'));
+  });
+});
+
+describe('그림 스타일 · 상징 · 새긴 글자 · 프로필 사진용(2026-12-09)', () => {
+  it('3D 스타일은 선 · 채색 구절을 넣지 않고 「입체 캐릭터」로 끝난다 · 2D 는 그대로', () => {
+    const d3 = characterPrompts({ ...defaultCharacter(), style: 'neon3d', line: 'bold', shading: 'grain' }, palette);
+    expect(d3.main).not.toMatch(/thick bold outlines|paper grain/);
+    expect(d3.main).toContain('Stylized 3D character');
+    expect(d3.main).toContain(`${palette.primary} neon rim light`);
+    const d2 = characterPrompts({ ...defaultCharacter(), style: 'flat', line: 'bold' }, palette);
+    expect(d2.main).toContain('thick bold outlines');
+    expect(d2.main).toContain('Illustrated character');
+  });
+  it('바탕을 「스타일에 맞춘 바탕」으로 두면 스타일의 바탕 하나만 — 어두운 스타일은 팔레트의 어두운 칸', () => {
+    const light = { ...palette, background: '#f7f9ff', text: '#1a1f36' };
+    const p = characterPrompts({ ...defaultCharacter(), style: 'neon3d', background: 'style' }, light);
+    expect(p.main).toContain('deep dark #1a1f36 background');
+    expect(p.main).not.toContain('plain solid');
+    const plain = characterPrompts({ ...defaultCharacter(), style: 'neon3d', background: 'plain' }, light);
+    expect(plain.main).toContain('a plain solid #f7f9ff background');
+    expect(plain.main).not.toContain('deep dark');
+  });
+  it('상징 · 새긴 글자는 한 장 · 고정 설명 모두에 들어가고, 글자가 있으면 「그 밖의 글자 없음」', () => {
+    const p = characterPrompts({ ...defaultCharacter(), motifs: ['code', 'cloud'], printText: 'ZUN' }, palette);
+    for (const t of [p.main, p.dna]) {
+      expect(t).toContain('code bracket </> symbols and cloud icons');
+      expect(t).toContain('the letters "ZUN" printed boldly on the front of its outfit');
+    }
+    expect(p.main).toContain('no other text or letters besides "ZUN"');
+    expect(p.main).not.toMatch(/no text, no letters/);
+  });
+  it('새긴 글자 · 상징 규칙', () => {
+    const codes = (over: Partial<CharacterSpec>) => characterIssues({ ...defaultCharacter(), name: 'Coco', ...over }).map((i) => i.code);
+    expect(codes({ printText: 'ZUN' })).toEqual([]);
+    expect(codes({ printText: 'zun' })).toContain('bad_print_text');
+    expect(codes({ printText: 'TOOLONGTEXT' })).toContain('bad_print_text');
+    expect(codes({ printText: '준' })).toContain('bad_print_text');
+    expect(codes({ motifs: ['code', 'cloud', 'music'] })).toContain('too_many_motifs');
+    expect(codes({ style: 'nope' })).toContain('bad_style');
+  });
+  it('프로필 사진용: 1:1 · 1080x1080 · 원 안 가운데 상반신 · 고정 설명 포함', () => {
+    const p = characterPrompts({ ...defaultCharacter(), style: 'neon3d' }, palette);
+    expect(p.profile).toContain(p.dna);
+    expect(p.profile).toMatch(/1:1.*1080x1080/);
+    expect(p.profile).toContain('small circular crop');
+    expect(p.profile).not.toContain('full body visible');
+  });
+  it('저장해 둔 옛 캐릭터(상징 · 글자 칸 없음 · 옛 그림체 id)도 읽는다', () => {
+    const old = { ...defaultCharacter(), style: 'watercolor' } as Partial<CharacterSpec>;
+    delete old.motifs;
+    delete old.printText;
+    const n = normalizeCharacter(old);
+    expect(n.style).toBe('storybook');
+    expect(n.motifs).toEqual([]);
+    expect(n.printText).toBe('');
+    expect(characterIssues({ ...n, name: 'Coco' })).toEqual([]);
+    expect(normalizeCharacter({ style: 'gone' }).style).toBe('flat');
   });
 });

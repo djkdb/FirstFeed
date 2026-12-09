@@ -57,4 +57,6 @@ export interface Selection {
   profileImage: string | null;
   /** 하이라이트 이름(축 이름) → 올린 커버 그림 파일 이름. 올린 것만 들어 있다 */
   highlightImages: Record<string, string>;
+  /** 그림 스타일 id(server/src/brand/artStyle.ts) — 3개까지, 첫 번째가 기본. 아직 안 골랐으면 빈 배열 */
+  artStyles: string[];
 }

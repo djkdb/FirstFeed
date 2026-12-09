@@ -18,6 +18,8 @@ import { CharacterBuilder } from './CharacterBuilder.tsx';
 import { notifyChanged } from '../changed.ts';
 import { NextStep } from '../NextStep.tsx';
 import { withPalette } from '../../../server/src/cards/imageName.ts';
+import { artStyle, MAX_ART_STYLES, withStyle } from '../../../server/src/brand/artStyle.ts';
+import { StylePicker } from './StylePicker.tsx';
 
 type BrandState = InferResponseType<typeof api.api.brand.$get>;
 type Kind = 'words' | 'visual';
@@ -255,6 +257,8 @@ export function BrandPage() {
   const [notice, setNotice] = useState<string | null>(null);
   // 섹션 탭(2026-12-09 UI 고도화) — 한 화면에 다섯 묶음이 이어져 높이 6,900px · 단추 170개였다. 한 번에 한 묶음만
   const [tab, setTab] = useState<BrandTab>('words');
+  // 프롬프트를 어느 스타일로 볼지 — 고른 스타일 사이를 바꿔 보며 비교한다(저장은 안 함, 기본은 첫 번째)
+  const [viewStyle, setViewStyle] = useState<string | null>(null);
 
   const refresh = useCallback(
     () =>
@@ -286,6 +290,10 @@ export function BrandPage() {
 
   if (!state) return <section className="card">{error ?? '불러오는 중…'}</section>;
   const { activeProfile, words, visual, selection, fonts, limits, wordsStale, visualStale } = state;
+  const shownStyle = viewStyle && selection.artStyles.includes(viewStyle) ? viewStyle : (selection.artStyles[0] ?? null);
+  const colors = selection.palette?.colors ?? null;
+  /** 복사 · 보기에 같은 글 — 스타일(앞) + AI 프롬프트 + 팔레트(뒤). 팔레트를 먼저 붙인다: withPalette 는 색 코드가 이미 있으면 건너뛰는데 스타일 구절에 색 코드가 들어 있다 */
+  const finalPrompt = (prompt: string) => withStyle(withPalette(prompt, colors), shownStyle, colors);
   const font = (id: string) => fonts.find((f) => f.id === id);
 
   return (
@@ -350,6 +358,16 @@ export function BrandPage() {
           </>
         )}
       </section>
+      )}
+      {tab === 'images' && (
+        <section className="card">
+          <h2>그림 스타일</h2>
+          <p className="muted small">
+            {MAX_ART_STYLES}개까지 고르세요. 첫 번째가 기본이에요 — 프로필 · 하이라이트 프롬프트와 「내 캐릭터」가 이 스타일로 만들어져요. 여러 개 고르면 프롬프트를 스타일별로 바꿔 보며 비교할 수 있어요. 그림은 같은 샘플 캐릭터를 스타일마다 뽑은 예시예요.
+          </p>
+          <StylePicker value={selection.artStyles} max={MAX_ART_STYLES} onChange={(ids) => void save({ artStyles: ids }).then((ok) => ok && setViewStyle(null))} />
+          {selection.artStyles.length === 0 && <p className="note small">스타일을 고르지 않으면 프롬프트에 재질 · 빛 설명이 없어 그림이 밋밋하게 나오기 쉬워요.</p>}
+        </section>
       )}
       {tab === 'images' && <ProfileImage selection={selection} fonts={fonts} save={save} />}
 
@@ -437,6 +455,18 @@ export function BrandPage() {
         {visual && tab === 'images' && (
           <>
             <p className="muted small">그림 생성 도구에 붙여 넣어 쓰세요. 프로필 사진은 아래 「프로필 사진」에서, 하이라이트 커버는 프롬프트마다 바로 올리면 적용돼요(30일 미리보기에 보여요).</p>
+            {selection.artStyles.length > 1 && (
+              <div className="style-switch">
+                <span className="muted small">이 스타일로 보기</span>
+                <div className="seg">
+                  {selection.artStyles.map((id) => (
+                    <button type="button" key={id} className={shownStyle === id ? 'on' : ''} onClick={() => setViewStyle(id)}>
+                      {artStyle(id)?.ko ?? id}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             {/* 결정 2026-10-14 · 다듬기: 프로필 사진의 사람은 본인이어야 해서 프롬프트는 사람 없는 대안만 만든다 */}
             {activeProfile?.presence?.startsWith('괜찮다') ? (
               <p className="note small">얼굴을 보여도 되는 계정이에요. 프로필 사진은 <strong>본인 사진</strong>을 쓰세요 — 아래 프로필 프롬프트는 본인 사진 대신 쓸 사람 없는 대안이에요.</p>
@@ -448,13 +478,13 @@ export function BrandPage() {
                 <li key={p.filename}>
                   <div className="prompt-head">
                     <strong>{p.target === 'profile' ? '프로필 사진' : `하이라이트 커버 · ${p.label}`}</strong> <span className="muted small">{p.filename}</span>
-                    <button type="button" className="small ghost" onClick={() => void navigator.clipboard.writeText(withPalette(p.prompt, selection.palette?.colors ?? null)).then(() => setNotice('프롬프트를 복사했어요.'))}>
+                    <button type="button" className="small ghost" onClick={() => void navigator.clipboard.writeText(finalPrompt(p.prompt)).then(() => setNotice('프롬프트를 복사했어요.'))}>
                       복사
                     </button>
                   </div>
                   <details className="small">
                     <summary>프롬프트 보기</summary>
-                    <pre>{withPalette(p.prompt, selection.palette?.colors ?? null)}</pre>
+                    <pre>{finalPrompt(p.prompt)}</pre>
                   </details>
                   {p.target === 'highlight' && <HighlightUpload label={p.label} images={selection.highlightImages} save={save} />}
                 </li>
@@ -464,7 +494,7 @@ export function BrandPage() {
         )}
       </section>
       )}
-      {tab === 'character' && <CharacterBuilder palette={selection.palette?.colors ?? null} hasProfile={!!activeProfile} />}
+      {tab === 'character' && <CharacterBuilder palette={selection.palette?.colors ?? null} hasProfile={!!activeProfile} brandStyle={selection.artStyles[0] ?? null} />}
       {tab === 'litly' && <LitlyPanel />}
     </>
   );

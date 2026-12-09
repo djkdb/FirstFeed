@@ -2,7 +2,9 @@
 // 「내 프로필로 추천」만 AI(opus)가 선택지 표 안의 값으로 3안을 고른다. 그림은 만들지 않는다(비목표) — 프롬프트를 그림 도구에 붙여 넣어 쓴다
 import { useEffect, useMemo, useState } from 'react';
 import type { Palette, PaletteRole } from '../../../server/src/reels/model.ts';
-import { CHARACTER_OPTIONS, characterIssues, characterPrompts, defaultCharacter, type CharacterKind, type CharacterSpec } from '../../../server/src/brand/character.ts';
+import { CHARACTER_OPTIONS, characterIssues, characterPrompts, defaultCharacter, normalizeCharacter, type CharacterKind, type CharacterSpec } from '../../../server/src/brand/character.ts';
+import { ART_STYLES, artStyle } from '../../../server/src/brand/artStyle.ts';
+import { StylePicker } from './StylePicker.tsx';
 import { api } from '../api.ts';
 import { StageLine } from '../StageLine.tsx';
 import { useJob } from '../useJob.ts';
@@ -88,12 +90,14 @@ function Role({ label, value, palette, onPick }: { label: string; value: Palette
 
 const pickOne = <T,>(l: readonly T[]) => l[Math.floor(Math.random() * l.length)]!;
 
-export function CharacterBuilder({ palette: brandPalette, hasProfile }: { palette: Palette | null; hasProfile: boolean }) {
+export function CharacterBuilder({ palette: brandPalette, hasProfile, brandStyle }: { palette: Palette | null; hasProfile: boolean; brandStyle: string | null }) {
   const palette = brandPalette ?? NEUTRAL;
-  const [spec, setSpec] = useState<CharacterSpec>(defaultCharacter);
+  // 새 캐릭터는 브랜드 기본 스타일로 시작한다(「프로필 사진 · 하이라이트」에서 고른 첫 번째) — 프로필 · 하이라이트와 같은 그림체가 되게
+  const fresh = (): CharacterSpec => ({ ...defaultCharacter(), ...(brandStyle && artStyle(brandStyle) ? { style: brandStyle } : {}) });
+  const [spec, setSpec] = useState<CharacterSpec>(fresh);
   const [saved, setSaved] = useState<Saved[]>([]);
   const [savedId, setSavedId] = useState<number | null>(null);
-  const [tab, setTab] = useState<'main' | 'sheet' | 'dna'>('main');
+  const [tab, setTab] = useState<'main' | 'profile' | 'sheet' | 'dna'>('main');
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [jobId, setJobId] = useState<string | null>(null);
@@ -122,7 +126,8 @@ export function CharacterBuilder({ palette: brandPalette, hasProfile }: { palett
   const prompts = useMemo(() => characterPrompts(spec, palette), [spec, palette]);
   const issues = characterIssues(spec);
   const blocking = issues.filter((i) => i.level === 'error');
-  const text = tab === 'main' ? prompts.main : tab === 'sheet' ? prompts.sheet : prompts.dna;
+  const text = tab === 'main' ? prompts.main : tab === 'profile' ? prompts.profile : tab === 'sheet' ? prompts.sheet : prompts.dna;
+  const is3d = artStyle(spec.style)?.medium === '3d';
 
   const copy = (t: string, what: string) =>
     void navigator.clipboard.writeText(t).then(
@@ -135,7 +140,7 @@ export function CharacterBuilder({ palette: brandPalette, hasProfile }: { palett
       ...s,
       kind,
       species: pickOne(C.species[kind]).id,
-      style: pickOne(C.style).id,
+      style: pickOne(ART_STYLES).id,
       line: pickOne(C.line).id,
       shading: pickOne(C.shading).id,
       eyes: pickOne(C.eyes).id,
@@ -146,6 +151,7 @@ export function CharacterBuilder({ palette: brandPalette, hasProfile }: { palett
       personality: [pickOne(C.personality).id],
       expression: pickOne(C.expression).id,
       pose: pickOne(C.pose).id,
+      motifs: [pickOne(C.motif).id],
     }));
   };
   const save = async () => {
@@ -181,14 +187,14 @@ export function CharacterBuilder({ palette: brandPalette, hasProfile }: { palett
         <button type="button" onClick={randomize}>
           무작위로
         </button>
-        <button type="button" onClick={() => (setSpec(defaultCharacter()), setSavedId(null))}>
+        <button type="button" onClick={() => (setSpec(fresh()), setSavedId(null))}>
           처음부터
         </button>
         {saved.length > 0 && (
           <select aria-label="저장한 캐릭터" value={savedId ?? ''} onChange={(e) => {
             const s = saved.find((x) => x.id === Number(e.target.value));
             if (!s) return;
-            setSpec({ ...defaultCharacter(), ...s.spec });
+            setSpec(normalizeCharacter(s.spec));
             setSavedId(s.id);
           }}>
             <option value="">저장한 캐릭터 열기…</option>
@@ -211,7 +217,7 @@ export function CharacterBuilder({ palette: brandPalette, hasProfile }: { palett
               <strong>{x.name}</strong>
               <p>{x.concept}</p>
               <p className="muted small">{x.why}</p>
-              <button type="button" className="small" onClick={() => (setSpec({ ...defaultCharacter(), ...x.spec }), setSavedId(null), setNotice(`「${x.name}」 안으로 채웠어요. 단계마다 더 고쳐도 돼요.`))}>
+              <button type="button" className="small" onClick={() => (setSpec(normalizeCharacter(x.spec)), setSavedId(null), setNotice(`「${x.name}」 안으로 채웠어요. 단계마다 더 고쳐도 돼요.`))}>
                 이걸로 시작
               </button>
             </div>
@@ -229,12 +235,20 @@ export function CharacterBuilder({ palette: brandPalette, hasProfile }: { palett
           </label>
           <Chips label="1. 종류" list={C.kind} value={spec.kind} onPick={(id) => { const kind = id as CharacterKind; set({ kind, species: C.species[kind][0]!.id, hair: kind === 'human' ? 'short' : 'none', marking: kind === 'human' ? 'none' : spec.marking }); }} />
           <Chips label={spec.kind === 'human' ? '2. 몸 비율' : '2. 무엇'} list={C.species[spec.kind]} value={spec.species} onPick={(id) => set({ species: id })} />
-          <Chips label="3. 그림체" list={C.style} value={spec.style} onPick={(id) => set({ style: id as CharacterSpec['style'] })} />
-          <Chips label="4. 선" list={C.line} value={spec.line} onPick={(id) => set({ line: id as CharacterSpec['line'] })} />
+          <div className="ch-step">
+            <span className="ch-label">3. 그림 스타일 {brandStyle && spec.style !== brandStyle && <span className="muted small">(브랜드 기본은 {artStyle(brandStyle)?.ko})</span>}</span>
+            <StylePicker value={[spec.style]} max={1} onChange={([id]) => id && set({ style: id })} label="캐릭터 그림 스타일" compact />
+          </div>
+          <Multi label="4. 상징 — 무엇을 하는 계정인지 보이는 아이콘" list={C.motif} value={spec.motifs} max={2} onPick={(v) => set({ motifs: v as CharacterSpec['motifs'] })} />
+          <label className="ch-step">
+            <span className="ch-label">5. 옷에 새길 글자(선택) <span className="muted small">영문 대문자 · 숫자 8자까지 — 내 아이디 · 이름 글자만</span></span>
+            <input value={spec.printText} maxLength={8} placeholder="예: ZUN" onChange={(e) => set({ printText: e.target.value.toUpperCase() })} />
+          </label>
+          {!is3d && <Chips label="선" list={C.line} value={spec.line} onPick={(id) => set({ line: id as CharacterSpec['line'] })} />}
           {/* 5번부터는 접어 둔다 — 16묶음 · 단추 100여 개가 한 번에 펼쳐져 있었다(2026-12-09 UI 고도화). 기본값으로도 프롬프트는 완성된다 */}
           <details className="ch-more">
-            <summary>더 고르기 — 채색 · 눈 · 색 · 옷 · 소품 · 성격 · 표정 · 포즈 · 배경 · 비율</summary>
-          <Chips label="5. 채색" list={C.shading} value={spec.shading} onPick={(id) => set({ shading: id as CharacterSpec['shading'] })} />
+            <summary>더 고르기 — {is3d ? '' : '채색 · '}눈 · 색 · 옷 · 소품 · 성격 · 표정 · 포즈 · 배경 · 비율</summary>
+          {!is3d && <Chips label="채색" list={C.shading} value={spec.shading} onPick={(id) => set({ shading: id as CharacterSpec['shading'] })} />}
           <Chips label="6. 눈" list={C.eyes} value={spec.eyes} onPick={(id) => set({ eyes: id as CharacterSpec['eyes'] })} />
           {spec.kind === 'human' ? <Chips label="7. 머리" list={C.hair} value={spec.hair} onPick={(id) => set({ hair: id as CharacterSpec['hair'] })} /> : <Chips label="7. 무늬" list={C.marking} value={spec.marking} onPick={(id) => set({ marking: id as CharacterSpec['marking'] })} />}
           <Role label="8. 몸 색" value={spec.bodyColor} palette={palette} onPick={(r) => set({ bodyColor: r })} />
@@ -256,15 +270,16 @@ export function CharacterBuilder({ palette: brandPalette, hasProfile }: { palett
         <div className="ch-result">
           <div className="seg">
             <button type="button" className={tab === 'main' ? 'on' : ''} onClick={() => setTab('main')}>캐릭터 한 장</button>
+            <button type="button" className={tab === 'profile' ? 'on' : ''} onClick={() => setTab('profile')}>프로필 사진용</button>
             <button type="button" className={tab === 'sheet' ? 'on' : ''} onClick={() => setTab('sheet')}>캐릭터 시트</button>
             <button type="button" className={tab === 'dna' ? 'on' : ''} onClick={() => setTab('dna')}>고정 설명</button>
           </div>
           <p className="muted small">
-            {tab === 'main' ? '고른 포즈 · 표정 · 배경으로 한 장.' : tab === 'sheet' ? '같은 캐릭터의 앞 · 옆 · 뒤 + 표정 6개 — 다시 뽑아도 같은 캐릭터가 나오게 참고 그림으로 쓰세요.' : '생김새 · 색만. 다른 장면을 뽑을 때 프롬프트 앞에 붙이면 같은 캐릭터로 나와요.'}
+            {tab === 'main' ? '고른 포즈 · 표정 · 배경으로 한 장.' : tab === 'profile' ? '상반신을 가운데 크게 — 동그랗게 잘려도 얼굴이 보이게. 프로필 사진을 캐릭터로 쓰는 계정이면 이걸로 뽑으세요.' : tab === 'sheet' ? '같은 캐릭터의 앞 · 옆 · 뒤 + 표정 6개 — 다시 뽑아도 같은 캐릭터가 나오게 참고 그림으로 쓰세요.' : '생김새 · 색만. 다른 장면을 뽑을 때 프롬프트 앞에 붙이면 같은 캐릭터로 나와요.'}
           </p>
           <pre className="ch-prompt">{text}</pre>
           <div className="row">
-            <button type="button" className="primary" disabled={blocking.length > 0} onClick={() => copy(text, tab === 'main' ? '캐릭터 프롬프트' : tab === 'sheet' ? '캐릭터 시트 프롬프트' : '고정 설명')}>
+            <button type="button" className="primary" disabled={blocking.length > 0} onClick={() => copy(text, tab === 'main' ? '캐릭터 프롬프트' : tab === 'profile' ? '프로필 사진 프롬프트' : tab === 'sheet' ? '캐릭터 시트 프롬프트' : '고정 설명')}>
               복사
             </button>
             <button type="button" disabled={blocking.length > 0 || !spec.name} onClick={() => void save()}>

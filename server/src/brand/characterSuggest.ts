@@ -36,6 +36,8 @@ export const SuggestSchema = z.object({
         marking: z.enum(ids(C.marking)),
         outfit: z.enum(ids(C.outfit)),
         accessories: z.array(z.enum(ids(C.accessory))).max(3),
+        /** v2(2026-12-09) — 계정의 축을 상징하는 아이콘. v1 은 내지 않으므로 선택 */
+        motifs: z.array(z.enum(ids(C.motif))).max(3).optional(),
         personality: z.array(z.enum(ids(C.personality))).max(3),
         expression: z.enum(ids(C.expression)),
         pose: z.enum(ids(C.pose)),
@@ -62,10 +64,12 @@ export const specOf = (x: Suggestion): CharacterSpec => ({
   personality: x.personality,
   expression: x.expression,
   pose: x.pose,
-  background: 'plain',
+  background: 'style',
   aspect: '1:1',
   bodyColor: x.body_color,
   accentColor: x.accent_color,
+  motifs: x.motifs ?? [],
+  printText: '',
   extra: '',
 });
 
@@ -113,6 +117,7 @@ export function optionTable(): string {
     line('marking — 사람형 아닐 때', C.marking),
     line('outfit', C.outfit),
     line('accessories — 2개까지', C.accessory),
+    line('motifs — 2개까지', C.motif),
     line('personality — 2개까지', C.personality),
     line('expression', C.expression),
     line('pose', C.pose),

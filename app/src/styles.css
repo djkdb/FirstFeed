@@ -741,6 +741,14 @@ a.button.small { min-height: 32px; padding: 0 var(--s-3); font-size: 13px; borde
   .insights .card-head { align-items: flex-start; }
 }
 .ins-posts { list-style: none; margin: var(--s-3) 0 0; padding: 0; }
+.ch-more { margin: 4px 0; }
+.ch-more > summary { cursor: pointer; font-size: 13.5px; font-weight: 600; padding: 8px 0; }
+.ch-more[open] > summary { margin-bottom: 8px; }
+.brand-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--s-4); }
+.brand-tabs button { border-radius: var(--r-pill); padding: 7px 14px; font-size: 13.5px; background: var(--surface-2); border: 1px solid transparent; }
+.brand-tabs button.on { background: var(--ink); color: var(--surface); font-weight: 600; }
+.brand-tab-done { margin-right: 5px; color: var(--ok); font-weight: 700; }
+.brand-tabs button.on .brand-tab-done { color: inherit; }
 .ins-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: var(--s-4) 0 var(--s-2); }
 .ins-tile { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: var(--r-md); background: var(--surface-2); }
 .ins-tile-k { font-size: 12.5px; color: var(--muted); }

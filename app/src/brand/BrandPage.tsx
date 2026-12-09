@@ -167,11 +167,12 @@ function TextPick({
       <ul className="options">
         {items.map((c) => (
           <li key={c.value}>
-            <button type="button" className={chosen === c.value ? 'option on' : 'option'} onClick={() => void save({ [field]: c.value })}>
+            <button type="button" className={chosen === c.value ? 'option on' : 'option'} title={c.why} onClick={() => void save({ [field]: c.value })}>
               <span className={field === 'bio' ? 'pre' : ''}>{c.value}</span>
               <span className="muted small"> · {igLength(c.value)}자</span>
             </button>
-            <span className="muted small why">{c.why}</span>
+            {/* 이유는 고른 후보에만 — 후보마다 두 줄씩 붙어 글이 너무 많았다(2026-12-09). 다른 후보는 마우스를 올리면 */}
+            {chosen === c.value && <span className="muted small why">{c.why}</span>}
           </li>
         ))}
       </ul>
@@ -238,10 +239,21 @@ function contrast(a: string, b: string): number {
   return (x! + 0.05) / (y! + 0.05);
 }
 
+type BrandTab = 'words' | 'look' | 'images' | 'character' | 'litly';
+const BRAND_TABS: Array<[BrandTab, string]> = [
+  ['words', '아이디 · 바이오'],
+  ['look', '색 · 글꼴'],
+  ['images', '프로필 사진 · 하이라이트'],
+  ['character', '내 캐릭터'],
+  ['litly', '리틀리'],
+];
+
 export function BrandPage() {
   const [state, setState] = useState<BrandState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // 섹션 탭(2026-12-09 UI 고도화) — 한 화면에 다섯 묶음이 이어져 높이 6,900px · 단추 170개였다. 한 번에 한 묶음만
+  const [tab, setTab] = useState<BrandTab>('words');
 
   const refresh = useCallback(
     () =>
@@ -289,8 +301,20 @@ export function BrandPage() {
         {notice && <p className="status ok small">{notice}</p>}
         {error && <p className="status error">{error}</p>}
         {selection.handle && selection.palette && selection.titleFont && <NextStep after="brand" />}
+        <nav className="brand-tabs" aria-label="브랜딩 키트 묶음">
+          {BRAND_TABS.map(([k, label]) => {
+            const done = k === 'words' ? !!(selection.handle && selection.bio) : k === 'look' ? !!(selection.palette && selection.titleFont) : false;
+            return (
+              <button key={k} type="button" className={tab === k ? 'on' : ''} aria-pressed={tab === k} onClick={() => setTab(k)}>
+                {done && <span className="brand-tab-done" aria-label="고름">✓</span>}
+                {label}
+              </button>
+            );
+          })}
+        </nav>
       </section>
 
+      {tab === 'words' && (
       <section className="card">
         <h2>
           아이디 · 표시 이름 · 바이오 <PremadeBadge createdAt={words?.createdAt} />
@@ -325,14 +349,18 @@ export function BrandPage() {
           </>
         )}
       </section>
+      )}
+      {tab === 'images' && <ProfileImage selection={selection} fonts={fonts} save={save} />}
 
+      {(tab === 'look' || tab === 'images') && (
       <section className="card">
         <h2>
-          색 · 폰트 · 그림 <PremadeBadge createdAt={visual?.createdAt} />
+          {tab === 'look' ? '색 · 글꼴' : '하이라이트 커버'} <PremadeBadge createdAt={visual?.createdAt} />
         </h2>
-        {visualStale && <p className="note">이 후보를 만든 뒤 프로필이 바뀌었어요 — 아래 버튼으로 다시 만드세요.</p>}
-        <KitJob kind="visual" label={visual ? '시각 후보 다시 만들기' : '시각 후보 만들기'} onDone={() => void refresh()} />
-        {visual && (
+        {visualStale && <p className="note">이 후보를 만든 뒤 프로필이 바뀌었어요 — 「색 · 글꼴」의 버튼으로 다시 만드세요.</p>}
+        {tab === 'look' && <KitJob kind="visual" label={visual ? '시각 후보 다시 만들기' : '시각 후보 만들기'} onDone={() => void refresh()} />}
+        {tab === 'images' && !visual && <p className="empty-state">「색 · 글꼴」에서 시각 후보를 만들면 하이라이트 커버 그림 프롬프트가 같이 생겨요.</p>}
+        {visual && tab === 'look' && (
           <>
             <h3>색 팔레트</h3>
             {/* 후보가 없어도(예: 직접 고른 팔레트만 있음) 제목만 덩그러니 남지 않게 — 지금 쓰는 것을 보이거나 할 일을 알린다 */}
@@ -402,8 +430,11 @@ export function BrandPage() {
             </div>
 
             <FontPicker fonts={fonts} titleFont={selection.titleFont} bodyFont={selection.bodyFont} sample="본문은 이렇게 보여요. 써 보고 정리한 내용을 한 장에. 0123" save={save} />
-
-            <h3>그림 프롬프트</h3>
+            <Dropped items={visual.dropped} />
+          </>
+        )}
+        {visual && tab === 'images' && (
+          <>
             <p className="muted small">그림 생성 도구에 붙여 넣어 쓰세요. 프로필 사진은 아래 「프로필 사진」에서, 하이라이트 커버는 프롬프트마다 바로 올리면 적용돼요(30일 미리보기에 보여요).</p>
             {/* 결정 2026-10-14 · 다듬기: 프로필 사진의 사람은 본인이어야 해서 프롬프트는 사람 없는 대안만 만든다 */}
             {activeProfile?.presence?.startsWith('괜찮다') ? (
@@ -420,19 +451,20 @@ export function BrandPage() {
                       복사
                     </button>
                   </div>
-                  <pre>{p.prompt}</pre>
+                  <details className="small">
+                    <summary>프롬프트 보기</summary>
+                    <pre>{p.prompt}</pre>
+                  </details>
                   {p.target === 'highlight' && <HighlightUpload label={p.label} images={selection.highlightImages} save={save} />}
                 </li>
               ))}
             </ul>
-            <Dropped items={visual.dropped} />
           </>
         )}
       </section>
-
-      <ProfileImage selection={selection} fonts={fonts} save={save} />
-      <LitlyPanel />
-      <CharacterBuilder palette={selection.palette?.colors ?? null} hasProfile={!!activeProfile} />
+      )}
+      {tab === 'character' && <CharacterBuilder palette={selection.palette?.colors ?? null} hasProfile={!!activeProfile} />}
+      {tab === 'litly' && <LitlyPanel />}
     </>
   );
 }

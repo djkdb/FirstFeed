@@ -231,6 +231,9 @@ export function CharacterBuilder({ palette: brandPalette, hasProfile }: { palett
           <Chips label={spec.kind === 'human' ? '2. 몸 비율' : '2. 무엇'} list={C.species[spec.kind]} value={spec.species} onPick={(id) => set({ species: id })} />
           <Chips label="3. 그림체" list={C.style} value={spec.style} onPick={(id) => set({ style: id as CharacterSpec['style'] })} />
           <Chips label="4. 선" list={C.line} value={spec.line} onPick={(id) => set({ line: id as CharacterSpec['line'] })} />
+          {/* 5번부터는 접어 둔다 — 16묶음 · 단추 100여 개가 한 번에 펼쳐져 있었다(2026-12-09 UI 고도화). 기본값으로도 프롬프트는 완성된다 */}
+          <details className="ch-more">
+            <summary>더 고르기 — 채색 · 눈 · 색 · 옷 · 소품 · 성격 · 표정 · 포즈 · 배경 · 비율</summary>
           <Chips label="5. 채색" list={C.shading} value={spec.shading} onPick={(id) => set({ shading: id as CharacterSpec['shading'] })} />
           <Chips label="6. 눈" list={C.eyes} value={spec.eyes} onPick={(id) => set({ eyes: id as CharacterSpec['eyes'] })} />
           {spec.kind === 'human' ? <Chips label="7. 머리" list={C.hair} value={spec.hair} onPick={(id) => set({ hair: id as CharacterSpec['hair'] })} /> : <Chips label="7. 무늬" list={C.marking} value={spec.marking} onPick={(id) => set({ marking: id as CharacterSpec['marking'] })} />}
@@ -243,6 +246,7 @@ export function CharacterBuilder({ palette: brandPalette, hasProfile }: { palett
           <Chips label="14. 포즈" list={C.pose} value={spec.pose} onPick={(id) => set({ pose: id as CharacterSpec['pose'] })} />
           <Chips label="15. 배경" list={C.background} value={spec.background} onPick={(id) => set({ background: id as CharacterSpec['background'] })} />
           <Chips label="16. 비율" list={C.aspect} value={spec.aspect} onPick={(id) => set({ aspect: id as CharacterSpec['aspect'] })} />
+          </details>
           <label className="ch-step">
             <span className="ch-label">덧붙일 말(영어, 선택)</span>
             <input value={spec.extra} maxLength={160} placeholder="예: a tiny star on the hoodie" onChange={(e) => set({ extra: e.target.value })} />

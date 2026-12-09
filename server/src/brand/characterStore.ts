@@ -69,14 +69,17 @@ export function useAsAccountCharacter(db: Db, brandId: number, c: SavedCharacter
 
 /**
  * 지금 계정 캐릭터(프로필 「보여 주는 방식」의 캐릭터 이름 = 저장한 캐릭터)와 그 고정 설명. 없으면 null.
- * 카드 그림 프롬프트는 이름만 부른다(「follow the character's reference image」) — 그림 도구가 생김새를 알도록 복사 · 업로드 폴더에서 앞에 붙인다
+ * 카드뉴스의 캐릭터는 표지 · 마무리 배경에만 — 본문 카드 그림은 캐릭터를 부르지 않는다(card_body v4, 2026-12-09).
+ * 옛 세트의 본문 그림 프롬프트가 이름을 부르면 복사 · 업로드 폴더에서 고정 설명을 앞에 붙인다
  */
-export function accountCharacter(db: Db, brandId: number): { name: string; dna: string } | null {
+export function accountCharacter(db: Db, brandId: number): { name: string; dna: string; cardCover: string; cardClosing: string } | null {
   const presence = activeProfile(db, brandId)?.presence?.text ?? '';
   const m = /캐릭터 ([A-Za-z][A-Za-z0-9]*)\(직접 만든 캐릭터/.exec(presence);
   if (!m) return null;
   const c = listCharacters(db, brandId).find((x) => x.name === m[1]);
   const palette = currentSelection(db, brandId).palette?.colors;
   if (!c || !palette) return null;
-  return { name: c.name, dna: characterPrompts(normalizeCharacter(c.spec), palette).dna };
+  // 표지 · 마무리 배경 프롬프트도 같이 — 카드뉴스의 캐릭터는 이 두 장에만(사용자 결정 2026-12-09)
+  const p = characterPrompts(normalizeCharacter(c.spec), palette);
+  return { name: c.name, dna: p.dna, cardCover: p.cardCover, cardClosing: p.cardClosing };
 }

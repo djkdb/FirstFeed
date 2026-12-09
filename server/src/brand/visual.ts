@@ -129,6 +129,19 @@ export type PeopleRule = 'forbid' | 'illustrated' | 'character' | 'any';
 export const cardPeopleRule = (presence: string | null): PeopleRule => (presence && /캐릭터|마스코트/.test(presence) ? 'character' : 'illustrated');
 
 /**
+ * 카드뉴스 본문 그림에는 계정 캐릭터를 넣지 않는다 — 캐릭터는 표지 · 마무리(CTA) 배경에만(사용자 결정 2026-12-09).
+ * 같은 캐릭터가 매 장 나오면 글보다 눈에 띄고 장마다 생김새가 흔들린다. 캐릭터 계정에만 건다(다른 계정의 「cartoon character」 는 그대로).
+ * 사람이 꼭 필요하면 그림체 사람(illustrated 규칙)으로
+ */
+export function bodyCharacterIssues(where: string, prompt: string, presence: string | null): Issue[] {
+  if (cardPeopleRule(presence) !== 'character') return [];
+  const affirmed = withoutNegations(prompt);
+  const name = /캐릭터\s*\(?([A-Za-z][A-Za-z0-9]*)/.exec(presence ?? '')?.[1];
+  const hit = /\b(?:mascot|character|reference image)\b/i.exec(affirmed) ?? (name ? new RegExp(`\\b${name}\\b`).exec(affirmed) : null);
+  return hit ? [issue(where, 'prompt_character_in_body', `본문 카드 그림에 캐릭터 표현 "${hit[0]}" 이 있습니다. 캐릭터는 표지 · 마무리 배경에만 넣습니다 — 본문 그림은 사물 · 상징 · 그림체 사람으로 쓰세요.`)] : [];
+}
+
+/**
  * 그림 프롬프트 한 개의 코드 규칙 — 브랜딩(프로필·하이라이트)과 카드 그림(FR-MK-8)이 같이 쓴다.
  */
 export function imagePromptIssues(where: string, p: { prompt: string; filename: string }, needs: Array<[RegExp, string]>, people: PeopleRule): Issue[] {

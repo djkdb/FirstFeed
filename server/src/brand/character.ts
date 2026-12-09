@@ -267,6 +267,12 @@ export interface CharacterPrompts {
   dna: string;
   /** 프로필 사진용 — 상반신을 원 안 가운데에(동그랗게 잘려도 보이게). 2026-12-09: 프로필 사진이 캐릭터와 따로 놀았다 */
   profile: string;
+  /**
+   * 카드뉴스 배경 — 표지(글이 왼쪽 아래)와 마무리(CTA, 글이 가운데) 카드에만 캐릭터를 깐다(사용자 결정 2026-12-09).
+   * 본문 카드 그림에는 캐릭터를 넣지 않는다 — 같은 캐릭터가 매 장 나오면 글보다 눈에 띄고, 장마다 생김새가 흔들린다
+   */
+  cardCover: string;
+  cardClosing: string;
   /** 한국어 풀이(사람이 읽는 것 — 프롬프트에는 안 넣음) */
   ko: string;
   parts: PromptPart[];
@@ -295,11 +301,34 @@ export function characterPrompts(s: CharacterSpec, palette: Palette): CharacterP
     'Identical proportions, colors and details in every view.',
     `Plain white background, wide 16:9 sheet layout. ${tail(s, 'every view fully visible')} ${AVOID}`,
   ].join(' ');
+  // 카드 배경: 글자는 템플릿이 얹는다 — 글 자리를 비워 두고, 카드 그림 규칙(4:5 · 1080x1350 · no text)을 그대로 지킨다
+  const printed = s.printText.trim();
+  const cardTail = `${artStyle(s.style)?.medium === '3d' ? 'Stylized 3D character, not photorealistic.' : 'Illustrated character, not photorealistic.'} Portrait 4:5, 1080x1350, ${printed ? `no text except the letters "${printed}" on the character` : 'no text, no letters'}, no watermark, no logo.`;
+  const cardCover = [
+    dna,
+    `Instagram card-news cover background: this character with ${p['표정']}, placed in the upper-right part of the frame and filling about 45% of it.`,
+    `Set on ${p['배경']}. Keep the lower-left half calm, simple and slightly darker with no objects, because a large title will be laid over it.`,
+    p['덧붙인 말'] ? `${p['덧붙인 말']}.` : '',
+    cardTail,
+    AVOID,
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const cardClosing = [
+    dna,
+    `Instagram card-news closing card background: this character waving goodbye with ${p['표정']}, small in the lower-right corner, filling about 30% of the frame.`,
+    `Set on ${p['배경']}. Keep the center, the upper part and the bottom edge of the frame plain and empty, because a short closing message and the account name will be laid over them.`,
+    p['덧붙인 말'] ? `${p['덧붙인 말']}.` : '',
+    cardTail,
+    AVOID,
+  ]
+    .filter(Boolean)
+    .join(' ');
   const ko = parts
     .filter((x) => x.phrase)
     .map((x) => `${x.step}: ${x.picked}`)
     .join(' · ');
-  return { main, sheet, dna, profile, ko, parts };
+  return { main, sheet, dna, profile, cardCover, cardClosing, ko, parts };
 }
 
 export interface CharacterIssue {

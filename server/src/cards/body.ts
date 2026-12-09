@@ -8,7 +8,7 @@ import { env, getSetting } from '../config.ts';
 import type { AiService, JobContext } from '../ai/adapter.ts';
 import { generateChecked } from '../ai/loop.ts';
 import { loadPrompt } from '../ai/prompts.ts';
-import { cardPeopleRule, imagePromptIssues } from '../brand/visual.ts';
+import { bodyCharacterIssues, imagePromptIssues } from '../brand/visual.ts';
 import { englishTermsIn, findUngrounded, normalizeForQuote, numbersIn, quoteInSources } from '../rules/grounding.ts';
 import { datedNumberIssues, datedNumbers } from '../rules/dated.ts';
 import type { Issue, Rule } from '../rules/types.ts';
@@ -141,7 +141,8 @@ export function aiRules(c: CardContext, minQuote: number): Rule<BodyOutput>[] {
         ground(`cards.${i}`, `${x.title}\n${x.text}`);
         if (!quoteInSources(x.evidence, c.grounding.source)) out.push(issue(`cards.${i}.evidence`, 'quote_not_in_source', `근거 인용이 소재 원문에 없습니다: "${x.evidence}"`));
         else if (normalizeForQuote(x.evidence).length < minQuote) out.push(issue(`cards.${i}.evidence`, 'quote_too_short', `근거 인용이 너무 짧습니다(${minQuote}자 이상).`));
-        if (x.image) out.push(...imagePromptIssues(`cards.${i}.image`, x.image, CARD_IMAGE_NEEDS, cardPeopleRule(c.profile.presence)));
+        // 본문 그림의 사람은 그림체로, 캐릭터는 넣지 않는다(캐릭터는 표지 · 마무리 배경에만 — 사용자 결정 2026-12-09)
+        if (x.image) out.push(...imagePromptIssues(`cards.${i}.image`, x.image, CARD_IMAGE_NEEDS, 'illustrated'), ...bodyCharacterIssues(`cards.${i}.image`, x.image.prompt, c.profile.presence));
         out.push(...glossIssues(`cards.${i}`, x, c.grounding.source));
       });
       ground('closing', `${d.closing.headline}\n${d.closing.sub ?? ''}`);

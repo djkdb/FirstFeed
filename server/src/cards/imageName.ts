@@ -6,10 +6,18 @@ export function cardImageName(idx: number, filename: string): string {
   return `card-${no}${rest && rest !== '.png' ? `-${rest.replace(/^-/, '')}` : '.png'}`;
 }
 
-/** 계정 캐릭터의 고정 설명을 앞에 붙인 프롬프트 — 그림 도구는 캐릭터 이름만으로는 생김새를 모른다 */
+/**
+ * 계정 캐릭터의 고정 설명을 앞에 붙인 프롬프트 — 그림 도구는 캐릭터 이름만으로는 생김새를 모른다.
+ * 프롬프트가 캐릭터 이름을 부를 때만 붙인다: 카드뉴스의 캐릭터는 표지 · 마무리 배경에만(2026-12-09) — 본문 그림 프롬프트에 붙이면 캐릭터가 다시 끼어든다.
+ * 옛 세트(card_body v3)의 본문 그림은 이름을 불러서 그대로 붙는다
+ */
 export function withCharacter(prompt: string, character: { name: string; dna: string } | null): string {
-  return character ? `${character.name}: ${character.dna} ${prompt}` : prompt;
+  if (!character || !new RegExp(`\\b${character.name}\\b`).test(prompt)) return prompt;
+  return `${character.name}: ${character.dna} ${prompt}`;
 }
+
+/** 카드뉴스 배경 그림 파일 이름 — 표지(01) · 마무리(끝 번호) */
+export const cardBackgroundName = (idx: number, kind: 'cover' | 'closing') => `card-${String(idx + 1).padStart(2, '0')}-${kind}-bg.png`;
 
 /**
  * 고른 브랜드 팔레트 색을 그림 프롬프트 끝에 붙인다(2026-12-09 — 처음 쓰는 사람으로 뽑아 보니 프로필 · 하이라이트 그림이

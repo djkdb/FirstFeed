@@ -191,6 +191,20 @@ describe('그림 스타일 · 상징 · 새긴 글자 · 프로필 사진용(202
     expect(p.profile).toContain('small circular crop');
     expect(p.profile).not.toContain('full body visible');
   });
+  it('카드뉴스 배경: 표지 · 마무리만, 글 자리를 비우고 카드 그림 규칙(4:5 · 1080x1350 · no text)을 지킨다', () => {
+    for (const printText of ['', 'ZUN']) {
+      const p = characterPrompts({ ...defaultCharacter(), style: 'flat', printText }, palette);
+      for (const x of [p.cardCover, p.cardClosing]) {
+        expect(x).toContain(p.dna);
+        expect(x).toMatch(/4:5/);
+        expect(x).toContain('1080x1350');
+        expect(x).toMatch(/\bno text\b/);
+        expect(x).not.toMatch(/[가-힣]/);
+      }
+      expect(p.cardCover).toMatch(/lower-left half calm/);
+      expect(p.cardClosing).toMatch(/center, the upper part/);
+    }
+  });
   it('저장해 둔 옛 캐릭터(상징 · 글자 칸 없음 · 옛 그림체 id)도 읽는다', () => {
     const old = { ...defaultCharacter(), style: 'watercolor' } as Partial<CharacterSpec>;
     delete old.motifs;

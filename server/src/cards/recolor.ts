@@ -63,6 +63,28 @@ export async function redrawCover(db: Db, dataDir: string, setId: number, backgr
   return r;
 }
 
+/**
+ * 마무리(CTA) 카드만 다시 그려 저장한다 — 시안 F 의 마무리 그림 바탕(2026-12-09). background: 새로 올린 그림, 없으면 세트에 올려 둔 그림.
+ * 마무리는 표지 색 규칙을 받지 않는다(renderFrame 이 표지에만 건다). 실패하면 저장하지 않는다
+ */
+export async function redrawClosing(db: Db, dataDir: string, setId: number, background?: string): Promise<PhotoFrameResult> {
+  const x = coverInputs(db, dataDir, setId);
+  const closing = x.set.cards.find((c) => c.kind === 'closing');
+  if (!closing) throw new RecolorError(`세트 ${setId} 의 마무리 카드를 찾지 못했습니다.`);
+  const bg = background ?? (x.set.closingImage ? dataUrlOf(dataDir, x.set.closingImage) : null);
+  const r = await renderPhotoFrame(db, x.draft, x.look, closing.content, bg);
+  if (r.ok && r.png)
+    replaceCard(
+      db,
+      dataDir,
+      setId,
+      closing.idx,
+      { content: closing.content, png: r.png, render: { browser: `${r.browser.kind} ${r.browser.version}`, reference: r.browser.reference, scale: r.scale }, glosses: closing.glosses ?? [] },
+      false,
+    );
+  return r;
+}
+
 /** 지금 규칙의 색과 다른(또는 색 기록이 없는 — 규칙 전에 만든) 표지의 세트 ID */
 export function staleCovers(db: Db, dataDir: string, brandId: number): number[] {
   return listSets(db, brandId)

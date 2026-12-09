@@ -1,6 +1,6 @@
 // 카드 그림의 사람 규칙 (결정 2026-10-15 · 카드 풀이·그림 사람 규칙): C안(실사 금지 · 그림체 허용) + 캐릭터 대체 · 실존 인물 이름 금지
 import { describe, expect, it } from 'vitest';
-import { cardPeopleRule, imagePromptIssues, type PeopleRule } from './visual.ts';
+import { bodyCharacterIssues, cardPeopleRule, imagePromptIssues, type PeopleRule } from './visual.ts';
 
 const codes = (prompt: string, people: PeopleRule = 'illustrated') =>
   imagePromptIssues('cards.0.image', { prompt: `${prompt}, 4:5, 1080x1350, no text`, filename: 'card-02-x.png' }, [], people).map((i) => i.code);
@@ -54,6 +54,22 @@ describe('「보여 주는 방식」에 캐릭터가 있으면 사람 대신 캐
     expect(cardPeopleRule('괜찮다')).toBe('illustrated');
     expect(cardPeopleRule('안 한다')).toBe('illustrated');
     expect(cardPeopleRule(null)).toBe('illustrated');
+  });
+});
+
+describe('카드뉴스 본문 그림엔 캐릭터를 넣지 않는다 — 표지 · 마무리 배경에만(2026-12-09)', () => {
+  const presence = '캐릭터 ZUN(직접 만든 캐릭터 — 참고 그림을 따름)';
+  const body = (p: string, pr: string | null = presence) => bodyCharacterIssues('cards.1.image', p, pr).map((i) => i.code);
+  it('캐릭터 계정의 본문 그림이 캐릭터 · 이름 · 참고 그림을 부르면 위반', () => {
+    expect(body("Flat illustration of the character ZUN (follow the character's reference image) at a desk")).toEqual(['prompt_character_in_body']);
+    expect(body('ZUN waving next to a laptop, flat illustration')).toEqual(['prompt_character_in_body']);
+    expect(body('The mascot pointing at a chart')).toEqual(['prompt_character_in_body']);
+    expect(body('ZUN on a sofa', '안 한다 — 직접 만든 캐릭터(ZUN)로 대신한다')).toEqual(['prompt_character_in_body']); // me 프로필 스냅숏 모양
+  });
+  it('사물 · 상징 · 부정문은 통과, 캐릭터 없는 계정은 검사하지 않는다', () => {
+    expect(body('Flat illustration of a laptop with a checklist, no characters')).toEqual([]);
+    expect(body('Flat illustration of a laptop with a checklist')).toEqual([]);
+    expect(body('A cartoon character reading a book', '괜찮다')).toEqual([]);
   });
 });
 

@@ -169,6 +169,16 @@ export function cardRoutes(ai: AiService, jobs: JobStore, dataDir = env.dataDir)
         throw err;
       }
     })
+    // 마무리(CTA) 카드 그림 바탕(시안 F) — 표지 그림과 같은 길. 받으면 마무리만 다시 그린다(2026-12-09)
+    .post('/sets/:id/closing-image', async (c) => {
+      try {
+        return c.json(await applyCoverImage(db, dataDir, Number(c.req.param('id')), new Uint8Array(await c.req.arrayBuffer()), 'closing'));
+      } catch (err) {
+        if (err instanceof AssetError) return c.json(bad(`${err.message} ${err.hint}`), 400);
+        if (err instanceof CoverImageError) return c.json(bad(err.message), 400);
+        throw err;
+      }
+    })
     // 본문 카드 사진 칸(사진 칸 시안 G · I · J) — 본문은 파일 바이트 그대로, 빼기는 DELETE. 받으면 그 카드만 다시 그린다
     .post('/sets/:id/cards/:idx/photo', async (c) => {
       try {

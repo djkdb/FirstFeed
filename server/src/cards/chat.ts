@@ -163,7 +163,9 @@ async function renderOne(db: Db, c: CardContext, set: CardSet, cover: ChosenCove
   const draft = (tv && draftById(tv.draftId)) || c.template.draft;
   // 세트를 그린 판의 모양(고정 판이 그 뒤에 바뀌었어도 같은 세트는 같은 모양으로)
   const look = tv ? resolveLook(tv.look, dataDir) : c.template.look;
-  const file = content.kind === 'cover' && set.coverImage && draft.id === 'F' ? assetPath(dataDir, set.coverImage) : null;
+  // 마무리(CTA)에 올린 그림도 같이 — 채팅으로 마무리 글을 고쳐도 그림 바탕이 남게(2026-12-09)
+  const bgName = draft.id !== 'F' ? null : content.kind === 'cover' ? set.coverImage : content.kind === 'closing' ? set.closingImage : null;
+  const file = bgName ? assetPath(dataDir, bgName) : null;
   if (file && fs.existsSync(file)) {
     const url = `data:${MIME[file.split('.').pop() as ImageType]};base64,${fs.readFileSync(file).toString('base64')}`;
     return renderPhotoFrame(db, draft, look, content, url, place);

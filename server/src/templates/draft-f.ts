@@ -1,6 +1,6 @@
 // 시안 F · 그림 바탕 표지 (결정 2026-10-18 · 그림 바탕 표지, FR-MK-8 되돌림).
 // 운영 계정 게시물 구성: 그림이 카드 전체를 채우고 왼쪽 아래에 배지(칩) · 큰 제목(강조 한 줄) · 작은 안내문(부제).
-// 표지·릴스 표지만 그림을 깐다. 본문·마무리는 시안 A 글자 틀 그대로.
+// 표지·릴스 표지는 그림을 깐다. 마무리는 그림을 올렸을 때만 그림 바탕(가운데 글 · 전체 띠, 2026-12-09), 본문은 시안 A 글자 틀 그대로.
 // - 그림 위 글자: 아래쪽 어두운 그라데이션(진하기 shade). 실제로 그린 PNG 에서 글자 뒤 명암비를 재서 모자라면 진하게 다시 그린다(photo-frame.ts)
 // - 그림이 없으면 브랜드 주색 단색 바탕 — 표지 후보는 그림 프롬프트가 나오기 전에 그려지므로(결정)
 // - 배지·제목·안내문은 모두 글 칸(data-slot)이라 격자 안전 영역 검사(feed 좌우 34px · reel 위아래 240px)를 그대로 받는다
@@ -36,6 +36,11 @@ function css(look: BrandLook, s: number, w: number, h: number, o: PhotoOpts): st
 h1{font-size:${Math.round(92 * s)}px;font-weight:${weight(look.titleFont, 800)};line-height:1.16;letter-spacing:-.03em;margin-top:30px}
 .sub{margin-top:24px;font-size:${Math.round(32 * s)}px;line-height:1.45;font-weight:${weight(look.bodyFont, 500)}}
 ${photo ? photoMark(look) : `.mk{text-decoration:underline;text-decoration-thickness:.08em;text-underline-offset:.12em}`}
+/* 마무리(CTA) 그림 바탕: 글이 가운데라 띠 대신 카드 전체에 같은 진하기(사용자 결정 2026-12-09 — 캐릭터는 표지 · 마무리 배경에만) */
+.closing .shade{background:rgba(0,0,0,${shade})}
+.closing .inner{justify-content:center;align-items:center;text-align:center;padding:0 80px}
+.closing h2{font-size:${Math.round(76 * s)}px;font-weight:${weight(look.titleFont, 800)};line-height:1.22;letter-spacing:-.03em;margin-bottom:34px}
+.closing .sub{font-size:${Math.round(38 * s)}px;line-height:1.6}
 /* 릴스 표지: 격자가 위아래 240px 를 자른다 — 아래 여백을 그만큼 더 */
 .reel .inner{padding:0 80px 336px}
 .reel h1{font-size:${Math.round(112 * s)}px;line-height:1.08}
@@ -46,9 +51,23 @@ ${photo ? photoMark(look) : `.mk{text-decoration:underline;text-decoration-thick
 export const draftF: Draft = {
   id: 'F',
   name: '그림 바탕 표지',
-  description: '표지·릴스 표지는 올린 그림을 꽉 채워 깔고 왼쪽 아래에 배지·큰 제목·안내문. 그림이 없으면 주색 단색. 본문·마무리는 시안 A',
+  description: '표지·릴스 표지는 올린 그림을 꽉 채워 깔고 왼쪽 아래에 배지·큰 제목·안내문. 그림이 없으면 주색 단색. 마무리는 그림을 올리면 그림 바탕(가운데 글), 본문은 시안 A',
   html(look: BrandLook, c: FrameContent, s: number, o: PhotoOpts = {}): string {
-    if (c.kind === 'body' || c.kind === 'closing') return draftA.html(look, c, s);
+    // 마무리는 그림을 올렸을 때만 그림 바탕 — 없으면 시안 A 글자 틀 그대로(지금까지 만든 세트가 바뀌지 않게)
+    if (c.kind === 'body' || (c.kind === 'closing' && !o.background)) return draftA.html(look, c, s);
+    if (c.kind === 'closing') {
+      const { width, height } = FRAME_SIZE.closing;
+      const sub = c.sub
+        ? `<div class="sub" data-slot="sub" data-max-lines="2" data-on-photo>${textToHtml(c.sub)}</div>`
+        : look.handle
+          ? `<div class="sub" data-slot="handle" data-max-lines="1" data-on-photo>@${esc(look.handle)}</div>`
+          : '';
+      const card = `<div data-card class="closing"><div class="bg"></div><div class="shade"></div><div class="inner">
+        <h2 class="title" data-slot="headline" data-max-lines="3" data-on-photo>${textToHtml(c.headline)}</h2>
+        ${sub}
+      </div></div>`;
+      return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><style>${css(look, s, width, height, o)}</style></head><body>${card}</body></html>`;
+    }
     const { width, height } = FRAME_SIZE[c.kind];
     const photo = o.background ? `<div class="bg"></div><div class="shade"></div>` : '';
     // data-on-photo: 그림 위에 올라가는 글 칸 — 렌더링이 이 칸들의 글자 뒤 명암비를 잰다

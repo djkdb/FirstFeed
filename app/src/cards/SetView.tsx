@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { InferResponseType } from 'hono/client';
 import { api } from '../api.ts';
 import { notifyChanged } from '../changed.ts';
-import { cardImageName, withCharacter } from '../../../server/src/cards/imageName.ts';
+import { cardBackgroundName, cardImageName, withCharacter } from '../../../server/src/cards/imageName.ts';
 import { PremadeBadge } from '../premade.tsx';
 import { TistoryPanel } from '../blog/TistoryPanel.tsx';
 import { PublishPanel } from './PublishPanel.tsx';
@@ -124,11 +124,12 @@ function RewriteLine({ setId, createdAt }: { setId: number; createdAt: string })
 export function SetView({ setId }: { setId: number }) {
   const [set, setSet] = useState<{
     coverImage: string | null;
+    closingImage?: string | null;
     createdAt: string;
     cards: Array<{ idx: number; kind: string; pngFile: string; edited: boolean; evidence: string | null; photo?: string | null; image: { prompt: string; filename: string } | null; glosses: Array<{ sentence: string; term: string; checkedAt?: string | null }> | null; render: { scale: number; browser: string; reference: boolean } }>;
   } | null>(null);
-  /** 계정 캐릭터(있으면) — 그림 프롬프트를 복사할 때 고정 설명을 앞에 붙인다 */
-  const [character, setCharacter] = useState<{ name: string; dna: string } | null>(null);
+  /** 계정 캐릭터(있으면) — 표지 · 마무리 배경 프롬프트(카드뉴스의 캐릭터는 이 두 장에만, 2026-12-09). 옛 세트 본문 그림이 이름을 부르면 고정 설명도 앞에 */
+  const [character, setCharacter] = useState<{ name: string; dna: string; cardCover: string; cardClosing: string } | null>(null);
   const [draftId, setDraftId] = useState<string | null>(null);
   /** 이 세트의 시안에 본문 사진 칸이 있는가 (G · I · J) */
   const [bodyPhoto, setBodyPhoto] = useState(false);
@@ -145,7 +146,7 @@ export function SetView({ setId }: { setId: number }) {
         .then((r) => r.json() as Promise<{ set?: unknown; draftId?: string | null; bodyPhoto?: boolean; source?: { body?: string | null; memo?: string | null } | null }>)
         .then((b) => {
           setSet((b.set as never) ?? null);
-          setCharacter((b as { character?: { name: string; dna: string } | null }).character ?? null);
+          setCharacter((b as { character?: { name: string; dna: string; cardCover: string; cardClosing: string } | null }).character ?? null);
           setDraftId(b.draftId ?? null);
           setBodyPhoto(b.bodyPhoto === true);
           setSourceTexts([b.source?.body, b.source?.memo].filter((x): x is string => !!x));
@@ -157,14 +158,16 @@ export function SetView({ setId }: { setId: number }) {
     void load();
   }, [load]);
   // 그림 바탕 표지(시안 F): 그림 프롬프트로 만든 그림을 올리면 표지만 다시 그린다. 본문은 파일 바이트라 RPC 대신 fetch
-  const uploadCover = async (file: File) => {
+  // 마무리(CTA)도 같은 길 — 카드뉴스의 캐릭터 배경은 표지 · 마무리에만(2026-12-09)
+  const uploadCover = async (file: File, which: 'cover' | 'closing' = 'cover') => {
     setBusy(true);
     setMsg(null);
+    const label = which === 'cover' ? '표지' : '마무리 카드';
     try {
-      const r = await fetch(`/api/cards/sets/${setId}/cover-image`, { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: file });
+      const r = await fetch(`/api/cards/sets/${setId}/${which}-image`, { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: file });
       const b = (await r.json()) as { ok?: boolean; shade?: number | null; problems?: string[]; error?: string };
-      if (b.ok) setMsg({ ok: true, text: `표지를 그림 바탕으로 다시 그렸어요${b.shade ? ` (글자 뒤 띠 진하기 ${Math.round(b.shade * 100)}%)` : ''}.` });
-      else setMsg({ ok: false, text: b.error ?? b.problems?.join(' ') ?? '표지를 다시 그리지 못했습니다.' });
+      if (b.ok) setMsg({ ok: true, text: `${label}를 그림 바탕으로 다시 그렸어요${b.shade ? ` (글자 뒤 띠 진하기 ${Math.round(b.shade * 100)}%)` : ''}.` });
+      else setMsg({ ok: false, text: b.error ?? b.problems?.join(' ') ?? `${label}를 다시 그리지 못했습니다.` });
       await load();
     } finally {
       setBusy(false);
@@ -201,6 +204,15 @@ export function SetView({ setId }: { setId: number }) {
             <input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={(e) => e.target.files?.[0] && void uploadCover(e.target.files[0])} />
           </label>
           <span className="muted">{set.coverImage ? '그림 바탕 표지예요. 다른 그림을 올리면 바꿔요.' : '아직 그림이 없어 단색 표지예요.'}</span>
+        </div>
+      )}
+      {draftId === 'F' && (
+        <div className="actions small">
+          <label>
+            마무리 그림 올리기{' '}
+            <input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={(e) => (e.target.files?.[0] && void uploadCover(e.target.files[0], 'closing'), (e.target.value = ''))} />
+          </label>
+          <span className="muted">{set.closingImage ? '그림 바탕 마무리예요.' : '마무리는 글만 있는 카드예요.'}</span>
         </div>
       )}
       {msg && <p className={`status ${msg.ok ? 'ok' : 'error'} small`}>{msg.text}</p>}
@@ -249,11 +261,25 @@ export function SetView({ setId }: { setId: number }) {
             {c.glosses?.map((g) => (
               <GlossItem key={g.sentence} setId={setId} idx={c.idx} gloss={g} onChanged={() => (void load(), notifyChanged())} />
             ))}
+            {character && (c.kind === 'cover' || c.kind === 'closing') && (
+              <details className="small">
+                <summary>
+                  캐릭터 배경 프롬프트 · {cardBackgroundName(c.idx, c.kind)}
+                </summary>
+                <pre>{c.kind === 'cover' ? character.cardCover : character.cardClosing}</pre>
+                <p className="muted">
+                  캐릭터 {character.name} 은 표지 · 마무리 배경에만 넣어요. 글 자리는 비워 두게 했어요 — 만든 그림을 {draftId === 'F' ? '위 「그림 올리기」로 올리면 배경으로 깔려요' : '그림 바탕 시안(F)으로 고정한 세트에서 배경으로 올릴 수 있어요'}.
+                </p>
+                <button type="button" className="small" onClick={() => void navigator.clipboard.writeText(c.kind === 'cover' ? character.cardCover : character.cardClosing).then(() => setMsg({ ok: true, text: '배경 프롬프트를 복사했어요.' }))}>
+                  복사
+                </button>
+              </details>
+            )}
             {c.image && (
               <details className="small">
                 <summary>그림 프롬프트 · {cardImageName(c.idx, c.image.filename)}</summary>
                 <pre>{withCharacter(c.image.prompt, character)}</pre>
-                {character && <p className="muted">캐릭터 {character.name} 의 고정 설명을 앞에 붙였어요 — 그림 도구가 생김새를 알게. 캐릭터 시트 그림이 있으면 참고 그림으로 같이 넣으세요.</p>}
+                {character && withCharacter(c.image.prompt, character) !== c.image.prompt && <p className="muted">캐릭터 {character.name} 의 고정 설명을 앞에 붙였어요 — 그림 도구가 생김새를 알게. 캐릭터 시트 그림이 있으면 참고 그림으로 같이 넣으세요.</p>}
                 <button type="button" className="small" onClick={() => void navigator.clipboard.writeText(withCharacter(c.image!.prompt, character)).then(() => setMsg({ ok: true, text: '그림 프롬프트를 복사했어요.' }))}>
                   복사
                 </button>

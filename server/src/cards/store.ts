@@ -147,6 +147,8 @@ export function getSet(db: Db, id: number) {
     edited: Number(r.edited) === 1,
     /** 그림 바탕 표지에 올린 그림(data/brand-assets 안 이름) — 없으면 null */
     coverImage: (r.cover_image as string | null) ?? null,
+    /** 마무리(CTA) 카드에 올린 그림(시안 F) — 없으면 null */
+    closingImage: (r.closing_image as string | null) ?? null,
     createdAt: String(r.created_at),
     cards,
   };
@@ -220,4 +222,8 @@ export function setCardPhoto(db: Db, setId: number, idx: number, name: string | 
 
 export function setCoverImage(db: Db, setId: number, name: string): void {
   db.prepare('UPDATE card_sets SET cover_image = ? WHERE id = ?').run(name, setId);
+}
+
+export function setClosingImage(db: Db, setId: number, name: string): void {
+  db.prepare('UPDATE card_sets SET closing_image = ? WHERE id = ?').run(name, setId);
 }

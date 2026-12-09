@@ -442,7 +442,8 @@ export const DEFAULTS = {
     // 새 판으로 다시 잰 것: 2026-10-21-cards-real-v3.md · -gen-v3.md — 세트 저장/실패 실제 소재 5/1(옛 판 6/0) · AI 생성 6/0(옛 판 5/1),
     // 표지 약속 빠짐은 0 으로(목적 달성), 실제 소재에서 이어 붙인 인용이 늘어 원인은 확인 못 함 — 활성 판은 그대로 둔다(devlog 2026-10-18-03).
     // 감상: 2026-10-20-feeling-review*.md(v3·v1 놓침 → v4·v2 잡음, 과잉 0)
-    card_body: 'v3',
+    // card_body v3 → v4(2026-12-09, 사용자 결정): 본문 그림에 계정 캐릭터를 넣지 않는다 — 캐릭터는 표지 · 마무리 배경에만(코드가 프롬프트를 만든다)
+    card_body: 'v4',
     card_body_review: 'v4',
     // v1 → v2(2026-11-30, FR-MK-7 댓글 유도): AI 생성 가상 사용자의 카드 세트 2개(3회 + 2회) — 마지막 줄이 질문 v1 0/5 · v2 5/5, 재작성 1 → 0, 미끼 0.
     // 규칙 publish.captionCommentPrompt 와 짝(tests/results/2026-11-30-caption-comment-v1-v2.md · -set2.md)

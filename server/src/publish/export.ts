@@ -18,7 +18,7 @@ import { uncheckedGlosses } from '../cards/gloss-check.ts';
 import { getSet, rendersDir } from '../cards/store.ts';
 import { addExport, captionText, getCaption, getExport } from './store.ts';
 import { accountCharacter } from '../brand/characterStore.ts';
-import { cardImageName, withCharacter } from '../cards/imageName.ts';
+import { cardBackgroundName, cardImageName, withCharacter } from '../cards/imageName.ts';
 
 const BRAND_ID = 1; // 브랜드 여러 개(FR-AC-3)는 F 범위
 
@@ -91,11 +91,17 @@ export function exportSet(db: Db, dataDir: string, setId: number, now: Date = ne
     fs.writeFileSync(path.join(dir, '캡션.txt'), `${captionText(caption)}\n`);
     files.push('캡션.txt');
   }
-  // 파일 이름은 카드 번호에 맞추고, 계정 캐릭터가 있으면 고정 설명을 앞에 붙인다(그림 도구가 생김새를 알게)
+  // 파일 이름은 카드 번호에 맞추고, 옛 세트의 본문 그림이 캐릭터 이름을 부르면 고정 설명을 앞에 붙인다(그림 도구가 생김새를 알게).
+  // 계정 캐릭터는 표지 · 마무리 배경에만 — 그 두 장의 배경 프롬프트를 맨 앞에(사용자 결정 2026-12-09)
   const character = accountCharacter(db, BRAND_ID);
-  const prompts = set.cards.filter((c) => c.image).map((c) => `${String(c.idx + 1).padStart(2, '0')}번 카드 · ${cardImageName(c.idx, c.image!.filename)}\n${withCharacter(c.image!.prompt, character)}\n`);
+  const no = (idx: number) => String(idx + 1).padStart(2, '0');
+  const closing = set.cards.find((c) => c.kind === 'closing');
+  const backgrounds = character
+    ? [`${no(0)}번 카드(표지) 배경 · ${cardBackgroundName(0, 'cover')}\n${character.cardCover}\n`, ...(closing ? [`${no(closing.idx)}번 카드(마무리) 배경 · ${cardBackgroundName(closing.idx, 'closing')}\n${character.cardClosing}\n`] : [])]
+    : [];
+  const prompts = [...backgrounds, ...set.cards.filter((c) => c.image).map((c) => `${no(c.idx)}번 카드 · ${cardImageName(c.idx, c.image!.filename)}\n${withCharacter(c.image!.prompt, character)}\n`)];
   if (prompts.length) {
-    const head = character ? `캐릭터 ${character.name} 의 고정 설명을 프롬프트 앞에 붙였어요 — 같은 캐릭터로 나오게, 캐릭터 시트 그림이 있으면 참고 그림으로 같이 넣으세요.\n\n` : '';
+    const head = character ? `캐릭터 ${character.name} 은 표지 · 마무리 배경에만 넣어요 — 고정 설명이 프롬프트 앞에 있어 같은 캐릭터로 나와요. 캐릭터 시트 그림이 있으면 참고 그림으로 같이 넣으세요.\n\n` : '';
     fs.writeFileSync(path.join(dir, '그림-프롬프트.txt'), `# 카드 그림 프롬프트 — 그림 생성 도구에 붙여 넣어 만드세요\n${head ? `\n${head}` : '\n'}${prompts.join('\n')}`);
     files.push('그림-프롬프트.txt');
   }

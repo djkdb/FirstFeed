@@ -87,17 +87,19 @@ describe('본문 카드 (FR-MK-1·2·8)', () => {
     expect(provider.calls[1]!.prompt).toContain('[count_mismatch]');
   }, 60_000);
 
-  it('근거 인용이 원문에 없거나, 원문 밖 숫자·사람 그림이면 다시 쓴다 (me 는 캐릭터 계정이라 사람 대신 캐릭터)', async () => {
+  it('근거 인용이 원문에 없거나, 원문 밖 숫자 · 사진 같은 사람 · 본문 그림의 캐릭터면 다시 쓴다 (캐릭터는 표지 · 마무리 배경에만 — 2026-12-09)', async () => {
     const bad = structuredClone(BODY);
     bad.cards[0]!.evidence = '태그를 쓰면 정리가 빨라진다.';
     bad.cards[1]!.text = '검색이 3배 빨라졌어요.'; // 3 은 쪽 번호와 같지만 쪽 번호는 구조 숫자가 아니다 — 걸려야 한다
     bad.cards[2]!.image = { prompt: 'A smiling woman holding a phone, 4:5, 1080x1350, no text', filename: 'card-04-share.png' };
+    bad.cards[3]!.image = { prompt: "Flat illustration of the character ZUN (follow the character's reference image) at a desk, 4:5, 1080x1350, no text", filename: 'card-05-desk.png' };
     const { ai, dataDir, sourceId, provider } = await setup([{ structured: bad }, { structured: BODY }, noIssues]);
     await generateBody(ai, 1, { sourceId, cover, requested: null, coverJobId: null }, undefined, dataDir);
     const p = provider.calls[1]!.prompt;
     expect(p).toContain('[quote_not_in_source]');
     expect(p).toContain('[number_not_in_source]');
-    expect(p).toContain('[prompt_person_not_character]'); // me 의 「보여 주는 방식」: 캐릭터(ZUN) — 결정 2026-10-15
+    expect(p).toContain('[prompt_realistic_person]'); // 그림체 표현 없는 사람
+    expect(p).toContain('[prompt_character_in_body]'); // me 의 「보여 주는 방식」: 캐릭터(ZUN) — 본문 그림엔 넣지 않는다
   }, 60_000);
 
   it('card_body v2: 소재 밖 풀이 문장 표시를 세트와 함께 저장하고, 소재에 없는 용어를 풀이하면 다시 쓴다 (결정 2026-10-15)', async () => {
@@ -174,6 +176,27 @@ describe('본문 카드 (FR-MK-1·2·8)', () => {
     const a = await setup([{ structured: BODY }, noIssues]); // 시안 A 세트
     const ra = await generateBody(a.ai, 1, { sourceId: a.sourceId, cover, requested: null, coverJobId: null }, undefined, a.dataDir);
     await expect(applyCoverImage(a.db, a.dataDir, (ra as { setId: number }).setId, light)).rejects.toThrow(/시안 A/);
+  }, 120_000);
+
+  it('시안 F: 마무리(CTA)에 그림을 올리면 마무리만 그림 바탕으로 다시 그린다 — 표지 · 본문은 그대로 (2026-12-09)', async () => {
+    const s = await seedBrand('me', 'real', 'F');
+    const sourceId = addTestSource(s.db, SOURCE);
+    const ai = new AiService({ db: s.db, provider: new FakeProvider([{ structured: BODY }, noIssues]) });
+    const setId = ((await generateBody(ai, 1, { sourceId, cover, requested: null, coverJobId: null }, undefined, s.dataDir)) as { setId: number }).setId;
+    const dir = rendersDir(s.dataDir, setId);
+    const before = getSet(s.db, setId)!;
+    const last = before.cards.find((c) => c.kind === 'closing')!;
+    const file = (idx: number, kind: string) => path.join(dir, `${String(idx + 1).padStart(2, '0')}-${kind}.png`);
+    const closingBefore = fs.readFileSync(file(last.idx, 'closing'));
+    const coverBefore = fs.readFileSync(file(0, 'cover'));
+    const img = fs.readFileSync(path.join(env.repoRoot, 'tests/fixtures/generated/images/light.png'));
+    const done = await applyCoverImage(s.db, s.dataDir, setId, img, 'closing');
+    expect(done).toMatchObject({ ok: true });
+    const set = getSet(s.db, setId)!;
+    expect(set.closingImage).toMatch(/^closing-.+\.png$/);
+    expect(set.coverImage).toBeNull();
+    expect(fs.readFileSync(file(last.idx, 'closing')).equals(closingBefore)).toBe(false);
+    expect(fs.readFileSync(file(0, 'cover')).equals(coverBefore)).toBe(true);
   }, 120_000);
 
   it('card_body v3: 프롬프트에 「표지가 꺼낸 사실」 목록이 들어가고, 본문이 빠뜨리면 다시 쓴다 (결정 2026-10-18 · A)', async () => {

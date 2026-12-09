@@ -110,7 +110,8 @@ export async function renderPhotoFrame(
 ): Promise<PhotoFrameResult> {
   // 본문 사진 칸(bodyPhoto 시안): 사진은 글 뒤가 아니라 따로 칸이라 띠 · 명암비 단계가 없다 — 한 번 그린다
   if (background && content.kind === 'body' && draft.bodyPhoto) return { ...(await renderFrame(db, draft, look, content, { ...opts, photo: { background } })), shade: null, shadeTries: [] };
-  if (!background || (content.kind !== 'cover' && content.kind !== 'reel_cover')) return { ...(await renderFrame(db, draft, look, content, opts)), shade: null, shadeTries: [] };
+  // 그림 바탕은 표지 · 릴스 표지 · 마무리(CTA, 그림을 올린 시안만 — 2026-12-09)
+  if (!background || (content.kind !== 'cover' && content.kind !== 'reel_cover' && content.kind !== 'closing')) return { ...(await renderFrame(db, draft, look, content, opts)), shade: null, shadeTries: [] };
   const min = getSetting(db, 'render.photoMinContrast');
   const steps = getSetting(db, 'render.photoShadeSteps');
   const shadeTries: PhotoFrameResult['shadeTries'] = [];

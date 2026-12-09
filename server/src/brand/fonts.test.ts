@@ -7,9 +7,9 @@ import { env } from '../config.ts';
 import { FONTS } from './fonts.ts';
 
 describe('폰트 목록 (FR-BR-3)', () => {
-  it('19종(2026-11-19 검은고딕 + 7종, 2026-11-20 카페24 2종 · 나눔스퀘어), id 가 겹치지 않고 모두 OFL 1.1', () => {
-    expect(FONTS).toHaveLength(19);
-    expect(new Set(FONTS.map((f) => f.id)).size).toBe(19);
+  it('29종(2026-11-19 검은고딕 + 7종, 2026-11-20 카페24 2종 · 나눔스퀘어, 2026-12-09 손글씨 · 필기체 10종), id 가 겹치지 않고 모두 OFL 1.1', () => {
+    expect(FONTS).toHaveLength(29);
+    expect(new Set(FONTS.map((f) => f.id)).size).toBe(29);
     expect(FONTS.every((f) => f.license.name === 'SIL OFL 1.1')).toBe(true);
   });
 
@@ -27,7 +27,8 @@ describe('폰트 목록 (FR-BR-3)', () => {
     expect(text).toMatch(/SIL Open Font License, Version 1\.1/);
     expect(text).toContain(f.license.copyright.replace(/\.$/, ''));
     // 예약 이름은 「Reserved Font Name Pretendard」 또는 「Reserved Font Name <Gmarket Sans Font>」 모양
-    if (f.license.reservedFontName) expect(text.replace(/[<>]/g, '')).toContain(`Reserved Font Name ${f.license.reservedFontName}`);
+    // 「Reserved Font Name 'Dancing Script'」처럼 따옴표로 감싼 것도 있다
+    if (f.license.reservedFontName) expect(text.replace(/[<>'"]/g, '')).toContain(`Reserved Font Name ${f.license.reservedFontName}`);
     else expect(text).not.toMatch(/with Reserved Font Name/);
   });
 
@@ -39,6 +40,11 @@ describe('폰트 목록 (FR-BR-3)', () => {
       expect(fontFiles.sort(), f.id).toEqual(Object.keys(f.source.files).sort());
       for (const [name, sum] of Object.entries(f.source.files)) expect(createHash('sha256').update(fs.readFileSync(path.join(dir, name))).digest('hex'), `${f.id}/${name}`).toBe(sum);
     }
+  });
+
+  it('영문 필기체(한글 없음)는 포인트 전용 — 제목 · 본문으로 골라 한글이 대체 글꼴로 찍히지 않게', () => {
+    for (const f of FONTS.filter((x) => x.latinOnly)) expect(f.roles, f.id).toEqual(['accent']);
+    expect(FONTS.filter((f) => f.roles.includes('accent') && !f.latinOnly).length).toBeGreaterThanOrEqual(3);
   });
 
   it('npm 패키지는 package.json 에 정확한 버전으로 고정돼 있다 — 같은 입력이면 같은 렌더링 (PRD 9장 일관성)', () => {

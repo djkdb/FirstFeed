@@ -30,6 +30,20 @@ export function loadBrandFonts(): Promise<void> {
       import('@fontsource/hahmlet/400.css'),
       import('@fontsource/hahmlet/700.css'),
       import('@fontsource/nanum-pen-script/400.css'),
+      // 손글씨 · 필기체(2026-12-09) — 글꼴 고르기 견본에 실제 모양이 보이게
+      import('@fontsource/gaegu/400.css'),
+      import('@fontsource/gaegu/700.css'),
+      import('@fontsource/east-sea-dokdo/400.css'),
+      import('@fontsource/nanum-brush-script/400.css'),
+      import('@fontsource/hi-melody/400.css'),
+      import('@fontsource/gamja-flower/400.css'),
+      import('@fontsource/diphylleia/400.css'),
+      import('@fontsource/caveat/400.css'),
+      import('@fontsource/caveat/700.css'),
+      import('@fontsource/ms-madi/400.css'),
+      import('@fontsource/dancing-script/400.css'),
+      import('@fontsource/dancing-script/700.css'),
+      import('@fontsource/pinyon-script/400.css'),
     ]);
     // CSS 가 없는 폰트는 FontFace 로 직접 등록한다 (SUIT · 원티드 산스: 패키지 CSS 를 안 씀, 페이퍼로지 · G마켓 산스: 레포의 public/fonts)
     const faces = [

@@ -112,7 +112,7 @@ export function reelRoutes(ai: AiService, jobs: JobStore, dataDir = env.dataDir,
       },
     )
     .get('/', async (c) =>
-      c.json({ reels: listReels(db, BRAND_ID), brand: reelBrand(db, BRAND_ID), guide: guide(), fonts: FONTS.map((f) => ({ id: f.id, name: f.name })), whisper: await hasWhisper({ recheckSeconds: getSetting(db, 'reels.whisperRecheckSeconds') }), browser: remotionBrowser() !== null, motionLimits: getSetting(db, 'reels.motion') }),
+      c.json({ reels: listReels(db, BRAND_ID), brand: reelBrand(db, BRAND_ID), guide: guide(), fonts: FONTS.filter((f) => !f.latinOnly).map((f) => ({ id: f.id, name: f.name })), whisper: await hasWhisper({ recheckSeconds: getSetting(db, 'reels.whisperRecheckSeconds') }), browser: remotionBrowser() !== null, motionLimits: getSetting(db, 'reels.motion') }),
     )
     .post(
       '/',

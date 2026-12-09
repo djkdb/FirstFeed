@@ -2,7 +2,8 @@
 // 결정(CLAUDE.md 2026-10-14): OFL 만, 8종 × 굵기 2개, npm 패키지 위주(2026-11-19 검은고딕을 더해 9종 → 같은 날 7종 더해 16종, 2026-11-20 카페24 2종 · 나눔스퀘어 더해 19종). 각 항목은 넣을 때 라이선스 파일 원문을 확인했다 (2026-10-14).
 // AI(brand_visual)는 이 목록의 id 로만 고르고, 코드가 목록 밖 id 를 막는다.
 
-export type FontRole = 'title' | 'body';
+// accent = 포인트 손글씨(2026-12-09): 제목 · 본문이 아니라 시안의 짧은 장식(동그라미 옆 한마디 · 사진 설명 · 서명)에만 쓴다
+export type FontRole = 'title' | 'body' | 'accent';
 
 export interface FontEntry {
   id: string;
@@ -13,7 +14,9 @@ export interface FontEntry {
   roles: FontRole[];
   /** 앱이 불러오는 굵기 */
   weights: number[];
-  style: 'sans' | 'serif' | 'display';
+  style: 'sans' | 'serif' | 'display' | 'hand';
+  /** 한글이 없는 영문 글꼴 — 포인트 칸에서도 시안이 고정으로 넣는 영문 낱말(아이디 · note · No.01)에만 쓴다. 한글 글에 쓰면 대체 글꼴로 찍힌다 */
+  latinOnly?: boolean;
   license: { name: 'SIL OFL 1.1'; copyright: string; reservedFontName: string | null };
   /** OFL 밖에 덧붙은 안내(있을 때만) — 글꼴 목록 화면에 그대로 보인다 */
   noticeKo?: string;
@@ -182,7 +185,7 @@ export const FONTS: FontEntry[] = [
     id: 'nanum-pen-script',
     name: '나눔손글씨 펜',
     family: 'Nanum Pen Script',
-    roles: ['title'],
+    roles: ['title', 'accent'],
     weights: [400],
     style: 'display',
     license: { name: OFL, copyright: 'Copyright © 2010 NHN Corporation', reservedFontName: null },
@@ -287,11 +290,120 @@ export const FONTS: FontEntry[] = [
       },
     },
   },
+  // ── 2026-12-09 손글씨 · 필기체 10종(사용자 「요즘 감각적이고 느낌 있는 필기체 받아와 줘」). 모두 @fontsource 5.3.1 의 LICENSE 원문으로 OFL 1.1 · 저작권 줄 · 예약 이름 확인.
+  // 한글 6종은 제목 + 포인트, 영문 4종은 포인트 전용(latinOnly). 카페24 손글씨 · 클로바 나눔손글씨 · 학교안심 · 마포 · 온글잎은 공식 OFL 원문을 못 열어 넣지 않음, Homemade Apple 은 Apache-2.0
+  {
+    id: 'gaegu',
+    name: '개구',
+    family: 'Gaegu',
+    roles: ['title', 'accent'],
+    weights: [400, 700],
+    style: 'hand',
+    license: { name: OFL, copyright: 'Copyright 2018 The Gaegu Project Authors', reservedFontName: null },
+    source: { kind: 'npm', package: '@fontsource/gaegu', version: '5.3.1', licenseFile: 'LICENSE' },
+  },
+  {
+    id: 'east-sea-dokdo',
+    name: '동해 독도',
+    family: 'East Sea Dokdo',
+    roles: ['title', 'accent'],
+    weights: [400],
+    style: 'hand',
+    license: { name: OFL, copyright: 'Copyright (c) YoonDesign Inc. All Rights Reserved.', reservedFontName: null },
+    source: { kind: 'npm', package: '@fontsource/east-sea-dokdo', version: '5.3.1', licenseFile: 'LICENSE' },
+  },
+  {
+    id: 'nanum-brush-script',
+    name: '나눔손글씨 붓',
+    family: 'Nanum Brush Script',
+    roles: ['title', 'accent'],
+    weights: [400],
+    style: 'hand',
+    license: { name: OFL, copyright: 'Copyright © 2010 NHN Corporation. All rights reserved.', reservedFontName: null },
+    source: { kind: 'npm', package: '@fontsource/nanum-brush-script', version: '5.3.1', licenseFile: 'LICENSE' },
+  },
+  {
+    id: 'hi-melody',
+    name: '하이멜로디',
+    family: 'Hi Melody',
+    roles: ['title', 'accent'],
+    weights: [400],
+    style: 'hand',
+    license: { name: OFL, copyright: 'Copyright (c) YoonDesign Inc. All Rights Reserved.', reservedFontName: null },
+    source: { kind: 'npm', package: '@fontsource/hi-melody', version: '5.3.1', licenseFile: 'LICENSE' },
+  },
+  {
+    id: 'gamja-flower',
+    name: '감자꽃',
+    family: 'Gamja Flower',
+    roles: ['title', 'accent'],
+    weights: [400],
+    style: 'hand',
+    license: { name: OFL, copyright: 'Copyright (c) YoonDesign Inc. All Rights Reserved.', reservedFontName: null },
+    source: { kind: 'npm', package: '@fontsource/gamja-flower', version: '5.3.1', licenseFile: 'LICENSE' },
+  },
+  {
+    id: 'diphylleia',
+    name: '산하엽',
+    family: 'Diphylleia',
+    roles: ['title'],
+    weights: [400],
+    style: 'serif',
+    license: { name: OFL, copyright: 'Copyright 2022 The Diphylleia Project Authors', reservedFontName: null },
+    source: { kind: 'npm', package: '@fontsource/diphylleia', version: '5.3.1', licenseFile: 'LICENSE' },
+  },
+  {
+    id: 'caveat',
+    name: 'Caveat',
+    family: 'Caveat',
+    roles: ['accent'],
+    weights: [400, 700],
+    style: 'hand',
+    latinOnly: true,
+    license: { name: OFL, copyright: 'Copyright 2014 The Caveat Project Authors', reservedFontName: null },
+    source: { kind: 'npm', package: '@fontsource/caveat', version: '5.3.1', licenseFile: 'LICENSE' },
+  },
+  {
+    id: 'ms-madi',
+    name: 'Ms Madi',
+    family: 'Ms Madi',
+    roles: ['accent'],
+    weights: [400],
+    style: 'hand',
+    latinOnly: true,
+    license: { name: OFL, copyright: 'Copyright 2018 The Ms Madi Project Authors', reservedFontName: null },
+    source: { kind: 'npm', package: '@fontsource/ms-madi', version: '5.3.1', licenseFile: 'LICENSE' },
+  },
+  {
+    id: 'dancing-script',
+    name: 'Dancing Script',
+    family: 'Dancing Script',
+    roles: ['accent'],
+    weights: [400, 700],
+    style: 'hand',
+    latinOnly: true,
+    license: { name: OFL, copyright: 'Copyright 2016 The Dancing Script Project Authors', reservedFontName: 'Dancing Script' },
+    source: { kind: 'npm', package: '@fontsource/dancing-script', version: '5.3.1', licenseFile: 'LICENSE' },
+  },
+  {
+    id: 'pinyon-script',
+    name: 'Pinyon Script',
+    family: 'Pinyon Script',
+    roles: ['accent'],
+    weights: [400],
+    style: 'hand',
+    latinOnly: true,
+    license: { name: OFL, copyright: 'Copyright 2022 The PinyonScript Project Authors', reservedFontName: null },
+    source: { kind: 'npm', package: '@fontsource/pinyon-script', version: '5.3.1', licenseFile: 'LICENSE' },
+  },
 ];
 
 export const fontById = (id: string): FontEntry | undefined => FONTS.find((f) => f.id === id);
 
 /** 프롬프트에 넣을 목록 (id · 이름 · 어울리는 쓰임 · 느낌) */
 export function formatFontsForPrompt(): string {
-  return FONTS.map((f) => `- ${f.id}: ${f.name} (${f.roles.map((r) => (r === 'title' ? '제목' : '본문')).join('·')}, ${f.style})`).join('\n');
+  // AI 는 제목 · 본문 짝만 고른다 — 포인트 전용(영문 필기체)은 목록에서 빼 입력을 줄인다
+  return FONTS.filter((f) => f.roles.some((r) => r !== 'accent'))
+    .map((f) => `- ${f.id}: ${f.name} (${f.roles.filter((r) => r !== 'accent').map((r) => (r === 'title' ? '제목' : '본문')).join('·')}, ${f.style})`)
+    .join('\n');
 }

@@ -27,6 +27,20 @@ const TABS: Array<[Tab, string]> = [
   ['bg', '배경'],
 ];
 const LAST = 'firstfeed.reels.last';
+/**
+ * 기본 모드 · 고급 편집(2026-12-09 — 외부 평가: 「초보자용 시작 도구가 아니라 전문 영상 편집기 같다」).
+ * 기본 = 대본 → 장면마다 찍은 것 넣기 → 영상 뽑기 순서만(속성 · 타임라인 숨김), 고급 = 지금까지의 편집 화면 전부.
+ * 처음엔 기본. 고른 모드는 테마처럼 이 컴퓨터의 브라우저에 기억한다
+ */
+const MODE = 'firstfeed.reels.mode';
+type Mode = 'basic' | 'advanced';
+const readMode = (): Mode => {
+  try {
+    return localStorage.getItem(MODE) === 'advanced' ? 'advanced' : 'basic';
+  } catch {
+    return 'basic';
+  }
+};
 /** 릴스가 하나도 없을 때 처음 하나 만들기 — 개발 모드는 첫 효과를 두 번 돌려서 두 개가 생겼다(화면 확인 2026-11-06). 한 번만 부르게 */
 let creatingFirst: ReturnType<typeof reelApi.create> | null = null;
 
@@ -105,6 +119,15 @@ export function ReelsPage() {
   const [page, setPage] = useState<PageState | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('text');
+  const [mode, setModeState] = useState<Mode>(readMode);
+  const setMode = (m: Mode) => {
+    setModeState(m);
+    try {
+      localStorage.setItem(MODE, m);
+    } catch {
+      /* 기억 못 해도 동작 */
+    }
+  };
   const [frame, setFrame] = useState(0);
   const [sel, setSel] = useState<Sel | null>(null);
   const [scope, setScope] = useState<'one' | 'all'>('one');
@@ -181,7 +204,7 @@ export function ReelsPage() {
 
   return (
     <EditorCtx.Provider value={ctx!}>
-      <div className="reels">
+      <div className={`reels ${mode}`}>
         <header className="reels-top">
           <select value={reelId} onChange={(e) => open(Number(e.target.value))}>
             {page.reels.map((x) => (
@@ -204,6 +227,10 @@ export function ReelsPage() {
           <input className="name" value={doc.name} aria-label="릴스 이름" onFocus={() => ed.checkpoint()} onChange={(e) => ed.update((q) => ({ ...q, name: e.target.value }), false)} />
           <span className={`save ${ed.saveState}`} title={ed.saveError ?? ''}>{ed.saveState === 'saved' ? '저장됨' : ed.saveState === 'saving' ? '저장 중…' : `저장 실패 ${ed.saveError ?? ''}`}</span>
           <span className="grow" />
+          <span className="seg small" role="group" aria-label="편집 모드">
+            <button className={mode === 'basic' ? 'on' : ''} aria-pressed={mode === 'basic'} onClick={() => setMode('basic')}>기본</button>
+            <button className={mode === 'advanced' ? 'on' : ''} aria-pressed={mode === 'advanced'} onClick={() => setMode('advanced')}>고급 편집</button>
+          </span>
           {outside.length > 0 && (
             <button className="warn small" title={outside.map((o) => o.label).join('\n')} onClick={() => setSel({ track: doc.texts.some((t) => t.id === outside[0]!.id) ? 'texts' : 'overlays', id: outside[0]!.id })}>
               ⚠ 격자 밖 {outside.length}개
@@ -225,6 +252,26 @@ export function ReelsPage() {
         {!page.brand.ready && <p className="note">브랜딩 키트에서 색을 아직 고르지 않아 중립 색으로 보여요. 「브랜드」에서 팔레트 · 글꼴을 고르면 릴스 색 · 글꼴이 따라 바뀌어요.</p>}
         {!page.browser && <p className="note error">영상을 찍을 브라우저가 없어요. 터미널에서 <code>npx playwright install chromium</code> 을 실행한 뒤 다시 여세요(앱은 브라우저를 내려받지 않아요).</p>}
         <div className="reels-grid">
+          {mode === 'basic' ? (
+            <aside className="reels-left reels-guide">
+              <ul className="reels-steps">
+                <li>
+                  <b>① 대본 쓰기</b>
+                  <span className="muted small">소재를 넣으면 AI 가 훅 후보 → 대본을 쓰고, 문장마다 자막 · 장면이 깔려요.</span>
+                  <button className={scriptOpen ? '' : 'primary'} onClick={() => setScriptOpen(true)} disabled={scriptOpen}>✍️ 대본(AI) 열기</button>
+                </li>
+                <li>
+                  <b>② 장면마다 찍은 영상 · 사진 넣기</b>
+                  <span className="muted small">장면 이름이 그때 보여 줄 것이에요. 「바꾸기」로 내 영상 · 사진을 넣어요(없으면 배경색으로 나가요).</span>
+                  <ScenesTab />
+                </li>
+                <li>
+                  <b>③ 미리 보고 영상 뽑기</b>
+                  <span className="muted small">가운데에서 재생해 보고, 위의 「영상 뽑기」를 눌러요. 글자 위치 · 시간 · 효과를 직접 고치려면 「고급 편집」.</span>
+                </li>
+              </ul>
+            </aside>
+          ) : (
           <aside className="reels-left">
             <nav className="reels-tabs">
               {TABS.map(([k, l]) => (
@@ -236,13 +283,18 @@ export function ReelsPage() {
             {tab === 'scenes' && <ScenesTab />}
             {tab === 'bg' && <BgTab />}
           </aside>
+          )}
           <div className="reels-center">
             <Stage editRef={editRef} outRef={outRef} onFrame={setFrame} />
           </div>
-          <Inspector />
-          <div className="reels-bottom">
-            <Timeline />
-          </div>
+          {mode === 'advanced' && (
+            <>
+              <Inspector />
+              <div className="reels-bottom">
+                <Timeline />
+              </div>
+            </>
+          )}
         </div>
       </div>
     </EditorCtx.Provider>

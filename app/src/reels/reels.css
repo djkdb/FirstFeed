@@ -18,6 +18,13 @@
 .reels-center { grid-area: center; min-width: 0; min-height: 0; display: flex; }
 .reels .inspector { grid-area: right; border-left: 1px solid var(--line); overflow-y: auto; background: var(--surface-2); }
 .reels-bottom { grid-area: bottom; border-top: 1px solid var(--line); min-height: 0; }
+.reels.basic .reels-grid { grid-template-columns: 340px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); grid-template-areas: 'left center'; }
+.reels-guide { overflow-y: auto; }
+.reels-steps { margin: 0; padding: 14px 16px; display: flex; flex-direction: column; gap: 18px; list-style: none; }
+.reels-top .seg button { white-space: nowrap; padding: 0 12px; }
+.reels-steps > li { display: flex; flex-direction: column; gap: 6px; }
+.reels-steps > li > b { font-size: 15px; }
+.reels-steps .tab-body { padding: 0; }
 
 .reels button { min-height: 32px; padding: 0 var(--s-3); font-size: 13px; }
 .reels button.xs { min-height: 24px; padding: 0 8px; font-size: 12px; }

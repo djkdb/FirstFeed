@@ -12,6 +12,7 @@ import { draftById } from '../templates/index.ts';
 import { resolveLook } from '../templates/look.ts';
 import { coverLook, renderPhotoFrame, type PhotoFrameResult } from '../templates/render-frame.ts';
 import { getTemplateVersion } from '../templates/store.ts';
+import type { FrameContent } from '../templates/types.ts';
 import { pillarIndexOf, surfaceColor } from '../templates/variant.ts';
 import { getSet, listSets, replaceCard } from './store.ts';
 
@@ -67,20 +68,21 @@ export async function redrawCover(db: Db, dataDir: string, setId: number, backgr
  * 마무리(CTA) 카드만 다시 그려 저장한다 — 시안 F 의 마무리 그림 바탕(2026-12-09). background: 새로 올린 그림, 없으면 세트에 올려 둔 그림.
  * 마무리는 표지 색 규칙을 받지 않는다(renderFrame 이 표지에만 건다). 실패하면 저장하지 않는다
  */
-export async function redrawClosing(db: Db, dataDir: string, setId: number, background?: string): Promise<PhotoFrameResult> {
+export async function redrawClosing(db: Db, dataDir: string, setId: number, background?: string, content?: FrameContent): Promise<PhotoFrameResult> {
   const x = coverInputs(db, dataDir, setId);
   const closing = x.set.cards.find((c) => c.kind === 'closing');
   if (!closing) throw new RecolorError(`세트 ${setId} 의 마무리 카드를 찾지 못했습니다.`);
   const bg = background ?? (x.set.closingImage ? dataUrlOf(dataDir, x.set.closingImage) : null);
-  const r = await renderPhotoFrame(db, x.draft, x.look, closing.content, bg);
+  // content: 사용자가 정한 새 마무리 원고(댓글 키워드 마무리) — 넘치면 저장하지 않는다
+  const r = await renderPhotoFrame(db, x.draft, x.look, content ?? closing.content, bg);
   if (r.ok && r.png)
     replaceCard(
       db,
       dataDir,
       setId,
       closing.idx,
-      { content: closing.content, png: r.png, render: { browser: `${r.browser.kind} ${r.browser.version}`, reference: r.browser.reference, scale: r.scale }, glosses: closing.glosses ?? [] },
-      false,
+      { content: content ?? closing.content, png: r.png, render: { browser: `${r.browser.kind} ${r.browser.version}`, reference: r.browser.reference, scale: r.scale }, glosses: closing.glosses ?? [] },
+      content !== undefined,
     );
   return r;
 }

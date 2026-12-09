@@ -149,6 +149,8 @@ export function getSet(db: Db, id: number) {
     coverImage: (r.cover_image as string | null) ?? null,
     /** 마무리(CTA) 카드에 올린 그림(시안 F) — 없으면 null */
     closingImage: (r.closing_image as string | null) ?? null,
+    /** 댓글 키워드 마무리 — 사용자가 적은 키워드 · 보낼 것(둘 다 있거나 둘 다 null) */
+    cta: r.cta_keyword && r.cta_offer ? { keyword: String(r.cta_keyword), offer: String(r.cta_offer) } : null,
     createdAt: String(r.created_at),
     cards,
   };
@@ -222,6 +224,16 @@ export function setCardPhoto(db: Db, setId: number, idx: number, name: string | 
 
 export function setCoverImage(db: Db, setId: number, name: string): void {
   db.prepare('UPDATE card_sets SET cover_image = ? WHERE id = ?').run(name, setId);
+}
+
+/** 댓글 키워드 마무리 저장 — prevClosing: 덮기 전 마무리 원고(처음 켤 때만 남기고, 끌 때 지운다) */
+export function setCta(db: Db, setId: number, cta: { keyword: string; offer: string } | null, prevClosing: string | null): void {
+  db.prepare('UPDATE card_sets SET cta_keyword = ?, cta_offer = ?, cta_prev_closing = ? WHERE id = ?').run(cta?.keyword ?? null, cta?.offer ?? null, prevClosing, setId);
+}
+
+export function ctaPrevClosing(db: Db, setId: number): string | null {
+  const r = db.prepare('SELECT cta_prev_closing FROM card_sets WHERE id = ?').get(setId) as Row | undefined;
+  return (r?.cta_prev_closing as string | null) ?? null;
 }
 
 export function setClosingImage(db: Db, setId: number, name: string): void {

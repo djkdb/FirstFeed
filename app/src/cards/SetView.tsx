@@ -129,12 +129,14 @@ export function SetView({ setId }: { setId: number }) {
   const [set, setSet] = useState<{
     coverImage: string | null;
     closingImage?: string | null;
+    cta?: { keyword: string; offer: string } | null;
     createdAt: string;
     cards: Array<{ idx: number; kind: string; pngFile: string; edited: boolean; evidence: string | null; photo?: string | null; image: { prompt: string; filename: string } | null; glosses: Array<{ sentence: string; term: string; checkedAt?: string | null }> | null; render: { scale: number; browser: string; reference: boolean } }>;
   } | null>(null);
   /** 계정 캐릭터(있으면) — 표지 · 마무리 배경 프롬프트(카드뉴스의 캐릭터는 이 두 장에만, 2026-12-09). 옛 세트 본문 그림이 이름을 부르면 고정 설명도 앞에 */
   const [character, setCharacter] = useState<{ name: string; dna: string; cardCover: string; cardClosing: string } | null>(null);
   const [draftId, setDraftId] = useState<string | null>(null);
+  const [photoCover, setPhotoCover] = useState(false);
   /** 이 세트의 시안에 본문 사진 칸이 있는가 (G · I · J) */
   const [bodyPhoto, setBodyPhoto] = useState(false);
   /** 소재 원문(+ 메모) — 카드의 근거 인용을 화면에서 다시 대조한다(서버가 저장 전에 한 것과 같은 함수) */
@@ -147,11 +149,12 @@ export function SetView({ setId }: { setId: number }) {
     () =>
       api.api.cards.sets[':id']
         .$get({ param: { id: String(setId) } })
-        .then((r) => r.json() as Promise<{ set?: unknown; draftId?: string | null; bodyPhoto?: boolean; source?: { body?: string | null; memo?: string | null } | null }>)
+        .then((r) => r.json() as Promise<{ set?: unknown; draftId?: string | null; bodyPhoto?: boolean; photoCover?: boolean; source?: { body?: string | null; memo?: string | null } | null }>)
         .then((b) => {
           setSet((b.set as never) ?? null);
           setCharacter((b as { character?: { name: string; dna: string; cardCover: string; cardClosing: string } | null }).character ?? null);
           setDraftId(b.draftId ?? null);
+          setPhotoCover(b.photoCover === true);
           setBodyPhoto(b.bodyPhoto === true);
           setSourceTexts([b.source?.body, b.source?.memo].filter((x): x is string => !!x));
           setRev((n) => n + 1);
@@ -173,6 +176,21 @@ export function SetView({ setId }: { setId: number }) {
       if (b.ok) setMsg({ ok: true, text: `${label}를 그림 바탕으로 다시 그렸어요${b.shade ? ` (글자 뒤 띠 진하기 ${Math.round(b.shade * 100)}%)` : ''}.` });
       else setMsg({ ok: false, text: b.error ?? b.problems?.join(' ') ?? `${label}를 다시 그리지 못했습니다.` });
       await load();
+    } finally {
+      setBusy(false);
+    }
+  };
+  // 댓글 키워드 마무리(결정 2026-12-10): 내가 적은 키워드 · 보낼 것으로 마무리 카드 문장을 앱이 만든다. null = 원래 마무리로
+  const applyCta = async (cta: { keyword: string; offer: string } | null) => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const r = await fetch(`/api/cards/sets/${setId}/cta`, cta ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(cta) } : { method: 'DELETE' });
+      const b = (await r.json()) as { ok?: boolean; problems?: string[]; error?: string };
+      if (b.ok) setMsg({ ok: true, text: cta ? '마무리 카드를 댓글 키워드 문장으로 다시 그렸어요. 캡션을 새로 만들면 마지막 줄에도 붙어요.' : '마무리 카드를 원래 문장으로 되돌렸어요.' });
+      else setMsg({ ok: false, text: b.error ?? (b.problems?.length ? `마무리에 넣으면 글이 넘쳐요: ${b.problems.join(' ')}` : '마무리를 다시 그리지 못했습니다.') });
+      await load();
+      notifyChanged();
     } finally {
       setBusy(false);
     }
@@ -201,7 +219,7 @@ export function SetView({ setId }: { setId: number }) {
     <>
       <PremadeBadge createdAt={set.createdAt} />
       <RewriteLine setId={setId} createdAt={set.createdAt} />
-      {draftId === 'F' && (
+      {photoCover && (
         <div className="actions small">
           <label>
             표지 그림 올리기 (그림 프롬프트로 만든 PNG·JPG){' '}
@@ -219,6 +237,7 @@ export function SetView({ setId }: { setId: number }) {
           <span className="muted">{set.closingImage ? '그림 바탕 마무리예요.' : '마무리는 글만 있는 카드예요.'}</span>
         </div>
       )}
+      <CtaForm key={`${set.cta?.keyword ?? ''}:${set.cta?.offer ?? ''}`} cta={set.cta ?? null} busy={busy} onApply={(c) => void applyCta(c)} />
       {msg && <p className={`status ${msg.ok ? 'ok' : 'error'} small`}>{msg.text}</p>}
       {withEvidence.length > 0 && sourceTexts.length > 0 && (
         <p className={`evidence-summary small${grounded < withEvidence.length ? ' warn' : ''}`}>
@@ -272,7 +291,7 @@ export function SetView({ setId }: { setId: number }) {
                 </summary>
                 <pre>{c.kind === 'cover' ? character.cardCover : character.cardClosing}</pre>
                 <p className="muted">
-                  캐릭터 {character.name} 은 표지 · 마무리 배경에만 넣어요. 글 자리는 비워 두게 했어요 — 만든 그림을 {draftId === 'F' ? '위 「그림 올리기」로 올리면 배경으로 깔려요' : '그림 바탕 시안(F)으로 고정한 세트에서 배경으로 올릴 수 있어요'}.
+                  캐릭터 {character.name} 은 표지 · 마무리 배경에만 넣어요. 글 자리는 비워 두게 했어요 — 만든 그림을 {photoCover ? '위 「그림 올리기」로 올리면 배경으로 깔려요' : '그림 표지 시안(F · R)으로 고정한 세트에서 배경으로 올릴 수 있어요'}.
                 </p>
                 <button type="button" className="small" onClick={() => void navigator.clipboard.writeText(c.kind === 'cover' ? character.cardCover : character.cardClosing).then(() => setMsg({ ok: true, text: '배경 프롬프트를 복사했어요.' }))}>
                   복사
@@ -297,5 +316,35 @@ export function SetView({ setId }: { setId: number }) {
       <PublishPanel setId={setId} cardUnchecked={set.cards.reduce((n, c) => n + (c.glosses?.filter((g) => !g.checkedAt).length ?? 0), 0)} onChanged={() => void load()} />
       <TistoryPanel setId={setId} unchecked={set.cards.reduce((n, c) => n + (c.glosses?.filter((g) => !g.checkedAt).length ?? 0), 0)} />
     </>
+  );
+}
+
+/**
+ * 댓글 키워드 마무리 — 약속은 계정 주인만 할 수 있어 AI 가 쓰지 않는다(결정 2026-12-10). 두 칸을 다 적어야 켜지고,
+ * 마무리 카드 문장 · 캡션 마지막 줄은 이 두 값으로 앱이 만든다
+ */
+function CtaForm({ cta, busy, onApply }: { cta: { keyword: string; offer: string } | null; busy: boolean; onApply: (c: { keyword: string; offer: string } | null) => void }) {
+  const [keyword, setKeyword] = useState(cta?.keyword ?? '');
+  const [offer, setOffer] = useState(cta?.offer ?? '');
+  const ready = keyword.trim() !== '' && offer.trim() !== '';
+  return (
+    <details className="actions small" open={cta !== null}>
+      <summary>댓글 키워드 마무리 {cta ? `— 댓글에 '${cta.keyword}' → ${cta.offer}` : '(선택)'}</summary>
+      <p className="muted">댓글에 키워드를 남긴 사람에게 내가 직접 보낼 것이 있을 때만 켜세요. 마무리 카드와 캡션 마지막 줄의 약속 문장을 앱이 이 두 칸으로 만들어요.</p>
+      <label>
+        키워드 <input value={keyword} maxLength={12} placeholder="예: 페이블" disabled={busy} onChange={(e) => setKeyword(e.target.value)} />
+      </label>{' '}
+      <label>
+        보낼 것 <input value={offer} maxLength={24} placeholder="예: 원본 6개 + 해 볼 링크" disabled={busy} onChange={(e) => setOffer(e.target.value)} />
+      </label>{' '}
+      <button type="button" className="primary" disabled={busy || !ready} onClick={() => onApply({ keyword, offer })}>
+        {cta ? '바꾸기' : '마무리에 넣기'}
+      </button>{' '}
+      {cta && (
+        <button type="button" disabled={busy} onClick={() => onApply(null)}>
+          빼기
+        </button>
+      )}
+    </details>
   );
 }

@@ -11,6 +11,7 @@ import { generateCovers } from './covers.ts';
 import { getSet, rendersDir } from './store.ts';
 import { checkGloss, editGloss, uncheckedGlosses } from './gloss-check.ts';
 import { applyCoverImage } from './cover-image.ts';
+import { applyCta } from './cta.ts';
 import { addTestSource, seedBrand } from './testing/setup.ts';
 
 afterAll(() => closeBrowser());
@@ -197,6 +198,36 @@ describe('본문 카드 (FR-MK-1·2·8)', () => {
     expect(set.coverImage).toBeNull();
     expect(fs.readFileSync(file(last.idx, 'closing')).equals(closingBefore)).toBe(false);
     expect(fs.readFileSync(file(0, 'cover')).equals(coverBefore)).toBe(true);
+  }, 120_000);
+
+  it('댓글 키워드 마무리(결정 2026-12-10): 적은 두 값으로 마무리만 다시 그리고, 빼면 원래 마무리로 — 시안 R 은 표지 그림도 받는다', async () => {
+    const s = await seedBrand('me', 'real', 'R');
+    const sourceId = addTestSource(s.db, SOURCE);
+    const ai = new AiService({ db: s.db, provider: new FakeProvider([{ structured: BODY }, noIssues]) });
+    const setId = ((await generateBody(ai, 1, { sourceId, cover, requested: null, coverJobId: null }, undefined, s.dataDir)) as { setId: number }).setId;
+    const dir = rendersDir(s.dataDir, setId);
+    const before = getSet(s.db, setId)!;
+    const last = before.cards.find((c) => c.kind === 'closing')!;
+    const file = (idx: number, kind: string) => path.join(dir, `${String(idx + 1).padStart(2, '0')}-${kind}.png`);
+    const closingBefore = fs.readFileSync(file(last.idx, 'closing'));
+    const bodyBefore = fs.readFileSync(file(1, 'body'));
+    await expect(applyCta(s.db, s.dataDir, setId, { keyword: '두 낱말', offer: '원본' })).rejects.toThrow(/띄어쓰기/);
+    expect(await applyCta(s.db, s.dataDir, setId, { keyword: "'모아'", offer: '설정 파일 묶음' })).toEqual({ ok: true, cta: { keyword: '모아', offer: '설정 파일 묶음' } });
+    const on = getSet(s.db, setId)!;
+    expect(on.cta).toEqual({ keyword: '모아', offer: '설정 파일 묶음' });
+    expect(on.cards.find((c) => c.kind === 'closing')!.content).toMatchObject({ headline: "댓글에 '모아' 쓰면\n설정 파일 묶음\n보내드려요" });
+    expect(fs.readFileSync(file(last.idx, 'closing')).equals(closingBefore)).toBe(false);
+    expect(fs.readFileSync(file(1, 'body')).equals(bodyBefore)).toBe(true);
+    // 두 번 바꿔도 「원래 마무리」는 처음 것
+    await applyCta(s.db, s.dataDir, setId, { keyword: '태그', offer: '정리 표' });
+    expect(await applyCta(s.db, s.dataDir, setId, null)).toEqual({ ok: true, cta: null });
+    const off = getSet(s.db, setId)!;
+    expect(off.cta).toBeNull();
+    expect(off.cards.find((c) => c.kind === 'closing')!.content).toEqual(last.content);
+    // 시안 R 의 표지는 F 와 같은 그림 표지 — 표지 그림은 받고, 마무리 그림은 F 만
+    const img = fs.readFileSync(path.join(env.repoRoot, 'tests/fixtures/generated/images/light.png'));
+    expect(await applyCoverImage(s.db, s.dataDir, setId, img)).toMatchObject({ ok: true });
+    await expect(applyCoverImage(s.db, s.dataDir, setId, img, 'closing')).rejects.toThrow(/시안 F/);
   }, 120_000);
 
   it('card_body v3: 프롬프트에 「표지가 꺼낸 사실」 목록이 들어가고, 본문이 빠뜨리면 다시 쓴다 (결정 2026-10-18 · A)', async () => {

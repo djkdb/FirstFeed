@@ -7,6 +7,7 @@ import type { AiService, JobContext } from '../ai/adapter.ts';
 import { generateChecked } from '../ai/loop.ts';
 import { loadPrompt } from '../ai/prompts.ts';
 import { cardContext, profileBlock } from '../cards/context.ts';
+import { ctaCaptionLine } from '../cards/cta.ts';
 import { getSet, type GlossMark } from '../cards/store.ts';
 import { findUngrounded, normalizeForQuote, numbersIn } from '../rules/grounding.ts';
 import { datedNumberIssues, datedNumbers } from '../rules/dated.ts';
@@ -52,9 +53,17 @@ export function commentPromptIssues(lines: string[]): Issue[] {
   return out;
 }
 
-export function captionRules(c: ReturnType<typeof cardContext>, cardTexts: string[], bodyTexts: string[] = [], opts: { commentPrompt?: boolean } = {}): Rule<CaptionOutput>[] {
+/**
+ * 댓글 키워드 마무리를 켠 세트(결정 2026-12-10): 마지막 줄(약속)은 코드가 붙이므로 AI 글에는 질문 규칙을 걸지 않고,
+ * 대신 어느 줄에도 약속을 쓰지 않게 한다 — 약속은 사용자가 적은 한 줄뿐
+ */
+export function noBaitIssues(lines: string[]): Issue[] {
+  return lines.flatMap((l, i) => (COMMENT_BAIT.test(l) ? [issue(`lines.${i}`, 'comment_bait', '보내 준다는 약속은 쓰지 마세요 — 마지막 줄은 앱이 사용자가 적은 키워드로 붙입니다.')] : []));
+}
+
+export function captionRules(c: ReturnType<typeof cardContext>, cardTexts: string[], bodyTexts: string[] = [], opts: { commentPrompt?: boolean; cta?: boolean } = {}): Rule<CaptionOutput>[] {
   return [
-    (d) => (opts.commentPrompt ? commentPromptIssues(d.lines) : []),
+    (d) => (opts.cta ? noBaitIssues(d.lines) : opts.commentPrompt ? commentPromptIssues(d.lines) : []),
     (d) => {
       const out: Issue[] = [];
       const ground = (where: string, text: string) => {
@@ -100,12 +109,14 @@ export async function generateCaption(ai: AiService, brandId: number, setId: num
   const bodyTexts = set.cards.filter((x) => x.kind === 'body').map((x) => Object.values(x.content).filter((v): v is string => typeof v === 'string').join('\n'));
   const r = await generateChecked(
     ai,
-    { task: 'caption_min', prompt: prompt.text, promptRef: prompt.ref, schema: CaptionSchema, rules: captionRules(c, cardTexts, bodyTexts, { commentPrompt: getSetting(ai.db, 'publish.captionCommentPrompt') }), reviewCriteria: loadPrompt(ai.db, 'caption_min_review', {}).text, signal: job?.signal },
+    { task: 'caption_min', prompt: prompt.text, promptRef: prompt.ref, schema: CaptionSchema, rules: captionRules(c, cardTexts, bodyTexts, { commentPrompt: getSetting(ai.db, 'publish.captionCommentPrompt'), cta: set.cta !== null }), reviewCriteria: loadPrompt(ai.db, 'caption_min_review', {}).text, signal: job?.signal },
     job,
   );
   if (!r.ok) return { status: 'failed', errors: r.errors.map((e) => `[${e.code}] ${e.where ?? ''} ${e.message}`), calls: r.calls, rewrites: r.rewrites };
   const { kept, cut } = trimHashtags(r.data.hashtags, max);
-  saveCaption(ai.db, { setId, hook: r.data.hook, lines: r.data.lines, hashtags: kept, glosses: r.data.glosses, edited: false }, job?.jobId ?? null);
+  // 댓글 키워드 마무리: 약속 줄은 AI 가 아니라 코드가 사용자 값으로 붙인다
+  const lines = set.cta ? [...r.data.lines, ctaCaptionLine(set.cta)] : r.data.lines;
+  saveCaption(ai.db, { setId, hook: r.data.hook, lines, hashtags: kept, glosses: r.data.glosses, edited: false }, job?.jobId ?? null);
   return { status: 'saved', calls: r.calls, rewrites: r.rewrites, cutHashtags: cut };
 }
 

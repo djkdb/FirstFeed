@@ -18,6 +18,7 @@ import { generateCovers, type CoversResult } from './covers.ts';
 import { checkGloss, editGloss, GlossError } from './gloss-check.ts';
 import { applyCoverImage, CoverImageError } from './cover-image.ts';
 import { applyBodyPhoto, CardPhotoError } from './card-photo.ts';
+import { applyCta, CtaError } from './cta.ts';
 import { AssetError } from '../brand/assets.ts';
 import { addSource, getSet, getSource, listSets, rendersDir, setJobIds } from './store.ts';
 import { rewriteHistory } from '../ai/history.ts';
@@ -107,7 +108,7 @@ export function cardRoutes(ai: AiService, jobs: JobStore, dataDir = env.dataDir)
     .get('/sets/:id', (c) => {
       const set = getSet(db, Number(c.req.param('id')));
       if (!set) return c.json(bad('카드 세트를 찾지 못했습니다.'), 404);
-      return c.json({ set, source: getSource(db, set.sourceId), draftId: getTemplateVersion(db, set.templateVersionId)?.draftId ?? null, bodyPhoto: draftById(getTemplateVersion(db, set.templateVersionId)?.draftId ?? '')?.bodyPhoto === true, character: accountCharacter(db, BRAND_ID) });
+      return c.json({ set, source: getSource(db, set.sourceId), draftId: getTemplateVersion(db, set.templateVersionId)?.draftId ?? null, bodyPhoto: draftById(getTemplateVersion(db, set.templateVersionId)?.draftId ?? '')?.bodyPhoto === true, photoCover: draftById(getTemplateVersion(db, set.templateVersionId)?.draftId ?? '')?.photoCover === true, character: accountCharacter(db, BRAND_ID) });
     })
     // 재작성 기록(결정 2026-10-21 · C): 이 세트를 만든 표지 · 본문 작업에서 걸린 규칙과 바뀐 칸 전/후
     .get('/sets/:id/rewrites', (c) => {
@@ -176,6 +177,30 @@ export function cardRoutes(ai: AiService, jobs: JobStore, dataDir = env.dataDir)
       } catch (err) {
         if (err instanceof AssetError) return c.json(bad(`${err.message} ${err.hint}`), 400);
         if (err instanceof CoverImageError) return c.json(bad(err.message), 400);
+        throw err;
+      }
+    })
+    // 댓글 키워드 마무리(결정 2026-12-10) — 사용자가 적은 키워드 · 보낼 것으로 코드가 마무리 문장을 만들어 마무리만 다시 그린다. DELETE = 원래 마무리로
+    .post(
+      '/sets/:id/cta',
+      validator('json', (v, c) => {
+        const b = z.object({ keyword: z.string().max(40), offer: z.string().max(80) }).safeParse(v);
+        return b.success ? b.data : c.json(bad('키워드와 보낼 것을 적어 주세요.'), 400);
+      }),
+      async (c) => {
+        try {
+          return c.json(await applyCta(db, dataDir, Number(c.req.param('id')), c.req.valid('json')));
+        } catch (err) {
+          if (err instanceof CtaError) return c.json(bad(err.message), 400);
+          throw err;
+        }
+      },
+    )
+    .delete('/sets/:id/cta', async (c) => {
+      try {
+        return c.json(await applyCta(db, dataDir, Number(c.req.param('id')), null));
+      } catch (err) {
+        if (err instanceof CtaError) return c.json(bad(err.message), 400);
         throw err;
       }
     })

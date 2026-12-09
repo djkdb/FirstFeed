@@ -155,7 +155,7 @@ export function PreviewPage() {
     <section className="card preview">
       <h2>30일 뒤 내 계정 미리보기</h2>
       <p className="muted small">
-        게시물을 올리기 전에, 지금 정한 프로필과 첫 {view.cells.length}개 게시물이 인스타 프로필에서 어떻게 보일지 먼저 봅니다. <b>「계획」 배지 = 아직 만들지 않은 칸</b>(제목을 고정 템플릿 표지로 그려 본 것).
+        올리기 전에 프로필과 첫 {view.cells.length}개 게시물이 어떻게 보일지 봐요 · <b>「계획」 = 아직 만들지 않은 칸</b>
       </p>
 
       <div className="preview-layout">

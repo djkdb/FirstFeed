@@ -94,7 +94,7 @@ export function VoiceSection({ keysVersion }: { keysVersion: unknown }) {
           <div className="set-title">
             릴스 읽어 주기 {v.ready.ok ? <span className="badge badge-on">준비됨</span> : <span className="badge badge-off">준비 전</span>}
           </div>
-          <p className="set-desc">릴스 대본을 문장마다 소리로 읽고, 자막 시간을 실제 소리 길이에 맞춰요. 기본 목소리는 무료로 이 컴퓨터에서 돌고, 원하면 내 키로 Fish Audio · ElevenLabs 를 쓸 수 있어요.</p>
+          <p className="set-desc">릴스 대본을 목소리로 읽어 자막 시간에 맞춰요 · 기본은 무료(이 컴퓨터에서) · 원하면 내 키로 Fish Audio · ElevenLabs.</p>
           {!v.ready.ok && <p className="set-desc">{v.ready.message} {v.ready.hint}</p>}
         </div>
         <div className="set-control" role="radiogroup" aria-label="목소리 엔진">

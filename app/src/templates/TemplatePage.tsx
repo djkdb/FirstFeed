@@ -129,72 +129,73 @@ export function TemplatePage() {
         )}
         {state.fixed && <NextStep after="template" />}
         {notice && <p className="status ok small">{notice}</p>}
-        {/* 수치 · 표지 색 규칙은 고르는 데 필요 없어 접어 둔다 — 처음 쓰는 사람에게 34px · 240px 가 먼저 보였다(AI 가상 사용자 테스트 2026-11-28 ⑤) */}
-        <details className="small">
-          <summary>표지 색 · 격자 설정</summary>
-          <p className="muted">표지는 인스타 프로필 격자(3:4)에서 잘리는 자리를 피해 그려요 — 카드 좌우 34px · 릴스 표지 위아래 240px(실제 계정으로 확인한 값). 「사진 칸」 디자인은 본문 카드마다 사진을 넣을 수 있어요.</p>
-          <CoverColorOptions />
-        </details>
-      </section>
-
-      {/* 한눈에 보기 — 시안이 11개라 섹션을 하나씩 내려 봐야 했다(사용자 시뮬레이션 2026-11-20). 표지만 나란히, 누르면 그 시안으로 */}
-      {state.missing.length === 0 && (
-        <section className="card">
-          <h2>디자인 고르기</h2>
-          <div className="draft-strip">
-            {state.drafts.map((d) => {
+        {/* 두 칸(화면 틀 v5, 카드뉴스와 같은 틀): 왼쪽에서 고르고, 오른쪽에 고른 디자인 네 장이 늘 크게 — 전에는 고른 시안이 고르기 목록 아래로 내려가 화면 높이가 2,200px 였다 */}
+        {state.missing.length === 0 && (
+          <div className="work-grid template-grid">
+            <div className="work-main">
+              {/* 한눈에 보기 — 시안이 11개라 섹션을 하나씩 내려 봐야 했다(사용자 시뮬레이션 2026-11-20). 표지만 나란히, 누르면 오른쪽에 그 시안 */}
+              <h3 className="work-h">디자인 고르기</h3>
+              <div className="draft-strip">
+                {state.drafts.map((d) => {
+                  const f = frames[d.id];
+                  const cover = Array.isArray(f) ? f.find((x) => x.kind === 'cover')?.png : null;
+                  return (
+                    <a key={d.id} href={`#draft-${d.id}`} className={`draft-chip${shown === d.id ? ' on' : ''}${state.fixed?.draftId === d.id ? ' fixed' : ''}`} aria-pressed={shown === d.id} title={d.description} onClick={(e) => { e.preventDefault(); setPick(d.id); }}>
+                      {cover ? <img src={cover} alt="" /> : <span className="draft-chip-empty">{f === 'loading' || !f ? '그리는 중' : '못 그림'}</span>}
+                      <span className="small">
+                        {d.id} · {d.name}
+                        {state.fixed?.draftId === d.id && ' · 쓰는 중'}
+                        {'bodyPhoto' in d && d.bodyPhoto && ' · 사진 칸'}
+                      </span>
+                    </a>
+                  );
+                })}
+              </div>
+              {/* 수치 · 표지 색 규칙은 고르는 데 필요 없어 접어 둔다 — 처음 쓰는 사람에게 34px · 240px 가 먼저 보였다(AI 가상 사용자 테스트 2026-11-28 ⑤) */}
+              <details className="small">
+                <summary>표지 색 · 격자 설정</summary>
+                <p className="muted">표지는 인스타 프로필 격자(3:4)에서 잘리는 자리를 피해 그려요 — 카드 좌우 34px · 릴스 표지 위아래 240px(실제 계정으로 확인한 값). 「사진 칸」 디자인은 본문 카드마다 사진을 넣을 수 있어요.</p>
+                <CoverColorOptions />
+              </details>
+              {state.versions.length > 0 && (
+                <details className="small history">
+                  <summary>고른 기록 {state.versions.length}개</summary>
+                  <ul>
+                    {state.versions.map((v) => (
+                      <li key={v.id}>
+                        {v.draftId} 디자인 · {v.palette ?? ''} · {localTime(v.createdAt)}
+                        {state.fixed?.id === v.id && <span className="badge ok">지금</span>}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+            </div>
+            {state.drafts.filter((d) => d.id === shown).map((d) => {
               const f = frames[d.id];
-              const cover = Array.isArray(f) ? f.find((x) => x.kind === 'cover')?.png : null;
               return (
-                <a key={d.id} href={`#draft-${d.id}`} className={`draft-chip${shown === d.id ? ' on' : ''}${state.fixed?.draftId === d.id ? ' fixed' : ''}`} aria-pressed={shown === d.id} title={d.description} onClick={(e) => { e.preventDefault(); setPick(d.id); }}>
-                  {cover ? <img src={cover} alt="" /> : <span className="draft-chip-empty">{f === 'loading' || !f ? '그리는 중' : '못 그림'}</span>}
-                  <span className="small">
-                    {d.id} · {d.name}
-                    {state.fixed?.draftId === d.id && ' · 쓰는 중'}
-                    {'bodyPhoto' in d && d.bodyPhoto && ' · 사진 칸'}
-                  </span>
-                </a>
+                <aside key={d.id} id={`draft-${d.id}`} className="work-side">
+                  <div className="work-preview">
+                    <div className="work-preview-head">
+                      <b>
+                        {d.id} · {d.name}
+                      </b>
+                      {state.fixed?.draftId === d.id ? <Tag tone="ok">쓰는 중</Tag> : 'bodyPhoto' in d && d.bodyPhoto ? <Tag>사진 칸</Tag> : null}
+                    </div>
+                    <p className="muted small">{d.description}</p>
+                    {f === 'loading' && <p className="job">그리는 중…</p>}
+                    {f && typeof f === 'object' && 'error' in f && <p className="status error">{f.error}</p>}
+                    {Array.isArray(f) && <Frames frames={f} />}
+                    <button type="button" className="primary" disabled={busy} onClick={() => void fix(d.id as DraftId)}>
+                      {state.fixed?.draftId === d.id ? '이 디자인 다시 쓰기' : '이 디자인 쓰기'}
+                    </button>
+                  </div>
+                </aside>
               );
             })}
           </div>
-        </section>
-      )}
-
-      {state.drafts.filter((d) => d.id === shown).map((d) => {
-        const f = frames[d.id];
-        return (
-          <section key={d.id} id={`draft-${d.id}`} className="card draft-section">
-            <div className="card-head">
-              <h2>
-                {d.id} · {d.name}
-              </h2>
-              <button type="button" className="primary" disabled={busy || state.missing.length > 0} onClick={() => void fix(d.id as DraftId)}>
-                {state.fixed?.draftId === d.id ? '이 디자인 다시 쓰기' : '이 디자인 쓰기'}
-              </button>
-            </div>
-            <p className="muted small">
-              {'bodyPhoto' in d && d.bodyPhoto && <span className="tag">사진 칸</span>} {d.description}
-            </p>
-            {f === 'loading' && <p className="job">그리는 중…</p>}
-            {f && typeof f === 'object' && 'error' in f && <p className="status error">{f.error}</p>}
-            {Array.isArray(f) && <Frames frames={f} />}
-          </section>
-        );
-      })}
-
-      {state.versions.length > 0 && (
-        <section className="card history">
-          <h2>고른 기록</h2>
-          <ul>
-            {state.versions.map((v) => (
-              <li key={v.id}>
-                {v.draftId} 디자인 · {v.palette ?? ''} · {localTime(v.createdAt)}
-                {state.fixed?.id === v.id && <span className="badge ok">지금</span>}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+        )}
+      </section>
     </>
   );
 }

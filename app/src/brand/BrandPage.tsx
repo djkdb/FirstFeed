@@ -22,6 +22,7 @@ import { NextStep } from '../NextStep.tsx';
 import { withPalette } from '../../../server/src/cards/imageName.ts';
 import { artStyle, MAX_ART_STYLES, withStyle } from '../../../server/src/brand/artStyle.ts';
 import { StylePicker } from './StylePicker.tsx';
+import { BrandPreview } from './BrandPreview.tsx';
 
 type BrandState = InferResponseType<typeof api.api.brand.$get>;
 type Kind = 'words' | 'visual';
@@ -340,6 +341,10 @@ export function BrandPage() {
         </nav>
       </section>
 
+      {/* 두 칸(화면 틀 v5): 글 · 색 · 그림 묶음은 왼쪽에서 고르고 오른쪽에 프로필 모양이 늘 — 고른 바이오가 실제 프로필에서 몇 줄인지 바로 보이게. 캐릭터 · 리틀리는 자기 미리보기가 있어 한 칸 */}
+      {(tab === 'words' || tab === 'look' || tab === 'images') && (
+      <div className="work-grid brand-grid">
+      <div className="work-main">
       {tab === 'words' && (
       <section className="card">
         <SecHead icon="type" title="아이디 · 표시 이름 · 바이오">
@@ -512,6 +517,12 @@ export function BrandPage() {
           </>
         )}
       </section>
+      )}
+      </div>
+      <aside className="work-side">
+        <BrandPreview state={state} />
+      </aside>
+      </div>
       )}
       {tab === 'character' && <CharacterBuilder palette={selection.palette?.colors ?? null} hasProfile={!!activeProfile} brandStyle={selection.artStyles[0] ?? null} />}
       {tab === 'litly' && <LitlyPanel />}

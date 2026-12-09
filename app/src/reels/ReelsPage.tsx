@@ -256,15 +256,15 @@ export function ReelsPage() {
             <aside className="reels-left reels-guide">
               <ul className="reels-steps">
                 <li>
-                  <b><img src="/img/step-script.png" alt="" /> ① 대본</b>
+                  <b><img src="/emoji/memo_flat.svg" alt="" /> ① 대본</b>
                   <button className={scriptOpen ? '' : 'primary'} onClick={() => setScriptOpen(true)} disabled={scriptOpen} title="자막 · 장면까지 깔려요">✍️ 대본(AI) 열기</button>
                 </li>
                 <li>
-                  <b title="장면 이름 = 그때 보여 줄 것"><img src="/img/step-scenes.png" alt="" /> ② 영상 · 사진 넣기</b>
+                  <b title="장면 이름 = 그때 보여 줄 것"><img src="/emoji/clapper_board_flat.svg" alt="" /> ② 영상 · 사진 넣기</b>
                   <ScenesTab />
                 </li>
                 <li>
-                  <b title="위 「영상 뽑기」 · 세밀하게는 「고급 편집」"><img src="/img/step-render.png" alt="" /> ③ 영상 뽑기</b>
+                  <b title="위 「영상 뽑기」 · 세밀하게는 「고급 편집」"><img src="/emoji/film_frames_flat.svg" alt="" /> ③ 영상 뽑기</b>
                   <span className="chips small"><span className="chip">⬆ 위 「영상 뽑기」</span></span>
                 </li>
               </ul>

@@ -17,6 +17,7 @@ import { SetView } from './SetView.tsx';
 import { SetHistory } from './SetHistory.tsx';
 import { useActivityTask } from './useActivityTask.ts';
 import { SAMPLE_SOURCE } from './sampleSource.ts';
+import { SourceFinder, type SourceMode } from './SourceFinder.tsx';
 import { TemplateSample } from './TemplateSample.tsx';
 
 type State = InferResponseType<typeof api.api.cards.$get>;
@@ -40,6 +41,9 @@ export function MakePage() {
   const [slotTitle, setSlotTitle] = useState<string | null>(null);
   const [slotNotice, setSlotNotice] = useState<string | null>(null);
   const [body, setBody] = useState('');
+  // 소재를 어디서 가져올지 — 내 글 붙여 넣기 · 주제로 웹에서 찾기 · RSS 피드(2026-12-09)
+  const [srcMode, setSrcMode] = useState<SourceMode | 'paste'>('paste');
+  const [srcNote, setSrcNote] = useState<string | null>(null);
   const [memo, setMemo] = useState('');
   // 대외활동 할 일에서 왔을 때(#/make?task=N) — 할 일 정보를 안내하고, 다 만들면 그 할 일에 잇는다
   const task = useActivityTask();
@@ -189,9 +193,9 @@ export function MakePage() {
   return (
     <>
       <section className="card">
-        <PageHead area="make" title="카드뉴스 만들기" sub="내 글을 붙여 넣으면 카드 세트가 나와요" />
+        <PageHead area="make" title="카드뉴스 만들기" sub="내 글 · 주제 검색 · RSS 글로 카드 세트를 만들어요" />
         <ol className="stepper" aria-label="만드는 단계">
-          {['글 붙여 넣기', '표지 고르기', '본문 카드', '확인 · 캡션', '올릴 파일 받기'].map((label, i) => (
+          {['글 넣기', '표지 고르기', '본문 카드', '확인 · 캡션', '올릴 파일 받기'].map((label, i) => (
             <li key={label} className={i < step ? 'done' : i === step ? 'now' : ''} aria-current={i === step ? 'step' : undefined}>
               <span className="stepper-n">{i < step ? <Icon name="check" size={12} /> : i + 1}</span>
               {label}
@@ -243,6 +247,33 @@ export function MakePage() {
         )}
         {task.notice && <p className="status ok small">{task.notice}</p>}
         {step === 0 && !body.trim() && <TemplateSample />}
+        <div className="src-tabs">
+          <span className="field-label">글 가져오기</span>
+          <div className="seg" role="tablist" aria-label="글 가져오기">
+            {(
+              [
+                ['paste', '내 글 붙여 넣기'],
+                ['topic', '주제로 찾기'],
+                ['rss', 'RSS 피드'],
+              ] as const
+            ).map(([m, label]) => (
+              <button key={m} type="button" role="tab" aria-selected={srcMode === m} className={srcMode === m ? 'on' : ''} onClick={() => setSrcMode(m)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        {srcMode !== 'paste' && (
+          <SourceFinder
+            mode={srcMode}
+            disabled={!!notReady}
+            onPick={(text, note) => {
+              setBody(text);
+              setSrcNote(note);
+            }}
+          />
+        )}
+        {srcNote && body.trim() && <p className="status ok small">{srcNote}</p>}
         <label className="field">
           <span className="field-label">
             카드로 만들 글 <Tag icon="info" tone="line" hint="숫자 · 이름은 여기 있는 것만 카드에 들어가요 — 없는 걸 AI 가 지어내면 코드가 되돌려요">지어내지 않아요</Tag>
@@ -284,7 +315,7 @@ export function MakePage() {
           </button>
           <TimeTag time="1분" hint="AI 2번(규칙에 걸리면 더)" />
         </div>
-        <p className="field-hint">붙여 넣은 글에서 표지 제목 여러 개를 추천해요 — 하나 고르면 그 제목으로 본문 카드를 만들어요. 글에 없는 사실은 넣지 않아요.</p>
+        <p className="field-hint">이 글에서 표지 제목 여러 개를 추천해요 — 하나 고르면 그 제목으로 본문 카드를 만들어요. 글에 없는 사실은 넣지 않아요.</p>
         {error && <p className="status error">{error}</p>}
       </section>
 

@@ -3,7 +3,7 @@
 import { loadError } from '../loadError.ts';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api.ts';
-import { StartChecklist } from '../NextStep.tsx';
+import { NextAction, StepLine } from '../NextStep.tsx';
 
 type SlotState = 'plan' | 'made' | 'posted';
 interface Slot {
@@ -101,12 +101,30 @@ export function HomePage() {
   }, []);
 
   if (!home) return <section className="card">{error ? <p className="status error">{error}</p> : <p className="muted">불러오는 중…</p>}</section>;
+  // 계획이 없을 때(처음 쓰는 사람) — 진행 대시보드가 아니라 「지금 올릴 수 있는 것」과 「지금 할 한 가지」가 먼저(외부 평가 2026-12-09)
   if (!home.ready)
     return (
-      <section className="card">
+      <section className="card home">
         <h2>오늘 올릴 것</h2>
-        <p className="muted">아직 30일 계획이 없어요. 아래 순서대로 하면 여기에 「오늘 올릴 것」이 생겨요 — 끝낸 단계는 ✓.</p>
-        <StartChecklist progress={progress} />
+        {home.freeSets.length > 0 && (
+          <div className="home-ready">
+            <p className="eyebrow">지금 올릴 수 있는 게시물 · 만든 카드 세트 {home.freeSets.length}개</p>
+            <p className="small">세트를 열면 올릴 폴더 만들기 · 폰으로 받기 · 캡션 복사까지 한 화면에서 해요.</p>
+            <ul className="home-ready-list">
+              {home.freeSets.slice(0, 4).map((st) => (
+                <li key={st.id}>
+                  <a href={`#/make?set=${st.id}`}>
+                    <img src={`/api/cards/sets/${st.id}/png/01-cover.png`} alt="" loading="lazy" />
+                    <span>{plain(st.cover)}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <NextAction progress={progress} />
+        <StepLine progress={progress} />
+        <p className="muted small">인스타 로그인은 필요 없어요 · AI 는 내 Claude 구독으로 돌아요{progress?.make ? ' · 「30일 뒤 미리보기」에서 계획을 세우면 여기에 날짜별 할 일이 생겨요' : ''}</p>
       </section>
     );
 
@@ -129,24 +147,6 @@ export function HomePage() {
           </select>
         </label>
       </div>
-      <div className="home-progress">
-        <p className="home-progress-label">
-          <b>
-            {home.slots.length}칸 중 {home.counts.posted}칸 올림
-          </b>
-          <span className="muted small">
-            {' '}
-            · 만듦 {home.counts.made} · 계획 {home.counts.plan} · 시작 {home.start ? day(home.start) : '—'} · 오늘 {day(home.today)}
-          </span>
-        </p>
-        {/* 칸마다 한 조각 — 실제 칸 상태(진행 막대처럼 짐작하지 않는다) */}
-        <div className="home-bar" role="img" aria-label={`${home.slots.length}칸 중 올림 ${home.counts.posted} · 만듦 ${home.counts.made} · 계획 ${home.counts.plan}`}>
-          {home.slots.map((sl) => (
-            <span key={sl.idx} className={`home-bar-seg ${sl.state}${sl.idx === home.todayIdx ? ' today' : ''}`} title={`${sl.idx + 1}번 · ${STATE_LABEL[sl.state]}`} />
-          ))}
-        </div>
-      </div>
-
       {/* 만든 세트가 칸에 안 이어져 있으면 미리보기(「만든 카드 1」)와 여기(「만듦 0」)가 달라 보인다 — 왜 다른지와 할 일을 적는다 */}
       {home.freeSets.length > 0 && (
         <p className="note small">
@@ -209,6 +209,24 @@ export function HomePage() {
       ) : (
         <p className="note">{all ? `${home.slots.length}칸을 모두 올렸어요.` : next ? `오늘은 올릴 칸이 없어요. 다음: ${day(next.due)} · ${next.idx + 1}번 「${next.title}」` : '오늘은 올릴 칸이 없어요.'}</p>
       )}
+
+      <div className="home-progress">
+        <p className="home-progress-label">
+          <b>
+            {home.slots.length}칸 중 {home.counts.posted}칸 올림
+          </b>
+          <span className="muted small">
+            {' '}
+            · 만듦 {home.counts.made} · 계획 {home.counts.plan} · 시작 {home.start ? day(home.start) : '—'} · 오늘 {day(home.today)}
+          </span>
+        </p>
+        {/* 칸마다 한 조각 — 실제 칸 상태(진행 막대처럼 짐작하지 않는다) */}
+        <div className="home-bar" role="img" aria-label={`${home.slots.length}칸 중 올림 ${home.counts.posted} · 만듦 ${home.counts.made} · 계획 ${home.counts.plan}`}>
+          {home.slots.map((sl) => (
+            <span key={sl.idx} className={`home-bar-seg ${sl.state}${sl.idx === home.todayIdx ? ' today' : ''}`} title={`${sl.idx + 1}번 · ${STATE_LABEL[sl.state]}`} />
+          ))}
+        </div>
+      </div>
 
       <h3>30일 계획</h3>
       <ol className="home-slots">

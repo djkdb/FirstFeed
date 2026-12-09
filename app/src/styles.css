@@ -579,26 +579,22 @@ button.ig-cell:hover:not(:disabled) { border-color: inherit; }
 a.next-step { display: block; color: inherit; text-decoration: none; }
 a.next-step:hover { background: var(--surface-3); }
 a.next-step b { color: var(--accent, inherit); }
-.start-list { margin-top: var(--s-4); }
-.start-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px 16px; flex-wrap: wrap; font-size: 15px; }
-.start-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 10px 0 var(--s-4); }
-.start-bar i { height: 6px; border-radius: var(--r-pill); background: var(--surface-3); }
-.start-bar i.done { background: var(--ok); }
-/* 지금 할 단계는 점선 — 꽉 찬 막대는 끝낸 단계로 읽혀서(사용자 시뮬레이션 2026-11-20: 「0단계 끝」인데 첫 칸이 검게 차 보였다) */
-.start-bar i.now { background: repeating-linear-gradient(90deg, var(--ink) 0 6px, transparent 6px 11px); }
-.start-list ol { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
-.start-list li { display: flex; gap: 14px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; }
-.start-list li.now { background: var(--surface-2); padding: 18px; }
-.start-list li.done .start-label, .start-list li.done .start-what { color: var(--muted); }
-.start-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.start-label { font-weight: 650; text-decoration: none; font-size: 15.5px; }
-.start-label:hover { text-decoration: underline; }
-.start-list li.now .start-label { font-size: 18px; }
-.start-what { color: var(--muted); font-size: 14px; }
-.start-list li.now .button { margin-top: 12px; align-self: flex-start; }
-.start-mark { display: inline-flex; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line-strong); align-items: center; justify-content: center; font-size: 12.5px; font-weight: 650; flex: none; color: var(--muted); background: var(--surface); font-variant-numeric: tabular-nums; }
-.start-list li.now .start-mark { background: var(--accent-fill); color: var(--on-fill); border-color: var(--accent-fill); }
-.start-list li.done .start-mark { background: var(--ok); color: var(--on-ok); border-color: var(--ok); }
+/* 홈(계획 없음) — 「지금 할 한 가지」 하나를 크게, 단계는 아래 한 줄(2026-12-09 홈 개편) */
+.next-action { margin: var(--s-4) 0; padding: var(--s-5); border-radius: 16px; background: var(--surface-2); }
+.next-action-title { margin: var(--s-2) 0 var(--s-1); font-size: 26px; font-weight: 700; letter-spacing: -0.03em; }
+.next-action-gain { margin: 0 0 var(--s-1); font-size: 16px; }
+.next-action .button { margin-top: var(--s-3); }
+.step-line { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--s-4); }
+.step-line a { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: var(--r-pill); font-size: 13px; color: var(--muted); background: var(--surface-2); text-decoration: none; }
+.step-line a.done { color: var(--ink); }
+.step-line a.now { color: var(--ink); font-weight: 700; box-shadow: inset 0 0 0 1.5px var(--ink); background: var(--surface); }
+.step-line-mark { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; font-size: 11px; background: var(--surface-3); }
+.step-line a.done .step-line-mark { background: var(--ok); color: #fff; }
+.home-ready { margin: var(--s-4) 0; padding: var(--s-5); border-radius: 16px; background: var(--surface-2); }
+.home-ready-list { list-style: none; padding: 0; margin: var(--s-3) 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--s-3); }
+.home-ready-list a { display: block; text-decoration: none; color: var(--ink); }
+.home-ready-list img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--r-md); background: var(--surface-3); }
+.home-ready-list span { display: block; margin-top: 6px; font-size: 13px; line-height: 1.4; }
 
 /* 입력 칸 묶음 — 이름 · 짧은 안내 · 칸(2026-11-17) */
 .field { display: flex; flex-direction: column; gap: 4px; margin: var(--s-4) 0 0; }

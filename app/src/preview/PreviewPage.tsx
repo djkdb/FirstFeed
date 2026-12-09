@@ -4,6 +4,7 @@
 // 격자 칸은 인스타 프로필처럼 카드의 양옆을 가린다(서버가 넘긴 render.safeArea.feed 값 그대로).
 // 처음 들어오거나 계획을 새로 만들면 바이오가 타이핑되고 9칸이 왼쪽 위부터 뒤집히며 채워진다(CSS 만 · 움직임 줄이기 설정이면 끔).
 import { PageHead, Tag } from '../ui/kit.tsx';
+import { Icon } from '../ui/Icon.tsx';
 import { loadError } from '../loadError.ts';
 import { useCallback, useEffect, useState } from 'react';
 import type { InferResponseType } from 'hono/client';
@@ -303,17 +304,15 @@ export function PreviewPage() {
           </div>
           {jobId && <StageLine stage={job?.stage} />}
           {view.counts.plan === 0 && view.cells.some((c) => c.kind === 'empty') && (
-            <p className="note small">
-              <span>
-                빈칸 {view.cells.filter((c) => c.kind === 'empty').length}개는 위 단추로 <b>앞으로 올릴 주제</b>를 채울 수 있어요 — 정체성의 「주로 올릴 내용」에 맞춰 골라 줘요. 채운 칸을 누르면 제목을 고칠 수 있어요.
-              </span>
+            <p className="muted small">
+              <Icon name="plus" size={14} /> 빈칸 {view.cells.filter((c) => c.kind === 'empty').length}개는 「첫 9개 게시물 계획 만들기」로 채워요
             </p>
           )}
           {!view.ready.template && <p className="note small">「템플릿」에서 시안을 고정해야 계획 칸을 그 틀의 표지로 그릴 수 있어요.</p>}
           {view.plan?.stale && <p className="note small">계획을 만든 뒤 프로필이 바뀌었어요. 다시 만들면 바뀐 축으로 계획합니다.</p>}
           {error && <p className="status error">{error}</p>}
           {info && <p className="status ok small">{info}</p>}
-          <SlotEditor key={pickedPlan ? `${pickedPlan.slot}:${pickedPlan.title}` : 'none'} cell={pickedPlan} edit={edit} slotImage={slotImage} photoDraft={view.draftId === 'F'} onClose={() => setSelected(null)} />
+          {view.counts.plan > 0 && <SlotEditor key={pickedPlan ? `${pickedPlan.slot}:${pickedPlan.title}` : 'none'} cell={pickedPlan} edit={edit} slotImage={slotImage} photoDraft={view.draftId === 'F'} onClose={() => setSelected(null)} />}
         </div>
       </div>
     </section>

@@ -1,7 +1,7 @@
 // 시안 K · 위아래 나눔 + 팔로우 마무리 — 표지는 위쪽 주색 면에 큰 제목, 아래 바탕색 띠에 부제와 아이디.
 // 본문은 위쪽 주색 띠에 제목, 아래에 설명. 마무리는 프로필 동그라미 + 아이디 + 「팔로우」 모양 단추(브랜드 주색 — 인스타 화면을 흉내 내지 않는다).
 // 단추 글자는 「팔로우」 한 낱말만 고정 — 약속(「다음 편」 등)을 지어내지 않으려고. 참고: muv.vv 카드뉴스 템플릿(재배포 금지)의 「아이디 + 팔로우 마무리」 구성만
-import { accentOn, baseCss, esc, inkOn, markCss, weight } from './base.ts';
+import { accentOn, baseCss, esc, inkOn, markCss, weight, actionRow } from './base.ts';
 import { textToHtml } from './text.ts';
 import { FRAME_SIZE, type BrandLook, type Draft, type FrameContent } from './types.ts';
 
@@ -72,6 +72,7 @@ export const draftK: Draft = {
         ? `<div class="av" style="background-image:url('${look.profileImage.replace(/['"\\)]/g, '')}')"></div>`
         : `<div class="av">${esc(initial.toUpperCase())}</div>`;
       card = `<div data-card class="closing"><div class="mid" data-region>
+        ${actionRow(`${c.headline}\n${c.sub ?? ''}`)}
         <h2 class="title" data-slot="headline" data-max-lines="3">${textToHtml(c.headline)}</h2>
         ${c.sub ? `<div class="sub" data-slot="sub" data-max-lines="2">${textToHtml(c.sub)}</div>` : ''}
         </div>

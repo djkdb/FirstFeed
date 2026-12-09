@@ -1,7 +1,7 @@
 // 시안 H · 점 무늬 큰 제목 — 바탕색에 옅은 점 격자, 제목은 왼쪽 아래에 아주 크고 두껍게, 그 위에 강조색 막대 하나.
 // 점은 글자색을 아주 옅게(10%) 찍은 장식이라 글자 · 바탕 대비를 거의 바꾸지 않는다. 본문은 큰 쪽 번호가 머리 역할
 // 참고: muv.vv 카드뉴스 템플릿(재배포 금지)의 「점 격자 바탕 + 아래쪽 큰 제목」 구성만 참고, 파일은 옮기지 않았다
-import { accentOn, baseCss, esc, markCss, weight, wordmark } from './base.ts';
+import { accentOn, baseCss, esc, markCss, weight, wordmark, actionRow } from './base.ts';
 import { textToHtml } from './text.ts';
 import { FRAME_SIZE, type BrandLook, type Draft, type FrameContent } from './types.ts';
 
@@ -70,7 +70,8 @@ export const draftH: Draft = {
         <div class="top"><span></span>${wm}</div>
         <div class="mid" data-region>
           <div class="bar"></div>
-          <h2 class="title" data-slot="headline" data-max-lines="3">${textToHtml(c.headline)}</h2>
+          ${actionRow(`${c.headline}\n${c.sub ?? ''}`)}
+        <h2 class="title" data-slot="headline" data-max-lines="3">${textToHtml(c.headline)}</h2>
           ${c.sub ? `<div class="sub" data-slot="sub" data-max-lines="2">${textToHtml(c.sub)}</div>` : look.handle ? `<div class="sub" data-slot="handle" data-max-lines="1">@${esc(look.handle)}</div>` : ''}
         </div></div></div>`;
     else

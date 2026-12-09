@@ -1,6 +1,6 @@
 // 시안 C · 에디토리얼 — 바탕색 위에 가는 선과 큰 쪽 번호, 왼쪽 정렬, 넓은 여백. 색은 쪽 번호·강조 글자에만.
 // 제목 폰트(명조·장식·고딕 어느 것이 와도)를 크게 보이는 쪽에 무게를 둔다
-import { accentOn, baseCss, esc, markCss, weight } from './base.ts';
+import { accentOn, baseCss, esc, markCss, weight, actionRow } from './base.ts';
 import { textToHtml } from './text.ts';
 import { FRAME_SIZE, type BrandLook, type Draft, type FrameContent } from './types.ts';
 
@@ -70,6 +70,7 @@ export const draftC: Draft = {
     else if (c.kind === 'closing')
       card = `<div data-card class="closing"><div class="inner"><div class="mid" data-region>
         <div class="rule"></div>
+        ${actionRow(`${c.headline}\n${c.sub ?? ''}`)}
         <h2 class="title" data-slot="headline" data-max-lines="3">${textToHtml(c.headline)}</h2>
         <div class="rule"></div>
         ${c.sub ? `<div class="sub" style="margin-top:32px" data-slot="sub" data-max-lines="2">${textToHtml(c.sub)}</div>` : handle ? `<div class="sub" style="margin-top:32px" data-slot="handle" data-max-lines="1">${handle}</div>` : ''}

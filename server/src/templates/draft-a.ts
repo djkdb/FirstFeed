@@ -1,7 +1,7 @@
 // 시안 A · 한 색 강조 — 레퍼런스(@zun_it_ 카드)의 뼈대를 일반화한 것.
 // 세 종류가 같은 뼈대: [배지 + 쪽수] / [내용, 세로 가운데] / [워드마크]. 색은 배지·강조 글자·워드마크 첫 글자 세 곳에만 —
 // 색을 카드 전체에 퍼뜨리면 프로필 격자에서 계정이 여러 개로 쪼개져 보인다(레퍼런스 주석)
-import { accentOn, baseCss, esc, inkOn, markCss, weight, wordmark } from './base.ts';
+import { accentOn, baseCss, esc, inkOn, markCss, weight, wordmark, actionRow } from './base.ts';
 import { textToHtml } from './text.ts';
 import { FRAME_SIZE, type BrandLook, type Draft, type FrameContent } from './types.ts';
 
@@ -71,6 +71,7 @@ export const draftA: Draft = {
       </div></div>`;
     else if (c.kind === 'closing')
       card = `<div data-card class="closing"><div class="inner">
+        ${actionRow(`${c.headline}\n${c.sub ?? ''}`)}
         <h2 class="title" data-slot="headline" data-max-lines="3">${textToHtml(c.headline)}</h2>
         ${c.sub ? `<div class="sub" data-slot="sub" data-max-lines="2">${textToHtml(c.sub)}</div>` : look.handle ? `<div class="sub" data-slot="handle" data-max-lines="1">@${esc(look.handle)}</div>` : ''}
       </div>${wm(look)}</div>`;

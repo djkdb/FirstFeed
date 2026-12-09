@@ -2,7 +2,7 @@
 // 본문은 [제목] / [사진] / [설명] 세 칸: 사진이 있으면 가운데를 사진이 채우고, 없으면 그 자리에 테두리 상자 안 설명이 온다.
 // 반짝이 색은 주색과 대비가 가장 큰 팔레트 색(장식이라 글자 기준은 아님). 참고: muv.vv 카드뉴스 템플릿(재배포 금지)의 「반짝이 바탕」·「제목 + 사진 + 설명」 구성만
 import { contrastRatio } from '../brand/limits.ts';
-import { accentOn, baseCss, esc, inkOn, markCss, photoBox, weight } from './base.ts';
+import { accentOn, baseCss, esc, inkOn, markCss, photoBox, weight, actionRow } from './base.ts';
 import { textToHtml } from './text.ts';
 import { FRAME_SIZE, type BrandLook, type Draft, type FrameContent, type PhotoOpts } from './types.ts';
 
@@ -80,6 +80,7 @@ export const draftI: Draft = {
         </div></div></div>`;
     } else if (c.kind === 'closing')
       card = `<div data-card class="closing"><div class="inner"><div class="mid" data-region>
+        ${actionRow(`${c.headline}\n${c.sub ?? ''}`)}
         <h2 class="title" data-slot="headline" data-max-lines="3">${textToHtml(c.headline)}</h2>
         ${c.sub ? `<div class="sub" data-slot="sub" data-max-lines="2">${textToHtml(c.sub)}</div>` : look.handle ? `<div class="sub" data-slot="handle" data-max-lines="1">@${esc(look.handle)}</div>` : ''}
       </div></div></div>`;

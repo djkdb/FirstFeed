@@ -1,7 +1,7 @@
 // 시안 G · 체크 무늬 판 — 주색 바탕에 옅은 체크 무늬, 그 위에 바탕색 판 한 장. 글은 늘 판 안(글자 · 바탕 짝 4.5:1 보장).
 // 무늬 색은 주색과 바탕색을 섞은 것(팔레트 밖 색을 지어내지 않는다). 본문 카드에 사진 칸이 있다 — 사진이 없으면 글만 판 안에.
 // 참고: 사용자가 보내 준 카드뉴스 템플릿 파일(muv.vv, 재배포 금지)의 「무늬 바탕 + 판 + 작은 배지」 구성만 참고했고 그림 · 무늬 파일은 옮기지 않았다
-import { accentOn, baseCss, esc, inkOn, markCss, mix, photoBox, weight } from './base.ts';
+import { accentOn, baseCss, esc, inkOn, markCss, mix, photoBox, weight, actionRow } from './base.ts';
 import { textToHtml } from './text.ts';
 import { FRAME_SIZE, type BrandLook, type Draft, type FrameContent, type PhotoOpts } from './types.ts';
 
@@ -74,6 +74,7 @@ export const draftG: Draft = {
         </div></div>${handle}</div>`;
     } else if (c.kind === 'closing')
       card = `<div data-card class="closing"><div class="panel"><div class="mid" data-region>
+        ${actionRow(`${c.headline}\n${c.sub ?? ''}`)}
         <h2 class="title" data-slot="headline" data-max-lines="3">${textToHtml(c.headline)}</h2>
         ${c.sub ? `<div class="sub" data-slot="sub" data-max-lines="2">${textToHtml(c.sub)}</div>` : look.handle ? `<div class="sub" data-slot="handle" data-max-lines="1">@${esc(look.handle)}</div>` : ''}
       </div></div></div>`;

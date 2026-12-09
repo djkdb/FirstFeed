@@ -1,7 +1,7 @@
 // 시안 J · 겹친 액자 — 바탕색에서 보조색 쪽으로 옅어지는 그라데이션, 본문은 강조색 판 위에 비스듬히 겹친 사진 액자.
 // 그라데이션 끝색은 글자와 4.5:1 이 남는 데까지만 섞는다(tintFor — 팔레트 규칙은 글자 · 바탕 짝만 보장하므로).
 // 사진이 없으면 액자 자리에 설명 글이 겹친 판 위에 온다. 참고: muv.vv 카드뉴스 템플릿(재배포 금지)의 「겹친 사진 두 장」 구성만
-import { accentOn, baseCss, esc, markCss, photoBox, tintFor, weight } from './base.ts';
+import { accentOn, baseCss, esc, markCss, photoBox, tintFor, weight, actionRow } from './base.ts';
 import { textToHtml } from './text.ts';
 import { FRAME_SIZE, type BrandLook, type Draft, type FrameContent, type PhotoOpts } from './types.ts';
 
@@ -77,6 +77,7 @@ export const draftJ: Draft = {
         </div></div></div>`;
     } else if (c.kind === 'closing')
       card = `<div data-card class="closing"><div class="inner"><div class="mid" data-region>
+        ${actionRow(`${c.headline}\n${c.sub ?? ''}`)}
         <h2 class="title" data-slot="headline" data-max-lines="3">${textToHtml(c.headline)}</h2>
         ${c.sub ? `<div class="sub" data-slot="sub" data-max-lines="2">${textToHtml(c.sub)}</div>` : look.handle ? `<div class="sub" data-slot="handle" data-max-lines="1">@${esc(look.handle)}</div>` : ''}
       </div></div></div>`;

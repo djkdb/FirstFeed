@@ -1,6 +1,6 @@
 // 시안 B · 색 면 — 표지·마무리·릴스 표지는 주색으로 꽉 채우고, 본문은 바탕색 위에 주색 띠(제목) + 글.
 // 격자에서 표지가 색 면으로 바로 보여 "이 계정" 이 눈에 띈다. 주색 위 글자는 팔레트 규칙(주색 위 4.5:1)이 보장한 색만 쓴다
-import { accentOn, baseCss, esc, inkOn, markCss, weight } from './base.ts';
+import { accentOn, baseCss, esc, inkOn, markCss, weight, actionRow } from './base.ts';
 import { textToHtml } from './text.ts';
 import { FRAME_SIZE, type BrandLook, type Draft, type FrameContent } from './types.ts';
 
@@ -73,6 +73,7 @@ export const draftB: Draft = {
       </div>`;
     else if (c.kind === 'closing')
       card = `<div data-card class="closing solid"><div class="inner"><div class="mid" data-region>
+        ${actionRow(`${c.headline}\n${c.sub ?? ''}`)}
         <h2 class="title" data-slot="headline" data-max-lines="3">${textToHtml(c.headline)}</h2>
         <div class="avatar title" data-box="avatar">${look.profileImage ? `<img src="${esc(look.profileImage)}" alt="">` : esc(initials(look))}</div>
         ${look.displayName ? `<div class="name" data-slot="name" data-max-lines="1">${esc(look.displayName)}</div>` : ''}

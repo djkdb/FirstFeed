@@ -5,7 +5,7 @@
 // - 그림이 없으면 브랜드 주색 단색 바탕 — 표지 후보는 그림 프롬프트가 나오기 전에 그려지므로(결정)
 // - 배지·제목·안내문은 모두 글 칸(data-slot)이라 격자 안전 영역 검사(feed 좌우 34px · reel 위아래 240px)를 그대로 받는다
 import { contrastRatio } from '../brand/limits.ts';
-import { baseCss, esc, inkOn, weight } from './base.ts';
+import { baseCss, esc, inkOn, weight, actionRow } from './base.ts';
 import { draftA } from './draft-a.ts';
 import { textToHtml } from './text.ts';
 import { FRAME_SIZE, type BrandLook, type Draft, type FrameContent, type PhotoOpts } from './types.ts';
@@ -79,6 +79,7 @@ export const draftF: Draft = {
           ? `<div class="sub" data-slot="handle" data-max-lines="1" data-on-photo>@${esc(look.handle)}</div>`
           : '';
       const card = `<div data-card class="closing"><div class="bg"></div><div class="shade"></div><div class="inner">
+        ${actionRow(`${c.headline}\n${c.sub ?? ''}`)}
         <h2 class="title" data-slot="headline" data-max-lines="3" data-on-photo>${textToHtml(c.headline)}</h2>
         ${sub}
       </div></div>`;

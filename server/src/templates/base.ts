@@ -91,3 +91,36 @@ export function tintFor(a: string, b: string, fg: string, maxT: number): string 
 
 /** 본문 사진 칸 (bodyPhoto 시안): 사진이 있을 때만. 사람이 올린 그림이라 규칙을 걸지 않고 그대로 채운다(결정 2026-10-18 · 사용자 그림) */
 export const photoBox = (url: string | null | undefined, cls = 'photo') => (url ? `<div class="${cls}" data-box="photo" style="background-image:url('${url.replace(/['"\\)]/g, '')}')"></div>` : '');
+
+/**
+ * 마무리(CTA) 카드의 행동 아이콘 줄 — 좋아요 · 댓글 · 공유 · 저장(사용자 요청 2026-12-09 「댓글, 좋아요, 책갈피 이모티콘 등 사용」).
+ * 마무리 글이 권하는 행동(저장 · 댓글 · 좋아요 · 공유)은 채운 모양, 나머지는 옅은 선 — 글이 아무것도 말하지 않으면 저장을 채운다(카드뉴스의 기본 행동).
+ * 색은 글자색(currentColor)이라 어느 시안 · 그림 바탕에서도 글과 같은 명암비. 그림은 직접 그린 단순한 선(앱 로고 · 실제 UI 를 따라 그리지 않음).
+ * data-box 라 글 칸과 겹치면 렌더링 검사가 잡는다. inline-flex 라 부모의 가운데 · 왼쪽 맞춤을 따른다
+ */
+export const ACTIONS = ['like', 'comment', 'share', 'save'] as const;
+export type Action = (typeof ACTIONS)[number];
+const ACTION_WORDS: Record<Action, RegExp> = {
+  like: /좋아요|공감|하트/,
+  comment: /댓글|물어|질문|남겨|알려 ?주/,
+  share: /공유|보내|친구|태그해/,
+  save: /저장|책갈피|북마크|꺼내 ?보/,
+};
+export function actionsIn(text: string): Action[] {
+  const hit = ACTIONS.filter((a) => ACTION_WORDS[a].test(text));
+  return hit.length ? hit : ['save'];
+}
+const ICON: Record<Action, string> = {
+  like: 'M32 54 C10 39 4 28 4 19 C4 10 11 4 19 4 C25 4 29 7 32 12 C35 7 39 4 45 4 C53 4 60 10 60 19 C60 28 54 39 32 54 Z',
+  comment: 'M32 6 C47 6 58 16 58 29 C58 42 47 52 32 52 C28 52 24 51 21 50 L8 56 L12 44 C8 40 6 35 6 29 C6 16 17 6 32 6 Z',
+  share: 'M58 6 L6 26 L26 34 L34 56 Z M26 34 L58 6',
+  save: 'M14 4 H50 V58 L32 44 L14 58 Z',
+};
+export function actionRow(text: string, size = 64): string {
+  const on = new Set(actionsIn(text));
+  const icons = ACTIONS.map((a) => {
+    const fill = on.has(a) && a !== 'share' ? 'currentColor' : 'none';
+    return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" style="opacity:${on.has(a) ? 1 : 0.38}" aria-label="${a}"><path d="${ICON[a]}" fill="${fill}" stroke="currentColor" stroke-width="${on.has(a) ? 4.5 : 3.5}" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+  }).join('');
+  return `<div class="acts" data-box="actions" style="display:inline-flex;gap:${Math.round(size * 0.55)}px;margin-bottom:${Math.round(size * 0.6)}px;align-self:auto">${icons}</div>`;
+}

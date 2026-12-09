@@ -1,6 +1,6 @@
 // 시안 E · 뒤집은 색·큰 타이포 — 팔레트의 글자색을 바탕으로, 바탕색을 글자로 뒤집는다(명암비는 팔레트 규칙이 보장, 대칭).
 // 밝은 팔레트는 어두운 카드, 어두운 팔레트는 밝은 카드가 된다. 큰 쪽 번호를 옅게 깔고 왼쪽 세로 강조선 하나
-import { accentOn, baseCss, esc, markCss, weight } from './base.ts';
+import { accentOn, baseCss, esc, markCss, weight, actionRow } from './base.ts';
 import { textToHtml } from './text.ts';
 import { FRAME_SIZE, type BrandLook, type Draft, type FrameContent } from './types.ts';
 
@@ -61,7 +61,8 @@ export const draftE: Draft = {
     else if (c.kind === 'closing')
       card = `<div data-card class="closing"><div class="inner">
         <div class="mid" data-region>
-          <h2 class="title" data-slot="headline" data-max-lines="3">${textToHtml(c.headline)}</h2>
+          ${actionRow(`${c.headline}\n${c.sub ?? ''}`)}
+        <h2 class="title" data-slot="headline" data-max-lines="3">${textToHtml(c.headline)}</h2>
           ${c.sub ? `<div class="sub" data-slot="sub" data-max-lines="2">${textToHtml(c.sub)}</div>` : look.handle ? `<div class="sub" data-slot="handle" data-max-lines="1">@${esc(look.handle)}</div>` : ''}
         </div></div></div>`;
     else

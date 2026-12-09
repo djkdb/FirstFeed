@@ -1,6 +1,6 @@
 // 시안 D · 카드 속 카드 — 주색 바탕 위에 바탕색 판을 한 장 얹고 글은 판 안에. 판 밖 주색 테두리가 격자에서 계정을 묶어 준다.
 // B(주색 면 전체)와 달리 글은 늘 바탕색 판 위라 본문이 길어도 읽기 쉽다
-import { accentOn, baseCss, esc, inkOn, markCss, weight } from './base.ts';
+import { accentOn, baseCss, esc, inkOn, markCss, weight, actionRow } from './base.ts';
 import { textToHtml } from './text.ts';
 import { FRAME_SIZE, type BrandLook, type Draft, type FrameContent } from './types.ts';
 
@@ -60,6 +60,7 @@ export const draftD: Draft = {
         </div></div>${handle}</div>`;
     else if (c.kind === 'closing')
       card = `<div data-card class="closing"><div class="panel"><div class="mid" data-region>
+        ${actionRow(`${c.headline}\n${c.sub ?? ''}`)}
         <h2 class="title" data-slot="headline" data-max-lines="3">${textToHtml(c.headline)}</h2>
         ${c.sub ? `<div class="sub" data-slot="sub" data-max-lines="2">${textToHtml(c.sub)}</div>` : look.handle ? `<div class="sub" data-slot="handle" data-max-lines="1">@${esc(look.handle)}</div>` : ''}
       </div></div></div>`;

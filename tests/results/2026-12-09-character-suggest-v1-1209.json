@@ -1,0 +1,619 @@
+[
+ {
+  "run": 1,
+  "id": "me",
+  "kind": "실제·공개",
+  "ok": true,
+  "rewrites": 1,
+  "seconds": 24,
+  "reasons": [
+   "ungrounded"
+  ],
+  "error": null,
+  "model": "claude-opus-5-5",
+  "tokens": {
+   "input": 4,
+   "cacheWrite": 10716,
+   "cacheRead": 1877,
+   "output": 2193
+  },
+  "candidates": [
+   {
+    "name": "Tinker",
+    "concept": "새 도구를 하나씩 직접 눌러 보고 정리해 주는 작은 초록 로봇",
+    "why": "'직접 써 본 새 도구' 축과 쉽게 따라 하게 돕는 말투를 무난하고 친근한 로봇으로 담음",
+    "kind": "object",
+    "species": "robot",
+    "style": "flat",
+    "line": "clean",
+    "shading": "cel",
+    "eyes": "round",
+    "hair": "none",
+    "marking": "sticker",
+    "outfit": "none",
+    "accessories": [
+     "laptop",
+     "badge"
+    ],
+    "motifs": [
+     "code",
+     "spark"
+    ],
+    "personality": [
+     "curious",
+     "cheerful"
+    ],
+    "expression": "smile",
+    "pose": "laptop",
+    "body_color": "primary",
+    "accent_color": "accent",
+    "spec": {
+     "name": "Tinker",
+     "kind": "object",
+     "species": "robot",
+     "style": "flat",
+     "line": "clean",
+     "shading": "cel",
+     "eyes": "round",
+     "hair": "none",
+     "marking": "sticker",
+     "outfit": "none",
+     "accessories": [
+      "laptop",
+      "badge"
+     ],
+     "personality": [
+      "curious",
+      "cheerful"
+     ],
+     "expression": "smile",
+     "pose": "laptop",
+     "background": "style",
+     "aspect": "1:1",
+     "bodyColor": "primary",
+     "accentColor": "accent",
+     "motifs": [
+      "code",
+      "spark"
+     ],
+     "printText": "",
+     "extra": ""
+    }
+   },
+   {
+    "name": "Hoot",
+    "concept": "공식 문서를 꼼꼼히 읽고 핵심만 짚어 주는 안경 쓴 노란 부엉이 선배",
+    "why": "원문으로 확인한 것만 말하는 말투와, 막 시작한 대학생·주니어를 이끄는 선배 느낌을 따름",
+    "kind": "animal",
+    "species": "owl",
+    "style": "sticker",
+    "line": "bold",
+    "shading": "flat",
+    "eyes": "glasses",
+    "hair": "none",
+    "marking": "blush",
+    "outfit": "hoodie",
+    "accessories": [
+     "book",
+     "pencil"
+    ],
+    "motifs": [
+     "book",
+     "chart"
+    ],
+    "personality": [
+     "nerdy",
+     "calm"
+    ],
+    "expression": "thinking",
+    "pose": "point",
+    "body_color": "accent",
+    "accent_color": "primary",
+    "spec": {
+     "name": "Hoot",
+     "kind": "animal",
+     "species": "owl",
+     "style": "sticker",
+     "line": "bold",
+     "shading": "flat",
+     "eyes": "glasses",
+     "hair": "none",
+     "marking": "blush",
+     "outfit": "hoodie",
+     "accessories": [
+      "book",
+      "pencil"
+     ],
+     "personality": [
+      "nerdy",
+      "calm"
+     ],
+     "expression": "thinking",
+     "pose": "point",
+     "background": "style",
+     "aspect": "1:1",
+     "bodyColor": "accent",
+     "accentColor": "primary",
+     "motifs": [
+      "book",
+      "chart"
+     ],
+     "printText": "",
+     "extra": ""
+    }
+   },
+   {
+    "name": "Gloop",
+    "concept": "바이브코딩으로 뭐든 뚝딱 만들어 보는 네온빛 장난꾸러기 슬라임",
+    "why": "'AI로 만든 것' 축의 만드는 재미와 대외활동의 활기를 과감한 네온 피규어 느낌으로 살림",
+    "kind": "creature",
+    "species": "slime",
+    "style": "neon3d",
+    "line": "none",
+    "shading": "soft",
+    "eyes": "smile",
+    "hair": "none",
+    "marking": "spots",
+    "outfit": "hood",
+    "accessories": [
+     "headphones",
+     "laptop"
+    ],
+    "motifs": [
+     "code",
+     "bolt"
+    ],
+    "personality": [
+     "playful",
+     "confident"
+    ],
+    "expression": "grin",
+    "pose": "jump",
+    "body_color": "primary",
+    "accent_color": "accent",
+    "spec": {
+     "name": "Gloop",
+     "kind": "creature",
+     "species": "slime",
+     "style": "neon3d",
+     "line": "none",
+     "shading": "soft",
+     "eyes": "smile",
+     "hair": "none",
+     "marking": "spots",
+     "outfit": "hood",
+     "accessories": [
+      "headphones",
+      "laptop"
+     ],
+     "personality": [
+      "playful",
+      "confident"
+     ],
+     "expression": "grin",
+     "pose": "jump",
+     "background": "style",
+     "aspect": "1:1",
+     "bodyColor": "primary",
+     "accentColor": "accent",
+     "motifs": [
+      "code",
+      "bolt"
+     ],
+     "printText": "",
+     "extra": ""
+    }
+   }
+  ]
+ },
+ {
+  "run": 1,
+  "id": "doyun",
+  "kind": "AI 생성",
+  "ok": true,
+  "rewrites": 0,
+  "seconds": 19,
+  "reasons": [],
+  "error": null,
+  "model": "claude-opus-5-5",
+  "tokens": {
+   "input": 2,
+   "cacheWrite": 3829,
+   "cacheRead": 1877,
+   "output": 1497
+  },
+  "candidates": [
+   {
+    "name": "Nibble",
+    "concept": "볼에 잔돈을 모으며 퇴근 후 노트북 앞에서 앱을 만드는 햄스터",
+    "why": "혼자 만드는 앱 제작기의 축과, 친구처럼 가볍고 편한 말투를 무난하게 담았다",
+    "kind": "animal",
+    "species": "hamster",
+    "style": "flat",
+    "line": "clean",
+    "shading": "flat",
+    "eyes": "round",
+    "hair": "none",
+    "marking": "blush",
+    "outfit": "hoodie",
+    "accessories": [
+     "laptop",
+     "coffee"
+    ],
+    "motifs": [
+     "leaf",
+     "spark"
+    ],
+    "personality": [
+     "cheerful",
+     "curious"
+    ],
+    "expression": "smile",
+    "pose": "laptop",
+    "body_color": "secondary",
+    "accent_color": "primary",
+    "spec": {
+     "name": "Nibble",
+     "kind": "animal",
+     "species": "hamster",
+     "style": "flat",
+     "line": "clean",
+     "shading": "flat",
+     "eyes": "round",
+     "hair": "none",
+     "marking": "blush",
+     "outfit": "hoodie",
+     "accessories": [
+      "laptop",
+      "coffee"
+     ],
+     "personality": [
+      "cheerful",
+      "curious"
+     ],
+     "expression": "smile",
+     "pose": "laptop",
+     "background": "style",
+     "aspect": "1:1",
+     "bodyColor": "secondary",
+     "accentColor": "primary",
+     "motifs": [
+      "leaf",
+      "spark"
+     ],
+     "printText": "",
+     "extra": ""
+    }
+   },
+   {
+    "name": "Memo",
+    "concept": "돈 관리가 귀찮아 졸린 눈으로 시큰둥하게 버티는 가계부 메모지",
+    "why": "돈 관리를 귀찮아하는 직장인의 마음을 대신하고, 만들고 지운 일을 솔직히 털어놓는 말투를 따랐다",
+    "kind": "object",
+    "species": "note",
+    "style": "sticker",
+    "line": "bold",
+    "shading": "cel",
+    "eyes": "sleepy",
+    "hair": "none",
+    "marking": "sticker",
+    "outfit": "none",
+    "accessories": [
+     "pencil",
+     "coffee"
+    ],
+    "motifs": [
+     "cloud",
+     "heart"
+    ],
+    "personality": [
+     "grumpy",
+     "calm"
+    ],
+    "expression": "thinking",
+    "pose": "sit",
+    "body_color": "accent",
+    "accent_color": "primary",
+    "spec": {
+     "name": "Memo",
+     "kind": "object",
+     "species": "note",
+     "style": "sticker",
+     "line": "bold",
+     "shading": "cel",
+     "eyes": "sleepy",
+     "hair": "none",
+     "marking": "sticker",
+     "outfit": "none",
+     "accessories": [
+      "pencil",
+      "coffee"
+     ],
+     "personality": [
+      "grumpy",
+      "calm"
+     ],
+     "expression": "thinking",
+     "pose": "sit",
+     "background": "style",
+     "aspect": "1:1",
+     "bodyColor": "accent",
+     "accentColor": "primary",
+     "motifs": [
+      "cloud",
+      "heart"
+     ],
+     "printText": "",
+     "extra": ""
+    }
+   },
+   {
+    "name": "Hoard",
+    "concept": "보물 대신 지운 기능 쪽지와 가계부를 끌어안고 지키는 아기 용",
+    "why": "기능 제작기와 지운 기능 노트를 과감한 그림체로 보여 주되, 앱 광고 대신 기록하는 모습에 맞췄다",
+    "kind": "creature",
+    "species": "dragon",
+    "style": "riso",
+    "line": "sketchy",
+    "shading": "grain",
+    "eyes": "dot",
+    "hair": "none",
+    "marking": "spots",
+    "outfit": "scarf",
+    "accessories": [
+     "book",
+     "badge"
+    ],
+    "motifs": [
+     "chart",
+     "bolt"
+    ],
+    "personality": [
+     "nerdy",
+     "playful"
+    ],
+    "expression": "grin",
+    "pose": "hold",
+    "body_color": "primary",
+    "accent_color": "secondary",
+    "spec": {
+     "name": "Hoard",
+     "kind": "creature",
+     "species": "dragon",
+     "style": "riso",
+     "line": "sketchy",
+     "shading": "grain",
+     "eyes": "dot",
+     "hair": "none",
+     "marking": "spots",
+     "outfit": "scarf",
+     "accessories": [
+      "book",
+      "badge"
+     ],
+     "personality": [
+      "nerdy",
+      "playful"
+     ],
+     "expression": "grin",
+     "pose": "hold",
+     "background": "style",
+     "aspect": "1:1",
+     "bodyColor": "primary",
+     "accentColor": "secondary",
+     "motifs": [
+      "chart",
+      "bolt"
+     ],
+     "printText": "",
+     "extra": ""
+    }
+   }
+  ]
+ },
+ {
+  "run": 1,
+  "id": "seoyeon",
+  "kind": "AI 생성",
+  "ok": true,
+  "rewrites": 0,
+  "seconds": 16,
+  "reasons": [],
+  "error": null,
+  "model": "claude-opus-5-5",
+  "tokens": {
+   "input": 2,
+   "cacheWrite": 3839,
+   "cacheRead": 1877,
+   "output": 1319
+  },
+  "candidates": [
+   {
+    "name": "Mochi",
+    "concept": "볼 가득 디저트를 물고 직접 먹어 본 뒤 엄지로 판정해 주는 햄스터",
+    "why": "두 번 가 보고 갈지 말지 결론부터 알려 주는 판정 리뷰 축을 친근하게 담은 무난한 안",
+    "kind": "animal",
+    "species": "hamster",
+    "style": "clay",
+    "line": "none",
+    "shading": "soft",
+    "eyes": "round",
+    "hair": "none",
+    "marking": "blush",
+    "outfit": "apron",
+    "accessories": [
+     "coffee",
+     "badge"
+    ],
+    "motifs": [
+     "food",
+     "heart"
+    ],
+    "personality": [
+     "cheerful",
+     "curious"
+    ],
+    "expression": "grin",
+    "pose": "thumbs",
+    "body_color": "secondary",
+    "accent_color": "primary",
+    "spec": {
+     "name": "Mochi",
+     "kind": "animal",
+     "species": "hamster",
+     "style": "clay",
+     "line": "none",
+     "shading": "soft",
+     "eyes": "round",
+     "hair": "none",
+     "marking": "blush",
+     "outfit": "apron",
+     "accessories": [
+      "coffee",
+      "badge"
+     ],
+     "personality": [
+      "cheerful",
+      "curious"
+     ],
+     "expression": "grin",
+     "pose": "thumbs",
+     "background": "style",
+     "aspect": "1:1",
+     "bodyColor": "secondary",
+     "accentColor": "primary",
+     "motifs": [
+      "food",
+      "heart"
+     ],
+     "printText": "",
+     "extra": ""
+    }
+   },
+   {
+    "name": "Crumb",
+    "concept": "맛없으면 맛없다고 딱 잘라 말하는 시큰둥한 아기 공룡 판정단",
+    "why": "솔직하게 실망도 말하고 결론부터 짚는 말투 규칙을 캐릭터 성격으로 살린 과감한 안",
+    "kind": "creature",
+    "species": "dino",
+    "style": "riso",
+    "line": "bold",
+    "shading": "grain",
+    "eyes": "dot",
+    "hair": "none",
+    "marking": "spots",
+    "outfit": "none",
+    "accessories": [
+     "pencil",
+     "badge"
+    ],
+    "motifs": [
+     "food",
+     "bolt"
+    ],
+    "personality": [
+     "grumpy",
+     "confident"
+    ],
+    "expression": "focused",
+    "pose": "point",
+    "body_color": "accent",
+    "accent_color": "primary",
+    "spec": {
+     "name": "Crumb",
+     "kind": "creature",
+     "species": "dino",
+     "style": "riso",
+     "line": "bold",
+     "shading": "grain",
+     "eyes": "dot",
+     "hair": "none",
+     "marking": "spots",
+     "outfit": "none",
+     "accessories": [
+      "pencil",
+      "badge"
+     ],
+     "personality": [
+      "grumpy",
+      "confident"
+     ],
+     "expression": "focused",
+     "pose": "point",
+     "background": "style",
+     "aspect": "1:1",
+     "bodyColor": "accent",
+     "accentColor": "primary",
+     "motifs": [
+      "food",
+      "bolt"
+     ],
+     "printText": "",
+     "extra": ""
+    }
+   },
+   {
+    "name": "Sunny",
+    "concept": "주말마다 백팩 메고 동네 디저트 가게를 손으로 지도에 그려 넣는 산책러",
+    "why": "동네 디저트 지도와 디저트 일상 기록 축, 주말 카페를 찾는 보는 사람을 따랐다",
+    "kind": "human",
+    "species": "slim",
+    "style": "storybook",
+    "line": "sketchy",
+    "shading": "grain",
+    "eyes": "smile",
+    "hair": "beanie",
+    "marking": "none",
+    "outfit": "scarf",
+    "accessories": [
+     "backpack",
+     "pencil"
+    ],
+    "motifs": [
+     "travel",
+     "leaf"
+    ],
+    "personality": [
+     "calm",
+     "curious"
+    ],
+    "expression": "smile",
+    "pose": "hold",
+    "body_color": "primary",
+    "accent_color": "accent",
+    "spec": {
+     "name": "Sunny",
+     "kind": "human",
+     "species": "slim",
+     "style": "storybook",
+     "line": "sketchy",
+     "shading": "grain",
+     "eyes": "smile",
+     "hair": "beanie",
+     "marking": "none",
+     "outfit": "scarf",
+     "accessories": [
+      "backpack",
+      "pencil"
+     ],
+     "personality": [
+      "calm",
+      "curious"
+     ],
+     "expression": "smile",
+     "pose": "hold",
+     "background": "style",
+     "aspect": "1:1",
+     "bodyColor": "primary",
+     "accentColor": "accent",
+     "motifs": [
+      "travel",
+      "leaf"
+     ],
+     "printText": "",
+     "extra": ""
+    }
+   }
+  ]
+ }
+]

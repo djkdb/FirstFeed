@@ -463,6 +463,10 @@ export const DEFAULTS = {
     // v1 → v2(2026-11-30): 같은 이름 3개 × 2회 실제 검색에서 v1 후보 13개 중 「모집 공고로 보임」 2 · 보도 · 기사 4 · 제목 없음 7,
     // v2 는 9개 중 9개가 모집 공고로 보임(그중 LG 글로벌 챌린저는 2회 모두 후보 0 — 보도 자료를 넣지 않음). tests/results/2026-11-30-activities-search-v*.md
     activity_search: 'v2',
+    // v1 → v2(2026-12-09, 사용자 「개인화 · 개성 고도화」): 상징(motifs) · 3D/2D 섞기. 같은 날 3명(me 실제·공개 · doyun · seoyeon AI 생성) × 1회:
+    // 통과 v1 3/3 · v2 3/3, 재작성 1 · 2(둘 다 설명 글의 근거 없는 말), v2 는 세트마다 3D 1안 이상 · 상징이 축과 맞음(code · chart · food) — tests/results/2026-12-09-character-suggest-v*-1209.md
+    // 종류 6가지(사람 · 애니 · 로봇 더함)로 선택지 표가 바뀐 뒤 v2 다시: 3/3 통과 · 재작성 0, 로봇 1안 — tests/results/2026-12-09-character-suggest-v2-kinds-1209.md
+    character_suggest: 'v2',
     activity_fill: 'v1',
     // 릴스 대본(2026-11-30) — 첫 판
     // v2(2026-12-09): 원형 9 · 훅 = 첫 프레임 헤드라인 — 측정 tests/results/2026-12-09-reel-script-v2-1209

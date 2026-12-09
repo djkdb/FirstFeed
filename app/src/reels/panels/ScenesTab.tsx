@@ -1,6 +1,7 @@
 // 장면: 시작 시간 · 길이, 내 영상으로 갈아끼우기
 import { useRef } from 'react';
 import { FPS, fmtTime, sceneAt } from '../../../../server/src/reels/model.ts';
+import { BEAT_EMOJI, BEAT_LABEL, splitSceneName } from '../../../../server/src/reels/scriptTimeline.ts';
 import { useCtx } from '../context.ts';
 import { useUpload } from './FilesTab.tsx';
 
@@ -32,9 +33,21 @@ export function ScenesTab() {
             c.seek(s.start);
           }}>
             <div>
-              <span className="idx">{String(i + 1).padStart(2, '0')}</span> <b>{s.name}</b>
+              <span className="idx">{String(i + 1).padStart(2, '0')}</span>{' '}
+              {(() => {
+                const n = splitSceneName(s.name);
+                return n.beat ? (
+                  <>
+                    <span className="beat" title={BEAT_LABEL[n.beat]} aria-label={BEAT_LABEL[n.beat]}>{BEAT_EMOJI[n.beat]}</span> <b>{n.text}</b>
+                  </>
+                ) : (
+                  <b>{s.name}</b>
+                );
+              })()}
             </div>
-            <div className="muted small mono">{fmtTime(s.start)} · {(s.duration / FPS).toFixed(1)}초{s.media ? ` · ${s.media.kind === 'video' ? '영상' : '사진'}` : ''}</div>
+            <div className="muted small mono">
+              ⏱ {(s.duration / FPS).toFixed(1)}초 · {fmtTime(s.start)} {s.media ? (s.media.kind === 'video' ? '🎞' : '🖼') : <span title="아직 영상 · 사진이 없어요">⬜</span>}
+            </div>
             <button
               className="xs"
               onClick={(e) => {

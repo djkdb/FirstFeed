@@ -167,3 +167,18 @@
 .reels .script-panel .script-out ol { margin: 0; padding-left: 1.4em; display: grid; gap: 4px; font-size: 14px; }
 .reels .script-panel .gloss-check { display: block; }
 .reels .script-panel > header { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
+/* 대본 패널 · 장면 목록 뱃지(2026-12-09 「글이 너무 많아」) — 버튼 모양 .chip 을 글자 뱃지로도 쓴다 */
+.reels .script-panel span.chip, .reels .script-panel a.chip, .reels .script-panel summary.chip { display: inline-flex; align-items: center; gap: 4px; min-height: 22px; padding: 0 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); text-decoration: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reels .script-panel .chip.soft { background: var(--surface-2); border-color: transparent; }
+.reels .script-panel .chip.ghost { background: none; cursor: help; }
+.reels .script-panel .chip.warn { border-color: var(--warn, #c77700); color: var(--warn, #c77700); }
+.reels .script-panel .hook-head { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; max-width: 100%; }
+.reels .script-panel .script-out li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.reels .script-panel .say { flex: 1 1 12em; }
+.reels .beat { font-size: 15px; line-height: 1; }
+.reels .script-panel .notes summary { list-style: none; cursor: pointer; }
+.reels .script-panel .notes summary::-webkit-details-marker { display: none; }
+.reels .script-panel .notes ul { margin: 4px 0 0; padding-left: 1.2em; }
+.reels-steps > li > b { display: flex; align-items: center; gap: 8px; }
+.reels-steps > li > b img { width: 36px; height: 36px; flex: none; }
+.reels-steps .chip { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border: 1px solid var(--line); font-size: 12px; }

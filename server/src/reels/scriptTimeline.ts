@@ -12,6 +12,15 @@ export interface ScriptSentence {
   shot?: string | null;
 }
 export const BEAT_LABEL: Record<ScriptBeat, string> = { hook: '훅', tension: '문제', point: '핵심', payoff: '결과', action: '할 일' };
+/** 비트 이모지 — 편집 화면이 글 대신 뱃지로 보인다(사용자 「글들이 너무 많아, 뱃지나 이모티콘으로」 2026-12-09) */
+export const BEAT_EMOJI: Record<ScriptBeat, string> = { hook: '🎣', tension: '❓', point: '💡', payoff: '✅', action: '👉' };
+/** 장면 이름(「3. 핵심 · 장면 지시」)을 화면용으로 나눈다 — 이름은 그대로 저장하고 보일 때만 이모지 + 지시 */
+export function splitSceneName(name: string): { beat: ScriptBeat | null; text: string } {
+  const m = /^\d+\.\s*(훅|문제|핵심|결과|할 일)\s*·\s*(.*)$/.exec(name);
+  if (!m) return { beat: null, text: name };
+  const beat = (Object.keys(BEAT_LABEL) as ScriptBeat[]).find((k) => BEAT_LABEL[k] === m[1]) ?? null;
+  return { beat, text: m[2]! };
+}
 
 /** 문장마다 바뀌는 카메라 — 같은 움직임이 연달아 오지 않게 돈다. 훅은 확대로 시작 */
 const CAMERAS: Camera[] = ['zoom-in', 'pan-up', 'zoom-out', 'pan-down'];

@@ -4,7 +4,7 @@
 // 「목소리로 읽고 넣기」(2026-12-01): 설정에서 고른 목소리로 문장마다 소리 파일을 만들고, 자막 · 큰 제목 · 소리를 **실제 소리 길이**로 놓는다
 import { useEffect, useState } from 'react';
 import { FPS } from '../../../server/src/reels/model.ts';
-import { BEAT_LABEL, scriptToTimeline, type ScriptSentence } from '../../../server/src/reels/scriptTimeline.ts';
+import { BEAT_EMOJI, BEAT_LABEL, scriptToTimeline, type ScriptSentence } from '../../../server/src/reels/scriptTimeline.ts';
 import { blogCall } from '../blog/useBlogJob.tsx';
 import { StageLine } from '../StageLine.tsx';
 import { useJob } from '../useJob.ts';
@@ -34,6 +34,8 @@ interface VoiceView {
   ready: { ok: boolean; message: string; hint: string };
 }
 const TYPE_LABEL: Record<HookType, string> = { question: '질문', twist: '반전', result_first: '결과 먼저', number: '숫자', list_promise: '목록 예고', mistake: '실수 경고', compare: '비교', audience: '대상 부르기', story: '이야기 시작' };
+/** 훅 원형 이모지 — 뱃지로 줄여 보인다(2026-12-09) */
+const TYPE_EMOJI: Record<HookType, string> = { question: '❓', twist: '🔄', result_first: '🏁', number: '🔢', list_promise: '📋', mistake: '⚠️', compare: '⚖️', audience: '🙋', story: '📖' };
 
 export function ScriptPanel({ onClose }: { onClose: () => void }) {
   const c = useCtx();
@@ -133,15 +135,15 @@ export function ScriptPanel({ onClose }: { onClose: () => void }) {
   return (
     <section className="motion-panel script-panel" aria-label="대본(AI)">
       <header>
-        <b>대본(AI)</b> <span className="muted small">훅 후보 → 대본 → 편집 화면 · 숫자 · 이름은 소재에 있는 것만</span>
+        <b>대본(AI)</b> <span className="chip" title="숫자 · 이름은 소재에 있는 것만 써요 — 코드가 확인해요">🔒 근거만</span>
         <span className="grow" />
         <button className="small ghost" onClick={onClose}>닫기</button>
       </header>
       <div className="script-src">
         <label className="small">
-          만든 카드 세트로{' '}
+          🃏 카드 세트{' '}
           <select value={setId} onChange={(e) => setSetId(e.target.value)}>
-            <option value="">(쓰지 않음 — 아래에 붙여 넣기)</option>
+            <option value="">직접 붙여 넣기</option>
             {sets.map((s) => (
               <option key={s.id} value={s.id}>
                 #{s.id} · {s.cover}
@@ -155,7 +157,7 @@ export function ScriptPanel({ onClose }: { onClose: () => void }) {
             {hooks ? '훅 후보 다시 만들기' : '훅 후보 만들기'}
           </button>
           {jobId && <button onClick={() => void cancel()}>취소</button>}
-          <span className="muted small">훅 보통 20초 · 대본 1~2분 · AI 1번 + 2번(규칙에 걸리면 더)</span>
+          <span className="chip" title="훅 보통 20초 · 대본 1~2분 · AI 1번 + 2번(규칙에 걸리면 더)">⏱ 1~2분</span>
         </div>
         {jobId && <StageLine stage={job?.stage} />}
         {error && <p className="note error small">{error}</p>}
@@ -164,10 +166,16 @@ export function ScriptPanel({ onClose }: { onClose: () => void }) {
         <div className="hooks" role="radiogroup" aria-label="훅 후보">
           {hooks.map((h, i) => (
             <button key={i} role="radio" aria-checked={picked === i} className={`hook${picked === i ? ' on' : ''}`} onClick={() => setPicked(i)}>
-              <span className="badge badge-off">{TYPE_LABEL[h.type]}</span>
+              <span className="hook-head">
+                <span className="chip" title={TYPE_LABEL[h.type]}>
+                  {TYPE_EMOJI[h.type]} {TYPE_LABEL[h.type]}
+                </span>
+                <span className="chip soft" title="화면 글자">🖥 {h.on_screen}</span>
+                <span className="chip ghost" title={`첫 화면: ${h.first_scene}`} aria-label={`첫 화면: ${h.first_scene}`}>
+                  🎬
+                </span>
+              </span>
               <b>{h.say}</b>
-              <span className="small">화면 글자: {h.on_screen}</span>
-              <span className="muted small">첫 화면: {h.first_scene}</span>
             </button>
           ))}
           <div className="row">
@@ -179,26 +187,40 @@ export function ScriptPanel({ onClose }: { onClose: () => void }) {
       )}
       {script && (
         <div className="script-out">
-          <p className="small">
-            문장 {script.script.sentences.length}개 · 읽는 길이 <b>약 {script.seconds}초</b>(글자 수로 낸 추정 — 음성 · 녹음을 넣으면 자막 시간을 맞추세요)
+          <p className="chips">
+            <span className="chip">📝 {script.script.sentences.length}문장</span>
+            <span className="chip" title="글자 수로 낸 추정 — 목소리 · 녹음을 넣으면 실제 길이로 맞춰요">⏱ 약 {Math.round(script.seconds)}초</span>
+            <span className="chip soft" title="표지 문구">🖼 {script.script.cover.replace(/\s*\n\s*/g, ' ')}</span>
           </p>
           <ol>
             {script.script.sentences.map((x, i) => (
               <li key={i}>
-                {x.beat && <span className="badge">{BEAT_LABEL[x.beat]}</span>} {x.say} {x.on_screen && <span className="badge badge-off">화면: {x.on_screen}</span>}
-                {x.shot && <span className="muted small"> · 장면: {x.shot}</span>}
+                {x.beat && (
+                  <span className="beat" title={BEAT_LABEL[x.beat]} aria-label={BEAT_LABEL[x.beat]}>
+                    {BEAT_EMOJI[x.beat]}
+                  </span>
+                )}
+                <span className="say">{x.say}</span>
+                {x.on_screen && <span className="chip soft" title="화면 글자">🖥 {x.on_screen}</span>}
+                {x.shot && (
+                  <span className="chip ghost" title={`장면: ${x.shot}`} aria-label={`장면: ${x.shot}`}>
+                    🎬
+                  </span>
+                )}
               </li>
             ))}
           </ol>
-          <p className="small">
-            표지 문구: <b style={{ whiteSpace: 'pre-line' }}>{script.script.cover}</b>
-          </p>
           {script.script.glosses.map((g) => (
             <label key={g.sentence} className="small gloss-check">
-              <input type="checkbox" checked={glossOk.has(g.sentence)} onChange={(e) => setGlossOk((s) => { const n = new Set(s); if (e.target.checked) n.add(g.sentence); else n.delete(g.sentence); return n; })} /> 소재에 없는 설명이에요 — 「{g.term}」 풀이: {g.sentence} · 확인했어요
+              <input type="checkbox" checked={glossOk.has(g.sentence)} onChange={(e) => setGlossOk((s) => { const n = new Set(s); if (e.target.checked) n.add(g.sentence); else n.delete(g.sentence); return n; })} /> ⚠ 「{g.term}」 {g.sentence} <span className="muted">— 소재 밖 풀이, 확인했어요</span>
             </label>
           ))}
-          {script.warnings.length > 0 && <p className="muted small">참고(다시 쓰지는 않은 지적): {script.warnings.join(' / ')}</p>}
+          {script.warnings.length > 0 && (
+            <details className="small notes">
+              <summary className="chip ghost">💬 참고 {script.warnings.length}</summary>
+              <ul>{script.warnings.map((w) => <li key={w}>{w}</li>)}</ul>
+            </details>
+          )}
           <div className="row">
             <button className="primary" disabled={unchecked > 0 || inserted !== null || narrJob !== null || !voice?.ok} onClick={() => void narrate()} title={unchecked ? '소재에 없는 설명을 먼저 확인하세요' : voice && !voice.ok ? voice.why : undefined}>
               {narrJob ? '읽는 중…' : '🔊 목소리로 읽고 넣기'}
@@ -208,20 +230,21 @@ export function ScriptPanel({ onClose }: { onClose: () => void }) {
             </button>
             {narrJob && <button className="small ghost" onClick={() => void narr.cancel()}>취소</button>}
           </div>
-          <p className="muted small">
-            목소리: {voice ? voice.label : '…'}
-            {voice && !voice.ok && (
-              <>
-                {' '}— {voice.why} <a href="#/settings">설정 → 목소리</a>
-              </>
+          <p className="chips small">
+            {voice?.ok ? (
+              <span className="chip" title="문장마다 소리를 만들어 자막 시간을 실제 소리 길이에 맞춰요(기본 목소리는 문장마다 약 1초)">🔊 {voice.label}</span>
+            ) : (
+              <a className="chip warn" href="#/settings" title={voice?.why ?? ''}>
+                🔇 목소리 없음 · 설정에서 받기
+              </a>
             )}
-            {voice?.ok && ' — 문장마다 소리를 만들어 자막 시간을 실제 소리 길이에 맞춰요(기본 목소리는 문장마다 약 1초).'}
           </p>
           {inserted && (
-            <p className="status ok small">
-              넣었어요 — 자막 {script.script.sentences.length}개{inserted.voice ? ` · ${inserted.voice}` : ' · 시간은 글자 수로 낸 추정'}
-              {inserted.replacedTitles ? ` · 있던 큰 제목 ${inserted.replacedTitles}개는 대본의 화면 글자로 바꿨어요` : ''}
-              {inserted.scenes === 'laid' ? ' · 문장마다 장면을 깔았어요(장면 이름이 보여 줄 것 — 그 자리에 찍은 영상 · 사진을 끌어 넣으세요)' : inserted.scenes === 'memo' ? ' · 영상을 넣은 장면이 있어 장면은 그대로 두고, 장면 지시는 메모에 적었어요' : ''}. 되돌리려면 ⌘Z / Ctrl+Z.
+            <p
+              className="status ok small"
+              title={`${inserted.voice ? inserted.voice : '시간은 글자 수로 낸 추정'}${inserted.replacedTitles ? ` · 있던 큰 제목 ${inserted.replacedTitles}개는 대본의 화면 글자로 바꿨어요` : ''}${inserted.scenes === 'laid' ? ' · 장면 이름 = 보여 줄 것, 그 자리에 찍은 영상 · 사진을 넣으세요' : inserted.scenes === 'memo' ? ' · 영상이 든 장면이 있어 장면 지시는 메모에 적었어요' : ''}`}
+            >
+              ✅ 넣었어요 · 💬 자막 {script.script.sentences.length}{inserted.scenes === 'laid' ? ` · 🎬 장면 ${script.script.sentences.length}` : ''}{inserted.voice ? ' · 🔊' : ''} · ⌘Z 되돌리기
             </p>
           )}
         </div>

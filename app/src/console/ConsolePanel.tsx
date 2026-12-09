@@ -244,9 +244,9 @@ export function ConsolePanel({ open, onClose, onRunning, onProgress }: { open: b
 }
 
 /** 좁은 화면에서 콘솔을 여는 단추 — 도는 작업 수를 같이(숫자는 ConsolePanel 이 읽은 것) */
-export function ConsoleFab({ running, onOpen }: { running: number; onOpen: () => void }) {
+export function ConsoleFab({ running, onOpen, inSidebar = false }: { running: number; onOpen: () => void; inSidebar?: boolean }) {
   return (
-    <button type="button" className="console-fab" onClick={onOpen} title="AI 작업 기록 · 지금 도는 것">
+    <button type="button" className={inSidebar ? 'console-fab side-console' : 'console-fab'} onClick={onOpen} title="AI 작업 기록 · 지금 도는 것">
       {running > 0 ? <span className="live" aria-hidden="true" /> : <Icon name="history" size={16} />}
       {running > 0 ? `AI 작업 중 ${running}` : '작업 기록'}
     </button>

@@ -167,6 +167,8 @@ export function App() {
           ))}
         </nav>
         <div className="side-foot">
+          {/* 작업 기록은 메뉴 아래 — 오른쪽 아래에 떠 있던 알약이 메뉴 · 본문과 따로 놀았다(2026-12-09 사용자 지적) */}
+          <ConsoleFab running={running} onOpen={() => setConsoleOpen(true)} inSidebar />
           <div className="theme-switch" role="radiogroup" aria-label="화면 밝기">
             {THEMES.map((t) => (
               <button key={t.id} type="button" role="radio" aria-checked={theme === t.id} className={theme === t.id ? 'on' : ''} onClick={() => setTheme(t.id)}>

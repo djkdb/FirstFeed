@@ -28,6 +28,7 @@ import { homeRoutes } from './home/routes.ts';
 import { reelRoutes } from './reels/routes.ts';
 import { insightsRoutes } from './insights/routes.ts';
 import { activityRoutes } from './activities/routes.ts';
+import { sourceRoutes } from './sources/routes.ts';
 import { VoiceService } from './voice/service.ts';
 import { voiceRoutes } from './voice/routes.ts';
 import type { SupertonicEngine } from './voice/supertonic.ts';
@@ -49,6 +50,8 @@ export interface AppDeps {
   today?: () => string;
   /** 대외활동 공고 페이지 받기(허용 목록 사이트만) — 테스트는 가짜 fetch */
   pageFetch?: typeof fetch;
+  /** 카드뉴스 소재 · RSS 피드 받기 — 테스트는 가짜 fetch(실제 피드를 부르지 않게) */
+  feedFetch?: typeof fetch;
   /** 목소리 — 모델 받기 · 외부 목소리 요청(테스트는 가짜 fetch), 기본 목소리 엔진(테스트는 가짜) */
   voiceFetch?: typeof fetch;
   voiceLoadLocal?: (dir: string) => Promise<Pick<SupertonicEngine, 'synth'>>;
@@ -112,7 +115,8 @@ export function createApp(deps: AppDeps) {
     .route('/api/voice', voiceRoutes(voice, { db: deps.db, dataDir, fetch: deps.voiceFetch }))
     .route('/api/home', homeRoutes(deps.db))
     .route('/api/insights', insightsRoutes(deps.ai, jobs, secrets, { fetch: deps.metricoolFetch }))
-    .route('/api/activities', activityRoutes(deps.ai, jobs, deps.dataDir, { today: deps.today, fetch: deps.pageFetch }));
+    .route('/api/activities', activityRoutes(deps.ai, jobs, deps.dataDir, { today: deps.today, fetch: deps.pageFetch }))
+    .route('/api/sources', sourceRoutes(deps.ai, jobs, { fetch: deps.feedFetch }));
   return app;
 }
 

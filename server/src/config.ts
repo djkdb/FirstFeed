@@ -58,6 +58,8 @@ export const DEFAULTS = {
     // 공고 찾기(웹 검색만) · 공고 글에서 활동 칸 채우기(결정 2026-11-30)
     activity_search: 'sonnet',
     activity_fill: 'sonnet',
+    // 카드뉴스 소재 · 주제 리서치(웹 검색만, 2026-12-09) — 찾은 사실은 사용자가 고른 뒤에야 소재 원문이 된다
+    topic_research: 'sonnet',
     insight_read: 'sonnet',
     // opus — 정체성 프로필·브랜딩·카피 생성·자기 평가
     identity_profile: 'opus',
@@ -415,6 +417,15 @@ export const DEFAULTS = {
   /** 받아 오는 공고 페이지 최대 크기 · 제한 시간 */
   'activities.fetchMaxBytes': 3 * 1024 * 1024,
   'activities.fetchTimeoutMs': 15_000,
+  /** 카드뉴스 소재 · 주제 리서치(웹 검색)로 모을 사실 최대 개수 */
+  'sources.researchMax': 8,
+  /** RSS 피드: 등록 최대 개수 · 피드마다 보여 줄 최근 글 수 · 글 한 개에서 소재로 옮길 최대 글자 수 */
+  'sources.rssMaxFeeds': 20,
+  'sources.rssItemsPerFeed': 10,
+  'sources.rssExcerptChars': 2000,
+  /** RSS 피드 받기 최대 크기 · 제한 시간 */
+  'sources.rssMaxBytes': 3 * 1024 * 1024,
+  'sources.rssTimeoutMs': 10_000,
   /** 올리는 그림(프로필 사진 등) 최대 크기. 1080×1080 PNG 가 보통 1~3MB 라 넉넉히 */
   'brand.maxUploadBytes': 8 * 1024 * 1024,
   /**
@@ -465,6 +476,8 @@ export const DEFAULTS = {
     // v1 → v2(2026-11-30): 같은 이름 3개 × 2회 실제 검색에서 v1 후보 13개 중 「모집 공고로 보임」 2 · 보도 · 기사 4 · 제목 없음 7,
     // v2 는 9개 중 9개가 모집 공고로 보임(그중 LG 글로벌 챌린저는 2회 모두 후보 0 — 보도 자료를 넣지 않음). tests/results/2026-11-30-activities-search-v*.md
     activity_search: 'v2',
+    // 카드뉴스 소재 · 주제 리서치(2026-12-09) — 첫 판
+    topic_research: 'v1',
     // v1 → v2(2026-12-09, 사용자 「개인화 · 개성 고도화」): 상징(motifs) · 3D/2D 섞기. 같은 날 3명(me 실제·공개 · doyun · seoyeon AI 생성) × 1회:
     // 통과 v1 3/3 · v2 3/3, 재작성 1 · 2(둘 다 설명 글의 근거 없는 말), v2 는 세트마다 3D 1안 이상 · 상징이 축과 맞음(code · chart · food) — tests/results/2026-12-09-character-suggest-v*-1209.md
     // 종류 6가지(사람 · 애니 · 로봇 더함)로 선택지 표가 바뀐 뒤 v2 다시: 3/3 통과 · 재작성 0, 로봇 1안 — tests/results/2026-12-09-character-suggest-v2-kinds-1209.md

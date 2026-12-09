@@ -10,3 +10,14 @@ export function cardImageName(idx: number, filename: string): string {
 export function withCharacter(prompt: string, character: { name: string; dna: string } | null): string {
   return character ? `${character.name}: ${character.dna} ${prompt}` : prompt;
 }
+
+/**
+ * 고른 브랜드 팔레트 색을 그림 프롬프트 끝에 붙인다(2026-12-09 — 처음 쓰는 사람으로 뽑아 보니 프로필 · 하이라이트 그림이
+ * 팔레트(민트 · 초록 · 주황)와 상관없는 남색 · 파랑으로 나왔다). 시각 후보는 팔레트와 프롬프트를 한 번에 내고 사용자는 팔레트를 그 뒤에 고르므로
+ * 프롬프트가 색을 모른다 — 보일 때 · 복사할 때 코드가 붙인다. 이미 색 코드(#RRGGBB)가 든 프롬프트는 그대로
+ */
+export function withPalette(prompt: string, colors: { primary: string; secondary: string; accent: string; background: string; text: string } | null): string {
+  if (!colors || /#[0-9a-f]{6}\b/i.test(prompt)) return prompt;
+  return `${prompt.trim().replace(/[.\s]*$/, '')}. Use only this brand color palette: background ${colors.background}, main ${colors.primary}, light ${colors.secondary}, accent ${colors.accent}, dark details ${colors.text}.`;
+}
+

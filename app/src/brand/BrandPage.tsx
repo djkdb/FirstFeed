@@ -17,6 +17,7 @@ import { StageLine } from '../StageLine.tsx';
 import { CharacterBuilder } from './CharacterBuilder.tsx';
 import { notifyChanged } from '../changed.ts';
 import { NextStep } from '../NextStep.tsx';
+import { withPalette } from '../../../server/src/cards/imageName.ts';
 
 type BrandState = InferResponseType<typeof api.api.brand.$get>;
 type Kind = 'words' | 'visual';
@@ -447,13 +448,13 @@ export function BrandPage() {
                 <li key={p.filename}>
                   <div className="prompt-head">
                     <strong>{p.target === 'profile' ? '프로필 사진' : `하이라이트 커버 · ${p.label}`}</strong> <span className="muted small">{p.filename}</span>
-                    <button type="button" className="small ghost" onClick={() => void navigator.clipboard.writeText(p.prompt).then(() => setNotice('프롬프트를 복사했어요.'))}>
+                    <button type="button" className="small ghost" onClick={() => void navigator.clipboard.writeText(withPalette(p.prompt, selection.palette?.colors ?? null)).then(() => setNotice('프롬프트를 복사했어요.'))}>
                       복사
                     </button>
                   </div>
                   <details className="small">
                     <summary>프롬프트 보기</summary>
-                    <pre>{p.prompt}</pre>
+                    <pre>{withPalette(p.prompt, selection.palette?.colors ?? null)}</pre>
                   </details>
                   {p.target === 'highlight' && <HighlightUpload label={p.label} images={selection.highlightImages} save={save} />}
                 </li>

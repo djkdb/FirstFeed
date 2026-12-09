@@ -12,7 +12,7 @@ import { FakeProvider } from '../ai/testing/fake-provider.ts';
 import { contrast, themeColors } from './color.ts';
 import { defaultTextStyle, estimateTextBox, inside, newReelDoc, scriptToSubtitles, snap, splitClip, totalFrames, type ReelDoc } from './model.ts';
 import { sniffMedia } from './media.ts';
-import { textColor } from './textColor.ts';
+import { onPanel, textColor, titlePanel } from './textColor.ts';
 import { hasWhisper } from './transcribe.ts';
 import { retryNoResponse } from './render.ts';
 
@@ -74,6 +74,11 @@ describe('색 — 브랜드 팔레트에서', () => {
         else expect(contrast(c, behind)).toBeGreaterThanOrEqual(4.5);
       }
       expect(textColor(t, pal, null)).toBe('#ffffff'); // 영상 · 사진 위
+      // 영상 · 사진 위 큰 제목은 판을 깐다 — 판 위 흰 글자가 4.5:1(그림자만으로는 밝은 그림 위에서 안 읽혔다, 2026-12-09)
+      expect(contrast('#ffffff', titlePanel(pal))).toBeGreaterThanOrEqual(4.5);
+      expect(onPanel(t, null)).toBe(true);
+      expect(onPanel(t, pal.background)).toBe(false);
+      expect(onPanel({ ...t, style: { ...t.style, preset: 'softbox' } }, null)).toBe(false);
     }
   });
 });

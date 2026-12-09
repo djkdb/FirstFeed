@@ -5,7 +5,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { mix, themeColors } from '../../../../server/src/reels/color.ts';
 import { cameraAt, motionAt, sceneMotionAt, sceneSpan, segmentsFor, splitVisible } from '../../../../server/src/reels/motion.ts';
 import { fontFamily, fontIdOf, H, totalFrames, W, type Bg, type Box, type Overlay, type Palette, type ReelBrand, type ReelDoc, type Scene, type TextClip } from '../../../../server/src/reels/model.ts';
-import { inkOnAccent, textColor, toneBehind } from '../../../../server/src/reels/textColor.ts';
+import { inkOnAccent, onPanel, textColor, titlePanel, toneBehind } from '../../../../server/src/reels/textColor.ts';
 import { resolveBg } from '../../../../server/src/reels/themed.ts';
 
 export interface ReelProps {
@@ -111,6 +111,9 @@ export function textCss(t: TextClip, brand: ReelBrand, behind: string | null): C
       return { ...base, background: '#000', padding: `${st.size * 0.18}px ${st.size * 0.4}px`, borderRadius: st.size * 0.12 };
     // 진한 글자(밝은 바탕)에는 그림자를 빼야 번져 보이지 않는다
     case 'title':
+      // 영상 · 사진 위(뒤 색을 모름)에는 개성색 판 — 그림자만으로는 밝은 그림 위에서 안 읽혔다(textColor.ts titlePanel)
+      if (onPanel(t, behind))
+        return { ...base, letterSpacing: '-0.03em', lineHeight: 1.18, background: titlePanel(brand.palette), padding: `${st.size * 0.12}px ${st.size * 0.3}px`, borderRadius: st.size * 0.16, boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' };
       return { ...base, letterSpacing: '-0.03em', textShadow: white ? '0 4px 18px rgba(0,0,0,.35)' : undefined };
     default:
       return { ...base, textShadow: white ? '0 2px 6px rgba(0,0,0,.45)' : undefined };

@@ -25,9 +25,20 @@ export function textColor(t: TextClip, palette: Palette, behind: string | null =
 /** 강조 칠(highlight) · 띠(sweep) 위의 글자색 — 「자동」이면 그 칠 색 위에서 읽히는 색, 사람이 고른 색이면 그대로(규칙이 명암비를 잰다) */
 export const inkOnAccent = (t: TextClip, accent: string) => (t.style.color === 'auto' ? readableOn(accent) : t.style.color);
 
-/** 글자 바로 뒤의 색 — 박스가 있는 스타일은 박스 색, 아니면 장면 배경(영상 · 사진이면 모름) */
+/**
+ * 사진 · 영상 위 큰 제목의 판 색 — 뒤 색을 모르니 개성색(주색)을 어둡게 한 판을 깔아 흰 글자가 늘 4.5:1.
+ * 판이 없을 때 밝은 캐릭터 그림 위 흰 제목이 그림자만으로는 안 읽혔다(2026-12-09 전체 평가 · Claude · GPT 둘 다 지적)
+ */
+export function titlePanel(palette: Palette): string {
+  return [0, 0.2, 0.4, 0.6, 0.8].map((x) => shade(palette.primary, x)).find((c) => contrast('#ffffff', c) >= 4.5) ?? '#141418';
+}
+/** 판을 까는 글자인가 — 큰 제목이 영상 · 사진 위에 놓일 때(뒤 색을 모를 때)만. 색 바탕 위에서는 지금처럼 글자만 */
+export const onPanel = (t: TextClip, behind: string | null) => t.style.preset === 'title' && behind === null;
+
+/** 글자 바로 뒤의 색 — 박스가 있는 스타일은 박스 색, 판을 깐 큰 제목은 판 색, 아니면 장면 배경(영상 · 사진이면 모름) */
 export function glyphBehind(r: Pick<ReelDoc, 'scenes' | 'bg'>, t: TextClip, palette: Palette): string | null {
   if (t.style.preset === 'softbox') return themeColors(palette.primary).soft;
   if (t.style.preset === 'blackbox') return '#000000';
-  return toneBehind(r, t, palette);
+  const scene = toneBehind(r, t, palette);
+  return onPanel(t, scene) ? titlePanel(palette) : scene;
 }

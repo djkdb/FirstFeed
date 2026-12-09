@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { getSetting } from '../config.ts';
 import { checkMotion } from './motionCheck.ts';
-import { FPS, newReelDoc, type Palette, type ReelDoc } from './model.ts';
+import { FPS, newReelDoc, STYLE_PRESETS, SUBTITLE_Y, type Palette, type ReelDoc } from './model.ts';
 import { scriptToTimeline, type ScriptSentence } from './scriptTimeline.ts';
 
 const palette: Palette = { primary: '#10b981', secondary: '#1e293b', accent: '#fde047', background: '#0b1220', text: '#e2e8f0' };
@@ -20,9 +20,11 @@ describe('대본 → 편집 화면', () => {
     const r = scriptToTimeline(newReelDoc('시험'), v2, { totalSeconds: 20 });
     expect(r.scenesLaid).toBe(true);
     expect(r.doc.scenes.map((s) => s.name)).toEqual(['1. 훅 · 영수증 뭉치를 펼친 손', '2. 문제 · 빈 지원서 강점 칸', '3. 핵심 · 정산 표에 0 동그라미', '4. 핵심 · 장부를 넘기는 손', '5. 할 일 · 강점 칸에 숫자를 적는 손']);
+    // 훅 문장은 큰 제목만(아래 테스트) — 자막은 둘째 문장부터, 장면 시간은 그 문장의 자막 · 제목과 같다
     const subs = r.doc.texts.filter((t) => t.subtitle);
-    expect(subs).toHaveLength(5);
-    r.doc.scenes.forEach((s, i) => expect([s.start, s.duration]).toEqual([subs[i]!.start, subs[i]!.duration]));
+    expect(subs).toHaveLength(4);
+    const hook = r.doc.texts.find((t) => !t.subtitle && t.start === 0)!;
+    [hook, ...subs].forEach((t, i) => expect([r.doc.scenes[i]!.start, r.doc.scenes[i]!.duration]).toEqual([t.start, t.duration]));
     for (let i = 1; i < r.doc.scenes.length; i++) expect(r.doc.scenes[i]!.camera).not.toBe(r.doc.scenes[i - 1]!.camera);
     // 비트가 바뀌는 곳만 넘김 효과, 같은 비트(핵심 → 핵심)는 컷
     expect(r.doc.scenes.map((s) => s.transition ?? 'cut')).toEqual(['cut', 'slide-up', 'slide-up', 'cut', 'slide-up']);
@@ -34,6 +36,17 @@ describe('대본 → 편집 화면', () => {
     expect(titles.map((t) => [t.text, t.motion?.enter])).toEqual([['영수증 214장', 'none'], ['정산 12번 · 지각 0번', 'rise']]);
     expect(r.replacedTitles).toBe(1); // 새 릴스의 「첫 1초에 결과부터」
     expect(checkMotion(r.doc, palette, guide, getSetting(null, 'reels.motion')).filter((x) => x.level === 'error')).toEqual([]);
+  });
+  it('훅 문장: 첫 화면에는 큰 제목 하나만 — 같은 뜻의 자막을 빼고 제목을 비운 자막 자리(아래쪽 가운데)로 (2026-12-09 전체 평가)', () => {
+    const r = scriptToTimeline(newReelDoc('시험'), v2, { totalSeconds: 20 });
+    const atStart = r.doc.texts.filter((t) => t.start === 0);
+    expect(atStart.map((t) => [t.text, t.subtitle])).toEqual([['영수증 214장', false]]);
+    expect(atStart[0]!.style.y).toBe(SUBTITLE_Y);
+    // 둘째 이후 제목은 원래 자리(위쪽) — 그 아래 자막과 겹치지 않게
+    expect(r.doc.texts.find((t) => t.text === '정산 12번 · 지각 0번')!.style.y).toBe(STYLE_PRESETS.title.style.y);
+    // 훅에 화면 글자가 없으면 자막을 그대로 둔다(첫 화면이 비지 않게)
+    const plain = scriptToTimeline(newReelDoc('시험'), v2.map((x, i) => (i === 0 ? { ...x, on_screen: null } : x)), { totalSeconds: 20 });
+    expect(plain.doc.texts.filter((t) => t.subtitle)).toHaveLength(5);
   });
   it('v1(장면 지시 없음)은 장면을 그대로 둔다 — 자막 · 제목만', () => {
     const base = newReelDoc('시험');

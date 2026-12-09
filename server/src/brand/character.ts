@@ -6,7 +6,9 @@
 import type { Palette, PaletteRole } from '../reels/model.ts';
 import { ART_STYLES, artStyle, normalizeStyleId } from './artStyle.ts';
 
-export type CharacterKind = 'human' | 'animal' | 'object' | 'creature';
+export type CharacterKind = 'human' | 'anime' | 'animal' | 'object' | 'creature' | 'robot';
+/** 머리 모양 · 인상을 고르는 종류(사람 · 애니) — 나머지는 무늬를 고른다 */
+export const hasHair = (k: CharacterKind | string): boolean => k === 'human' || k === 'anime';
 
 interface Opt {
   id: string;
@@ -17,11 +19,30 @@ const o = (id: string, ko: string, en: string): Opt => ({ id, ko, en });
 
 /** 선택지 표 — 화면 · 프롬프트 · AI 추천의 스키마가 모두 이 표에서 나온다 */
 export const CHARACTER_OPTIONS = {
-  kind: [o('human', '사람형 캐릭터', 'an original illustrated human-like mascot character'), o('animal', '동물', 'an original animal mascot character'), o('object', '사물', 'an original object mascot character'), o('creature', '상상 생물', 'an original fantasy creature mascot character')],
+  // 2026-12-09 사용자 「캐릭터의 종류도 선택 가능하게, 사람 · 애니 캐릭터 · 동물 등등」: 애니 캐릭터 · 로봇을 더함. 사람도 그림체 캐릭터다(실사 금지 · 결정 2026-10-15)
+  kind: [
+    o('human', '사람', 'an original illustrated human character'),
+    o('anime', '애니 캐릭터', 'an original anime-style illustrated character'),
+    o('animal', '동물', 'an original animal mascot character'),
+    o('object', '사물', 'an original object mascot character'),
+    o('creature', '상상 생물', 'an original fantasy creature mascot character'),
+    o('robot', '로봇', 'an original robot mascot character'),
+  ],
   species: {
-    human: [o('round', '동글동글 2등신', 'with a round, simple two-head-tall body'), o('slim', '길쭉한 3~4등신', 'with a simple three-to-four-head-tall body'), o('blob', '얼굴만 큰 말랑이', 'with a big round head and a tiny body')],
+    human: [
+      o('round', '동글동글 2등신', 'with a round, simple two-head-tall body'),
+      o('slim', '길쭉한 3~4등신', 'with a simple three-to-four-head-tall body'),
+      o('blob', '얼굴만 큰 말랑이', 'with a big round head and a tiny body'),
+      o('full', '보통 사람 비율', 'with natural full-height body proportions, stylized'),
+    ],
+    anime: [
+      o('sd', 'SD 2등신', 'in super-deformed two-head-tall proportions'),
+      o('standard', '보통 비율', 'with standard anime proportions'),
+      o('slender', '늘씬한 비율', 'with tall slender anime proportions'),
+    ],
     animal: [o('cat', '고양이', 'a cat'), o('dog', '강아지', 'a puppy'), o('rabbit', '토끼', 'a rabbit'), o('bear', '곰', 'a bear cub'), o('fox', '여우', 'a fox'), o('penguin', '펭귄', 'a penguin'), o('hamster', '햄스터', 'a hamster'), o('owl', '부엉이', 'an owl'), o('otter', '수달', 'an otter'), o('duck', '오리', 'a duckling')],
     object: [o('laptop', '노트북', 'a laptop'), o('mug', '머그컵', 'a coffee mug'), o('book', '책', 'a book'), o('plant', '화분', 'a potted plant'), o('camera', '카메라', 'a camera'), o('note', '메모지', 'a sticky note'), o('robot', '작은 로봇', 'a small robot'), o('cloud', '구름', 'a cloud')],
+    robot: [o('mini', '동글 꼬마 로봇', 'a small round robot'), o('humanoid', '사람형 로봇', 'a friendly humanoid robot'), o('mecha', '든든한 메카', 'a chunky mecha robot'), o('drone', '떠다니는 로봇', 'a floating drone robot'), o('screen', '화면 얼굴 로봇', 'a robot with a screen face')],
     creature: [o('ghost', '꼬마 유령', 'a little ghost'), o('slime', '슬라임', 'a jelly slime'), o('dragon', '아기 용', 'a baby dragon'), o('star', '별 요정', 'a star sprite'), o('dino', '공룡', 'a baby dinosaur'), o('alien', '외계인', 'a tiny alien')],
   },
   /** 그림 스타일 — 캐릭터 · 프로필 · 하이라이트가 같은 표(server/src/brand/artStyle.ts)를 쓴다(2026-12-09) */
@@ -30,6 +51,8 @@ export const CHARACTER_OPTIONS = {
   shading: [o('flat', '단색', 'flat colors without shading'), o('cel', '2단 명암', 'two-tone cel shading'), o('soft', '부드러운 그라데이션', 'soft gradient shading'), o('grain', '종이 질감', 'subtle paper grain texture')],
   eyes: [o('dot', '점 눈', 'simple dot eyes'), o('round', '동그란 눈', 'big round shiny eyes'), o('sleepy', '졸린 눈', 'half-closed sleepy eyes'), o('smile', '웃는 눈(^^)', 'happy closed curved eyes'), o('glasses', '안경 쓴 눈', 'round glasses over the eyes')],
   hair: [o('none', '없음', ''), o('short', '짧은 머리', 'short tidy hair'), o('bob', '단발', 'a bob cut'), o('long', '긴 머리', 'long straight hair'), o('curly', '곱슬', 'fluffy curly hair'), o('bun', '똥머리', 'a top bun'), o('beanie', '비니로 덮음', 'a beanie covering the hair')],
+  /** 인상 — 사람 · 애니만. 고르지 않으면 넣지 않는다(성별을 지어내지 않음) */
+  look: [o('any', '정하지 않음', ''), o('feminine', '여성스러운', 'a feminine look'), o('masculine', '남성스러운', 'a masculine look'), o('neutral', '중성적', 'an androgynous look')],
   marking: [o('none', '없음', ''), o('spots', '점박이', 'small round spots'), o('stripes', '줄무늬', 'soft stripes'), o('patch', '한쪽 눈 얼룩', 'a color patch around one eye'), o('blush', '볼터치', 'rosy cheek blush'), o('sticker', '몸에 작은 스티커', 'a small sticker on its body')],
   outfit: [o('none', '없음', ''), o('hoodie', '후드티', 'a hoodie'), o('shirt', '셔츠', 'a collared shirt'), o('apron', '앞치마', 'an apron'), o('overalls', '멜빵바지', 'overalls'), o('raincoat', '우비', 'a raincoat'), o('scarf', '목도리', 'a knitted scarf'), o('cape', '망토', 'a small cape'), o('hood', '후드 뒤집어쓰기', 'an oversized hoodie with the hood up')],
   accessory: [
@@ -95,6 +118,8 @@ export interface CharacterSpec {
   shading: IdsOf<Options['shading']>;
   eyes: IdsOf<Options['eyes']>;
   hair: IdsOf<Options['hair']>;
+  /** 인상 — 사람 · 애니만(2026-12-09) */
+  look: IdsOf<Options['look']>;
   marking: IdsOf<Options['marking']>;
   outfit: IdsOf<Options['outfit']>;
   /** 최대 2개 */
@@ -125,6 +150,7 @@ export const defaultCharacter = (): CharacterSpec => ({
   shading: 'cel',
   eyes: 'round',
   hair: 'none',
+  look: 'any',
   marking: 'blush',
   outfit: 'hoodie',
   accessories: ['laptop'],
@@ -143,7 +169,7 @@ export const defaultCharacter = (): CharacterSpec => ({
 /** 저장해 둔 옛 캐릭터(상징 · 글자 칸이 없고 그림체 id 가 옛것)도 지금 모양으로 읽는다 */
 export const normalizeCharacter = (spec: Partial<CharacterSpec>): CharacterSpec => {
   const s = { ...defaultCharacter(), ...spec };
-  return { ...s, style: normalizeStyleId(s.style), motifs: s.motifs ?? [], printText: s.printText ?? '' };
+  return { ...s, style: normalizeStyleId(s.style), motifs: s.motifs ?? [], printText: s.printText ?? '', look: s.look ?? 'any' };
 };
 
 const find = (list: readonly Opt[], id: string) => list.find((x) => x.id === id);
@@ -171,14 +197,17 @@ export function characterParts(s: CharacterSpec, palette: Palette): PromptPart[]
   const text = s.printText.trim();
   const parts: PromptPart[] = [
     { step: '종류', picked: kind.ko, phrase: kind.en },
-    { step: s.kind === 'human' ? '몸 비율' : '무엇', picked: species?.ko ?? '-', phrase: s.kind === 'human' ? (species?.en ?? '') : species ? `shaped like ${species.en}` : '' },
+    { step: hasHair(s.kind) ? '몸 비율' : '무엇', picked: species?.ko ?? '-', phrase: hasHair(s.kind) ? (species?.en ?? '') : species ? `shaped like ${species.en}` : '' },
     { step: '그림체', picked: style?.ko ?? '-', phrase: style?.en(palette) ?? '' },
     // 3D 스타일은 선 · 채색 대신 재질 · 빛이 정한다 — 「굵은 선」이 3D 피규어에 붙으면 둘이 부딪힌다
     { step: '선', picked: flat3d ? '3D 라 안 씀' : (find(C.line, s.line)?.ko ?? '-'), phrase: flat3d ? '' : (find(C.line, s.line)?.en ?? '') },
     { step: '채색', picked: flat3d ? '3D 라 안 씀' : (find(C.shading, s.shading)?.ko ?? '-'), phrase: flat3d ? '' : (find(C.shading, s.shading)?.en ?? '') },
     { step: '눈', picked: find(C.eyes, s.eyes)?.ko ?? '-', phrase: find(C.eyes, s.eyes)?.en ?? '' },
   ];
-  if (s.kind === 'human') parts.push({ step: '머리', picked: find(C.hair, s.hair)?.ko ?? '-', phrase: find(C.hair, s.hair)?.en ?? '' });
+  if (hasHair(s.kind)) {
+    parts.push({ step: '머리', picked: find(C.hair, s.hair)?.ko ?? '-', phrase: find(C.hair, s.hair)?.en ?? '' });
+    parts.push({ step: '인상', picked: find(C.look, s.look)?.ko ?? '-', phrase: find(C.look, s.look)?.en ?? '' });
+  }
   else parts.push({ step: '무늬', picked: find(C.marking, s.marking)?.ko ?? '-', phrase: find(C.marking, s.marking)?.en ?? '' });
   const outfit = find(C.outfit, s.outfit);
   parts.push(
@@ -216,7 +245,7 @@ export function characterParts(s: CharacterSpec, palette: Palette): PromptPart[]
 /** 같은 캐릭터를 다시 뽑을 때 늘 붙이는 「고정 설명」— 생김새 · 색만(포즈 · 표정 · 배경 · 비율 빼고). 카드 그림 프롬프트가 참고하는 설명 */
 export function characterDna(s: CharacterSpec, palette: Palette): string {
   const p = Object.fromEntries(characterParts(s, palette).map((x) => [x.step, x.phrase])) as Record<string, string>;
-  const look = [p['몸 비율'] ?? p['무엇'], p['눈'], p['머리'] ?? p['무늬'], p['몸 색'], p['옷'], p['소품'], p['강조 색'], p['상징'], p['새긴 글자']].filter(Boolean).join(', ');
+  const look = [p['몸 비율'] ?? p['무엇'], p['눈'], p['머리'] ?? p['무늬'], p['인상'], p['몸 색'], p['옷'], p['소품'], p['강조 색'], p['상징'], p['새긴 글자']].filter(Boolean).join(', ');
   return `${p['종류']}, ${look}. ${[p['그림체'], p['선'], p['채색']].filter(Boolean).join(', ')}.`;
 }
 

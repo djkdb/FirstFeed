@@ -6,7 +6,7 @@ import { createApp } from '../app.ts';
 import { openDb } from '../db/index.ts';
 import { saveProfileVersion } from '../identity/store.ts';
 import type { ProfileContent } from '../identity/model.ts';
-import { CHARACTER_OPTIONS, characterIssues, characterPrompts, defaultCharacter, normalizeCharacter, type CharacterSpec } from './character.ts';
+import { CHARACTER_OPTIONS, characterIssues, characterPrompts, defaultCharacter, normalizeCharacter, hasHair, type CharacterSpec } from './character.ts';
 import { presenceFor } from './characterStore.ts';
 import { saveSelection } from './store.ts';
 import { cardPeopleRule, imagePromptIssues } from './visual.ts';
@@ -29,7 +29,7 @@ describe('캐릭터 프롬프트 조립', () => {
     for (const kind of C.kind) {
       for (const species of C.species[kind.id as CharacterSpec['kind']]) {
         for (const style of C.style) {
-          const s: CharacterSpec = { ...defaultCharacter(), kind: kind.id as CharacterSpec['kind'], species: species.id, style: style.id, hair: kind.id === 'human' ? 'curly' : 'none' };
+          const s: CharacterSpec = { ...defaultCharacter(), kind: kind.id as CharacterSpec['kind'], species: species.id, style: style.id, hair: hasHair(kind.id) ? 'curly' : 'none', look: hasHair(kind.id) ? 'feminine' : 'any' };
           const p = characterPrompts(s, palette);
           for (const text of [p.main, p.sheet]) {
             const codes = imagePromptIssues('x', { prompt: text, filename: 'character.png' }, [], 'illustrated')
@@ -201,5 +201,26 @@ describe('그림 스타일 · 상징 · 새긴 글자 · 프로필 사진용(202
     expect(n.printText).toBe('');
     expect(characterIssues({ ...n, name: 'Coco' })).toEqual([]);
     expect(normalizeCharacter({ style: 'gone' }).style).toBe('flat');
+  });
+});
+
+describe('캐릭터 종류(2026-12-09 사용자 「사람 · 애니 캐릭터 · 동물 등등」)', () => {
+  it('사람 · 애니는 머리 · 인상을, 나머지는 무늬를 넣는다 — 인상은 고르지 않으면 넣지 않는다', () => {
+    const anime = characterPrompts({ ...defaultCharacter(), kind: 'anime', species: 'slender', hair: 'long', look: 'masculine' }, palette);
+    expect(anime.main).toContain('an original anime-style illustrated character');
+    expect(anime.main).toContain('with tall slender anime proportions');
+    expect(anime.main).toContain('long straight hair');
+    expect(anime.main).toContain('a masculine look');
+    expect(anime.main).not.toContain('rosy cheek blush'); // 무늬는 사람 · 애니에 안 들어간다
+    const human = characterPrompts({ ...defaultCharacter(), kind: 'human', species: 'full', hair: 'short', look: 'any' }, palette);
+    expect(human.main).not.toMatch(/feminine|masculine|androgynous/);
+    const robot = characterPrompts({ ...defaultCharacter(), kind: 'robot', species: 'screen' }, palette);
+    expect(robot.main).toContain('shaped like a robot with a screen face');
+    expect(robot.main).toContain('rosy cheek blush');
+  });
+  it('옛 캐릭터(인상 칸 없음)는 「정하지 않음」으로 읽는다', () => {
+    const old = { ...defaultCharacter(), kind: 'human' as const, species: 'round' } as Partial<CharacterSpec>;
+    delete old.look;
+    expect(normalizeCharacter(old).look).toBe('any');
   });
 });

@@ -9,7 +9,7 @@ import { FlowError } from '../identity/flow.ts';
 import { formatProfileForPrompt, profileForGeneration, profileGroundingTexts } from '../identity/for-generation.ts';
 import { findUngrounded } from '../rules/grounding.ts';
 import type { Issue, Rule } from '../rules/types.ts';
-import { CHARACTER_OPTIONS, characterIssues, type CharacterSpec } from './character.ts';
+import { CHARACTER_OPTIONS, characterIssues, hasHair, type CharacterKind, type CharacterSpec } from './character.ts';
 import { currentSelection } from './store.ts';
 
 const C = CHARACTER_OPTIONS;
@@ -26,7 +26,7 @@ export const SuggestSchema = z.object({
         concept: z.string().max(80),
         /** 왜 이 계정에 맞는지(한국어) — 프로필의 무엇을 따랐는지 */
         why: z.string().max(120),
-        kind: z.enum(ids(C.kind) as ['human', 'animal', 'object', 'creature']),
+        kind: z.enum(ids(C.kind) as [CharacterKind, ...CharacterKind[]]),
         species: z.enum(SPECIES),
         style: z.enum(ids(C.style)),
         line: z.enum(ids(C.line)),
@@ -57,8 +57,9 @@ export const specOf = (x: Suggestion): CharacterSpec => ({
   line: x.line,
   shading: x.shading,
   eyes: x.eyes,
-  hair: x.kind === 'human' ? x.hair : 'none',
-  marking: x.kind === 'human' ? 'none' : x.marking,
+  hair: hasHair(x.kind) ? x.hair : 'none',
+  look: 'any',
+  marking: hasHair(x.kind) ? 'none' : x.marking,
   outfit: x.outfit,
   accessories: x.accessories,
   personality: x.personality,
@@ -113,7 +114,7 @@ export function optionTable(): string {
     line('line', C.line),
     line('shading', C.shading),
     line('eyes', C.eyes),
-    line('hair — 사람형만', C.hair),
+    line('hair — 사람 · 애니만', C.hair),
     line('marking — 사람형 아닐 때', C.marking),
     line('outfit', C.outfit),
     line('accessories — 2개까지', C.accessory),

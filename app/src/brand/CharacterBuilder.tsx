@@ -2,7 +2,7 @@
 // 「내 프로필로 추천」만 AI(opus)가 선택지 표 안의 값으로 3안을 고른다. 그림은 만들지 않는다(비목표) — 프롬프트를 그림 도구에 붙여 넣어 쓴다
 import { useEffect, useMemo, useState } from 'react';
 import type { Palette, PaletteRole } from '../../../server/src/reels/model.ts';
-import { CHARACTER_OPTIONS, characterIssues, characterPrompts, defaultCharacter, normalizeCharacter, type CharacterKind, type CharacterSpec } from '../../../server/src/brand/character.ts';
+import { CHARACTER_OPTIONS, characterIssues, characterPrompts, defaultCharacter, normalizeCharacter, hasHair, type CharacterKind, type CharacterSpec } from '../../../server/src/brand/character.ts';
 import { ART_STYLES, artStyle } from '../../../server/src/brand/artStyle.ts';
 import { StylePicker } from './StylePicker.tsx';
 import { api } from '../api.ts';
@@ -144,8 +144,8 @@ export function CharacterBuilder({ palette: brandPalette, hasProfile, brandStyle
       line: pickOne(C.line).id,
       shading: pickOne(C.shading).id,
       eyes: pickOne(C.eyes).id,
-      hair: kind === 'human' ? pickOne(C.hair.slice(1)).id : 'none',
-      marking: kind === 'human' ? 'none' : pickOne(C.marking).id,
+      hair: hasHair(kind) ? pickOne(C.hair.slice(1)).id : 'none',
+      marking: hasHair(kind) ? 'none' : pickOne(C.marking).id,
       outfit: pickOne(C.outfit).id,
       accessories: [pickOne(C.accessory).id],
       personality: [pickOne(C.personality).id],
@@ -233,8 +233,8 @@ export function CharacterBuilder({ palette: brandPalette, hasProfile, brandStyle
             <span className="ch-label">이름(영문 한 낱말)</span>
             <input value={spec.name} maxLength={16} placeholder="예: Coco" onChange={(e) => set({ name: e.target.value.trim() })} />
           </label>
-          <Chips label="1. 종류" list={C.kind} value={spec.kind} onPick={(id) => { const kind = id as CharacterKind; set({ kind, species: C.species[kind][0]!.id, hair: kind === 'human' ? 'short' : 'none', marking: kind === 'human' ? 'none' : spec.marking }); }} />
-          <Chips label={spec.kind === 'human' ? '2. 몸 비율' : '2. 무엇'} list={C.species[spec.kind]} value={spec.species} onPick={(id) => set({ species: id })} />
+          <Chips label="1. 종류" list={C.kind} value={spec.kind} onPick={(id) => { const kind = id as CharacterKind; set({ kind, species: C.species[kind][0]!.id, hair: hasHair(kind) ? 'short' : 'none', marking: hasHair(kind) ? 'none' : spec.marking }); }} />
+          <Chips label={hasHair(spec.kind) ? '2. 몸 비율' : '2. 무엇'} list={C.species[spec.kind]} value={spec.species} onPick={(id) => set({ species: id })} />
           <div className="ch-step">
             <span className="ch-label">3. 그림 스타일 {brandStyle && spec.style !== brandStyle && <span className="muted small">(브랜드 기본은 {artStyle(brandStyle)?.ko})</span>}</span>
             <StylePicker value={[spec.style]} max={1} onChange={([id]) => id && set({ style: id })} label="캐릭터 그림 스타일" compact />
@@ -250,7 +250,12 @@ export function CharacterBuilder({ palette: brandPalette, hasProfile, brandStyle
             <summary>더 고르기 — {is3d ? '' : '채색 · '}눈 · 색 · 옷 · 소품 · 성격 · 표정 · 포즈 · 배경 · 비율</summary>
           {!is3d && <Chips label="채색" list={C.shading} value={spec.shading} onPick={(id) => set({ shading: id as CharacterSpec['shading'] })} />}
           <Chips label="6. 눈" list={C.eyes} value={spec.eyes} onPick={(id) => set({ eyes: id as CharacterSpec['eyes'] })} />
-          {spec.kind === 'human' ? <Chips label="7. 머리" list={C.hair} value={spec.hair} onPick={(id) => set({ hair: id as CharacterSpec['hair'] })} /> : <Chips label="7. 무늬" list={C.marking} value={spec.marking} onPick={(id) => set({ marking: id as CharacterSpec['marking'] })} />}
+          {hasHair(spec.kind) ? (
+            <>
+              <Chips label="7. 머리" list={C.hair} value={spec.hair} onPick={(id) => set({ hair: id as CharacterSpec['hair'] })} />
+              <Chips label="인상" list={C.look} value={spec.look} onPick={(id) => set({ look: id as CharacterSpec['look'] })} />
+            </>
+          ) : <Chips label="7. 무늬" list={C.marking} value={spec.marking} onPick={(id) => set({ marking: id as CharacterSpec['marking'] })} />}
           <Role label="8. 몸 색" value={spec.bodyColor} palette={palette} onPick={(r) => set({ bodyColor: r })} />
           <Chips label="9. 옷" list={C.outfit} value={spec.outfit} onPick={(id) => set({ outfit: id as CharacterSpec['outfit'] })} />
           <Role label="10. 옷 · 강조 색" value={spec.accentColor} palette={palette} onPick={(r) => set({ accentColor: r })} />

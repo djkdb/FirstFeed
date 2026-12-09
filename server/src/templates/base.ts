@@ -45,9 +45,14 @@ export function wordmark(look: BrandLook): string | null {
   return h ? h.slice(0, 8) : null;
 }
 
-export function baseCss(look: BrandLook, w: number, h: number): string {
+/** 포인트 글꼴 — 안 골랐으면 손글씨 시안의 기본값(앱에 있는 한글 손글씨 · 영문 필기체 하나씩) */
+export const accentFontOf = (look: BrandLook) => look.accentFont ?? 'nanum-pen-script';
+export const scriptFontOf = (look: BrandLook) => look.scriptFont ?? 'caveat';
+
+/** extraFonts: 제목 · 본문 말고 그 시안이 쓰는 글꼴(포인트 손글씨 등) — 불러오지 않은 글꼴로 그리면 대체 글꼴이 찍힌다 */
+export function baseCss(look: BrandLook, w: number, h: number, extraFonts: string[] = []): string {
   return `
-${fontFaceCss([look.titleFont, look.bodyFont])}
+${fontFaceCss([look.titleFont, look.bodyFont, ...extraFonts])}
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{width:${w}px;height:${h}px}
 body{

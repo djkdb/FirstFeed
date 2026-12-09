@@ -6,6 +6,9 @@ export interface BrandLook {
   /** brand/fonts.ts 의 id */
   titleFont: string;
   bodyFont: string;
+  /** 포인트 손글씨(한글) · 영문 필기체 id — 손글씨 시안만 쓴다. 이 칸이 생기기 전에 고정한 판에는 없다(시안 기본값) */
+  accentFont?: string | null;
+  scriptFont?: string | null;
   handle: string | null;
   displayName: string | null;
   /** 렌더링 페이지에서 쓸 주소(data: 주소). 없으면 글자형 */
@@ -61,7 +64,7 @@ export interface PhotoOpts {
   mode?: 'dark' | 'light';
 }
 
-export const DRAFT_IDS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'] as const;
+export const DRAFT_IDS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q'] as const;
 export type DraftId = (typeof DRAFT_IDS)[number];
 
 export interface Draft {

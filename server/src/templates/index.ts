@@ -10,7 +10,13 @@ import { draftH } from './draft-h.ts';
 import { draftI } from './draft-i.ts';
 import { draftJ } from './draft-j.ts';
 import { draftK } from './draft-k.ts';
+import { draftL } from './draft-l.ts';
+import { draftM } from './draft-m.ts';
+import { draftN } from './draft-n.ts';
+import { draftO } from './draft-o.ts';
+import { draftP } from './draft-p.ts';
+import { draftQ } from './draft-q.ts';
 import type { Draft } from './types.ts';
 
-export const DRAFTS: Draft[] = [draftA, draftB, draftC, draftD, draftE, draftF, draftG, draftH, draftI, draftJ, draftK];
+export const DRAFTS: Draft[] = [draftA, draftB, draftC, draftD, draftE, draftF, draftG, draftH, draftI, draftJ, draftK, draftL, draftM, draftN, draftO, draftP, draftQ];
 export const draftById = (id: string): Draft | undefined => DRAFTS.find((d) => d.id === id);

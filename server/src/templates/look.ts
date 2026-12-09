@@ -24,6 +24,8 @@ export function lookFromSelection(db: Db, brandId: number): LookFromSelection {
       palette: { name: s.palette!.name, ...s.palette!.colors },
       titleFont: s.titleFont!,
       bodyFont: s.bodyFont!,
+      accentFont: s.accentFont,
+      scriptFont: s.scriptFont,
       handle: s.handle,
       displayName: s.displayName,
       profileImage: s.profileImage ? `asset:${s.profileImage}` : null,

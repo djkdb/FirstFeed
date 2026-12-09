@@ -1402,3 +1402,6 @@ body { background: var(--panel); }
 .bp-card-body { font-size: 13.5px; }
 .bp-swatches { display: flex; gap: 6px; margin-top: 6px; }
 .bp-swatches i { width: 22px; height: 22px; border-radius: 6px; outline: 1px solid rgb(0 0 0 / 10%); }
+/* 릴스(넓은 화면)에서 위 메뉴의 「작업 기록」이 설정 아이콘 위에 겹쳤다 — 옛 「떠 있는 단추」 규칙(fixed · 오른쪽 아래)이 걸리는데,
+   위 메뉴의 backdrop-filter 가 fixed 의 기준을 메뉴 줄로 바꿔 64px 줄 안 오른쪽 아래에 떴다. 위 메뉴 안에서는 늘 제자리 */
+.layout.wide .topbar .console-fab.side-console { position: static; box-shadow: none; }

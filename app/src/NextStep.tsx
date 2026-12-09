@@ -37,7 +37,6 @@ export function NextAction({ progress }: { progress: Partial<Record<StepKey, boo
       <p className="next-action-gain">
         끝내면 → <b>{next.gain}</b>
       </p>
-      <p className="muted small">{next.what}</p>
       <a className="button primary big" href={next.href}>
         {first ? '정체성부터 시작하기' : `${next.label} 하러 가기`}
       </a>

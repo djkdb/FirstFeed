@@ -209,8 +209,7 @@ export function SetView({ setId }: { setId: number }) {
           <b>
             원문 근거 {grounded}/{withEvidence.length}장 확인
           </b>{' '}
-          — 본문 카드마다 근거가 된 원문 문장을 코드가 그대로 찾았어요. 숫자 · 날짜 · 영문 이름은 원문 · 내 프로필에 있는 것만 쓰게 검사했고, 어긋나면 AI 가 다시 썼어요.
-          {grounded < withEvidence.length && ' 원문에서 못 찾은 카드는 아래에 「확인 필요」로 표시했어요.'}
+          · 숫자 · 이름은 원문에 있는 것만{grounded < withEvidence.length && ' · 못 찾은 카드는 아래 「확인 필요」'}
         </p>
       )}
       {glossCount > 0 && (

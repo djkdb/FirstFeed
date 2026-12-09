@@ -109,8 +109,7 @@ export function HomePage() {
         {home.freeSets.length > 0 && (
           <div className="home-ready">
             <p className="eyebrow">지금 올릴 수 있는 게시물 · 만든 카드 세트 {home.freeSets.length}개</p>
-            <p className="small">세트를 열면 올릴 폴더 만들기 · 폰으로 받기 · 캡션 복사까지 한 화면에서 해요.</p>
-            <ul className="home-ready-list">
+                        <ul className="home-ready-list">
               {home.freeSets.slice(0, 4).map((st) => (
                 <li key={st.id}>
                   <a href={`#/make?set=${st.id}`}>
@@ -124,7 +123,6 @@ export function HomePage() {
         )}
         <NextAction progress={progress} />
         <StepLine progress={progress} />
-        <p className="muted small">인스타 로그인은 필요 없어요 · AI 는 내 Claude 구독으로 돌아요{progress?.make ? ' · 「30일 뒤 미리보기」에서 계획을 세우면 여기에 날짜별 할 일이 생겨요' : ''}</p>
       </section>
     );
 

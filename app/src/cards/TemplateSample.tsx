@@ -29,7 +29,7 @@ export function TemplateSample() {
           <img key={f.kind} src={f.png!} alt={f.kind === 'cover' ? '표지 예시' : '본문 예시'} />
         ))}
       </div>
-      <figcaption className="muted small">이렇게 나와요 — 고정한 틀 · 내 브랜드 색 · 글꼴(글은 예시). 내 소재의 내용으로 표지 1장 · 본문 · 마무리가 만들어져요.</figcaption>
+      <figcaption className="muted small">이렇게 나와요 · 고정한 틀 (글은 예시)</figcaption>
     </figure>
   );
 }

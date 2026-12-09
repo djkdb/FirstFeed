@@ -257,17 +257,17 @@ export function ReelsPage() {
               <ul className="reels-steps">
                 <li>
                   <b>① 대본 쓰기</b>
-                  <span className="muted small">소재를 넣으면 AI 가 훅 후보 → 대본을 쓰고, 문장마다 자막 · 장면이 깔려요.</span>
+                  <span className="muted small">자막 · 장면까지 깔려요</span>
                   <button className={scriptOpen ? '' : 'primary'} onClick={() => setScriptOpen(true)} disabled={scriptOpen}>✍️ 대본(AI) 열기</button>
                 </li>
                 <li>
                   <b>② 장면마다 찍은 영상 · 사진 넣기</b>
-                  <span className="muted small">장면 이름이 그때 보여 줄 것이에요. 「바꾸기」로 내 영상 · 사진을 넣어요(없으면 배경색으로 나가요).</span>
+                  <span className="muted small">장면 이름 = 그때 보여 줄 것</span>
                   <ScenesTab />
                 </li>
                 <li>
                   <b>③ 미리 보고 영상 뽑기</b>
-                  <span className="muted small">가운데에서 재생해 보고, 위의 「영상 뽑기」를 눌러요. 글자 위치 · 시간 · 효과를 직접 고치려면 「고급 편집」.</span>
+                  <span className="muted small">위 「영상 뽑기」 · 세밀하게는 「고급 편집」</span>
                 </li>
               </ul>
             </aside>

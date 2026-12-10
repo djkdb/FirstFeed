@@ -45,23 +45,26 @@ const Src = ({ q }: { q: string | null | undefined }) =>
     </span>
   ) : null;
 
-export function ActivityForm({ initial, colors, onSave, onCancel }: { initial: ActivityDraft; colors: Colors; onSave: (d: ActivityDraft) => void; onCancel: () => void }) {
-  const [d, setD] = useState(initial);
-  const [quotes, setQuotes] = useState<Quotes | null>(null);
+/** 초안을 폼에 — 원문에서 찾은 칸만 덮어쓴다(못 찾은 칸은 사용자가 쓴 그대로) */
+const withFill = (x: ActivityDraft, f: FillDraft): ActivityDraft => ({
+  ...x,
+  name: f.name ?? x.name,
+  org: f.org ?? x.org,
+  startsOn: f.startsOn ?? x.startsOn,
+  endsOn: f.endsOn ?? x.endsOn,
+  contact: f.contact ?? x.contact,
+  marks: f.marks.length ? f.marks.join('\n') : x.marks,
+  sourceUrl: f.sourceUrl ?? x.sourceUrl,
+});
+
+/** seed: 「공고 붙여넣어 시작」(QuickPaste)으로 채운 초안 — 폼을 열 때부터 칸과 원문 조각이 들어 있다 */
+export function ActivityForm({ initial, seed, colors, onSave, onCancel }: { initial: ActivityDraft; seed?: FillDraft | null; colors: Colors; onSave: (d: ActivityDraft) => void; onCancel: () => void }) {
+  const [d, setD] = useState(() => (seed ? withFill(initial, seed) : initial));
+  const [quotes, setQuotes] = useState<Quotes | null>(seed?.quotes ?? null);
   const set = (patch: Partial<ActivityDraft>) => setD((x) => ({ ...x, ...patch }));
   const hasPalette = ROLES.some((r) => colors[r.id]);
-  /** 초안을 폼에 — 원문에서 찾은 칸만 덮어쓴다(못 찾은 칸은 사용자가 쓴 그대로) */
   const apply = (f: FillDraft) => {
-    setD((x) => ({
-      ...x,
-      name: f.name ?? x.name,
-      org: f.org ?? x.org,
-      startsOn: f.startsOn ?? x.startsOn,
-      endsOn: f.endsOn ?? x.endsOn,
-      contact: f.contact ?? x.contact,
-      marks: f.marks.length ? f.marks.join('\n') : x.marks,
-      sourceUrl: f.sourceUrl ?? x.sourceUrl,
-    }));
+    setD((x) => withFill(x, f));
     setQuotes(f.quotes);
   };
   const src = d.sourceUrl && /^https?:\/\//i.test(d.sourceUrl) ? d.sourceUrl : null;
@@ -89,7 +92,7 @@ export function ActivityForm({ initial, colors, onSave, onCancel }: { initial: A
           <Src q={quotes?.org} />
         </div>
       </div>
-      <LookupPanel name={d.name} org={d.org} onDraft={apply} />
+      {!seed && <LookupPanel name={d.name} org={d.org} onDraft={apply} />}
       <div className="ins-form-row">
         <label>
           시작

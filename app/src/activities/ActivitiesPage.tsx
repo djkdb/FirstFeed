@@ -6,10 +6,11 @@ import { PageHead } from '../ui/kit.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api.ts';
 import { blogCall } from '../blog/useBlogJob.tsx';
+import { QuickPaste, type QuickSeed } from './QuickPaste.tsx';
 import { loadError } from '../loadError.ts';
 import { StageLine } from '../StageLine.tsx';
 import { useJob } from '../useJob.ts';
-import { ActivityForm, activityBody, draftFromActivity, emptyActivity } from './ActivityForm.tsx';
+import { ActivityForm, activityBody, draftFromActivity, emptyActivity, type ActivityDraft } from './ActivityForm.tsx';
 import { BUCKET_LABEL, BUCKET_ORDER, day, Dot, type Colors, type View } from './activitiesShared.tsx';
 import { NoticeConfirm } from './NoticeConfirm.tsx';
 import { TaskForm, TaskRow } from './TaskRow.tsx';
@@ -21,6 +22,10 @@ export function ActivitiesPage() {
   const [info, setInfo] = useState<string | null>(null);
   /** 활동 폼: null 닫힘 · 'new' 새로 · 숫자 그 활동 고치기 */
   const [form, setForm] = useState<'new' | number | null>(null);
+  // 「공고 붙여넣어 시작」 — quick: 위 단추로 연 붙여넣기 칸, seed: 채운 초안과 그 원문(저장 뒤 할 일 뽑기에 같은 글을 쓴다)
+  const [quick, setQuick] = useState(false);
+  const [seed, setSeed] = useState<QuickSeed | null>(null);
+  const [extractToo, setExtractToo] = useState(true);
   /** 공지 넣기 · 직접 할 일 넣기를 연 활동 */
   const [noticeFor, setNoticeFor] = useState<number | null>(null);
   const [taskFor, setTaskFor] = useState<number | null>(null);
@@ -78,6 +83,33 @@ export function ActivitiesPage() {
     return true as const;
   };
 
+  const openSeed = (sd: QuickSeed) => {
+    setSeed(sd);
+    setQuick(false);
+    setExtractToo(true);
+    setForm('new');
+    setInfo(`공고 원문에서 칸을 채웠어요 — 「확인 전」 칸을 원문과 대조한 뒤 저장하세요.${sd.draft.dropped ? ` 원문에서 찾지 못한 칸 ${sd.draft.dropped}개는 비워 뒀어요.` : ''}`);
+  };
+
+  /** 활동 저장 — 붙여넣기로 시작했으면 같은 글을 그 활동의 공지로 넣고 할 일 뽑기까지(한 번 붙인 글로 끝나게) */
+  const createActivity = async (d: ActivityDraft) => {
+    setError(null);
+    setInfo(null);
+    const before = new Set(view?.activities.map((a) => a.id) ?? []);
+    const r = await blogCall<View>('POST', '/api/activities', activityBody(d));
+    if (!r.ok) return setError(r.data.error ?? '하지 못했어요. 다시 시도하세요.');
+    setView(r.data);
+    setForm(null);
+    const created = r.data.activities.find((a) => !before.has(a.id));
+    const used = seed;
+    setSeed(null);
+    if (!used || !extractToo || !created) return setInfo('활동을 넣었어요.');
+    const n = await blogCall<{ jobId: string; noticeId: number }>('POST', `/api/activities/${created.id}/notices`, { body: used.text, writtenOn: used.writtenOn || null });
+    if (!n.ok) return setError(`활동은 넣었어요. 할 일 뽑기는 시작하지 못했어요 — ${n.data.error ?? '활동의 「공지 붙여넣기」로 다시 해 주세요.'}`);
+    setInfo('활동을 넣었어요. 같은 공고에서 할 일 · 마감을 뽑는 중이에요.');
+    setJobId(n.data.jobId);
+  };
+
   const startExtract = async (activityId: number) => {
     setError(null);
     setInfo(null);
@@ -132,7 +164,7 @@ export function ActivitiesPage() {
             // 비어 있을 땐 같은 단추가 아래 안내 안에 있다 — 주 단추를 두 번 보이지 않게
             form === null &&
             !empty && (
-              <button type="button" className="primary" onClick={() => setForm('new')}>
+              <button type="button" className="primary" onClick={() => setQuick(true)}>
                 <Icon name="plus" size={16} /> 활동 추가
               </button>
             )
@@ -171,17 +203,22 @@ export function ActivitiesPage() {
         )}
         {error && <p className="status error">{error}</p>}
         {info && <p className="status ok small">{info}</p>}
-        {form === 'new' && <ActivityForm initial={emptyActivity()} colors={colors} onCancel={() => setForm(null)} onSave={(d) => void act('POST', '/api/activities', activityBody(d), '활동을 넣었어요.').then((ok) => ok && setForm(null))} />}
+        {quick && form === null && !empty && <QuickPaste today={view.today} onSeed={openSeed} onManual={() => (setQuick(false), setSeed(null), setForm('new'))} onClose={() => setQuick(false)} />}
+        {form === 'new' && (
+          <>
+            {seed && (
+              <label className="act-seed-opt small">
+                <input type="checkbox" checked={extractToo} onChange={(e) => setExtractToo(e.target.checked)} /> 저장하면 같은 공고 글에서 할 일 · 마감도 뽑기
+              </label>
+            )}
+            <ActivityForm initial={emptyActivity()} seed={seed?.draft} colors={colors} onCancel={() => (setForm(null), setSeed(null))} onSave={(d) => void createActivity(d)} />
+          </>
+        )}
 
         {empty ? (
           // 빈 상태 — 무엇을 넣으면 되는지 + 할 일 하나(성과 화면과 같은 틀, 조사 2026-12-10 NN/g 빈 상태)
           <div className="act-empty">
-            <p>
-              <b>활동 이름만 넣으면 시작할 수 있어요.</b> 기관 · 기간 · 연락처는 나중에 채워도 돼요. 넣은 뒤 그 활동에 공지를 붙여 넣거나 캡처를 올리면 할 일과 마감이 정리돼요.
-            </p>
-            <button type="button" className="primary" onClick={() => setForm('new')}>
-              <Icon name="plus" size={16} /> 첫 활동 넣기
-            </button>
+            <QuickPaste today={view.today} onSeed={openSeed} onManual={() => (setSeed(null), setForm('new'))} />
           </div>
         ) : view.activities.length === 0 ? null : (
           <ul className="act-list">

@@ -335,6 +335,21 @@ h4 { margin: 18px 0 8px; font-size: 14px; }
 .swatch { width: 28px; height: 28px; border-radius: var(--r-sm); border: 1px solid var(--line); }
 .sample { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: var(--r-sm); border: 1px solid var(--line); font-size: 14px; }
 .sample-band { padding: 6px 8px; border-radius: 6px; }
+/* 팔레트 색 코드로 고치기 */
+.palette-text { margin-top: 12px; border: 1px solid var(--line); border-radius: var(--r-md); padding: 10px 14px; background: var(--surface); }
+.palette-text > summary { cursor: pointer; font-weight: 700; }
+.palette-text[open] > summary { margin-bottom: 8px; }
+.pt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 16px; margin: 8px 0; }
+.pt-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pt-label { width: 44px; font-size: 14px; font-weight: 600; }
+.pt-swatch { width: 34px; height: 34px; padding: 2px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); cursor: pointer; }
+.pt-code { width: 110px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; text-transform: uppercase; }
+.pt-code[aria-invalid='true'] { border-color: var(--error); }
+.pt-bad { color: var(--error); }
+.pt-warn { color: var(--warn-ink); }
+.pt-paste { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
+.pt-paste textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+.pt-preview { display: grid; gap: 6px; max-width: 420px; }
 .font-title { font-size: 20px; }
 .font-body { font-size: 14px; }
 .prompts { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 10px; }

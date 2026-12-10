@@ -23,6 +23,8 @@ import { withPalette } from '../../../server/src/cards/imageName.ts';
 import { artStyle, MAX_ART_STYLES, withStyle } from '../../../server/src/brand/artStyle.ts';
 import { StylePicker } from './StylePicker.tsx';
 import { BrandPreview } from './BrandPreview.tsx';
+import { PaletteText } from './PaletteText.tsx';
+import { contrast } from './paletteText.ts';
 
 type BrandState = InferResponseType<typeof api.api.brand.$get>;
 type Kind = 'words' | 'visual';
@@ -230,15 +232,14 @@ function PaletteCard({ p, on, min, save }: { p: Palette; on: boolean; min: numbe
   );
 }
 
-// 화면 표시용 명암비 (서버 limits.ts 와 같은 식). 어느 색을 주색 위 글자로 보여 줄지 고르는 데만 쓴다
-function contrast(a: string, b: string): number {
-  const lum = (hex: string) => {
-    const [r, g, bl] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * r! + 0.7152 * g! + 0.0722 * bl!;
-  };
-  const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
-  return (x! + 0.05) / (y! + 0.05);
+type Chosen = { name: string; colors: Palette['colors']; why: string };
+/** 직접 고른 팔레트에는 서버가 잰 명암비가 없어 화면에서 같은 식으로 잰다(보이기만 — 저장 규칙은 서버가) */
+function withContrast(p: Chosen): Palette {
+  const c = p.colors;
+  return { ...p, contrast: { textOnBackground: contrast(c.text, c.background), bestOnPrimary: Math.max(contrast(c.text, c.primary), contrast(c.background, c.primary)) } };
 }
+/** 고른 팔레트가 바뀌면 색 코드 칸도 새로(key) — 저장 직후 칸에 옛 값이 남지 않게 */
+const paletteKey = (p: Chosen | null) => (p ? `${p.name}${Object.values(p.colors).join('')}` : 'none');
 
 type BrandTab = 'words' | 'look' | 'images' | 'character' | 'litly';
 const BRAND_TABS: Array<[BrandTab, string]> = [
@@ -385,6 +386,18 @@ export function BrandPage() {
         {visualStale && <p className="note">계정 방향을 고쳤어요 — 전에 만든 색 후보는 지금 방향과 안 맞을 수 있어요. 「색 · 글꼴」에서 새로 추천받아 보세요.</p>}
         {tab === 'look' && <KitJob kind="visual" label={visual ? '색 · 글꼴 후보 다시 만들기' : '색 · 글꼴 후보 만들기'} onDone={() => void refresh()} />}
         {tab === 'images' && !visual && <p className="empty-state">「색 · 글꼴」에서 시각 후보를 만들면 하이라이트 커버 그림 프롬프트가 같이 생겨요.</p>}
+        {/* AI 후보가 없어도 색 코드로 팔레트를 정할 수 있게(사용자 2026-12-10) — 후보를 만들면 아래 후보 판에 같은 칸이 붙는다 */}
+        {!visual && tab === 'look' && (
+          <>
+            <h3>색 팔레트</h3>
+            {selection.palette && (
+              <div className="palettes">
+                <PaletteCard p={withContrast(selection.palette)} on min={limits.minContrast} save={save} />
+              </div>
+            )}
+            <PaletteText key={paletteKey(selection.palette)} current={selection.palette} min={limits.minContrast} save={save} />
+          </>
+        )}
         {visual && tab === 'look' && (
           <>
             <h3>색 팔레트</h3>
@@ -392,19 +405,7 @@ export function BrandPage() {
             {visual.candidates.palettes.length === 0 ? (
               selection.palette ? (
                 <div className="palettes">
-                  <PaletteCard
-                    p={{
-                      ...selection.palette,
-                      // 직접 고른 팔레트에는 서버가 잰 명암비가 없어 화면에서 같은 식으로 잰다(보이기만 — 저장 규칙은 서버가)
-                      contrast: {
-                        textOnBackground: contrast(selection.palette.colors.text, selection.palette.colors.background),
-                        bestOnPrimary: Math.max(contrast(selection.palette.colors.text, selection.palette.colors.primary), contrast(selection.palette.colors.background, selection.palette.colors.primary)),
-                      },
-                    }}
-                    on
-                    min={limits.minContrast}
-                    save={save}
-                  />
+                  <PaletteCard p={withContrast(selection.palette)} on min={limits.minContrast} save={save} />
                 </div>
               ) : (
                 <p className="empty-state">팔레트 후보가 없어요. 위 「색 · 글꼴 후보 다시 만들기」로 만들어 보세요.</p>
@@ -416,6 +417,7 @@ export function BrandPage() {
                 ))}
               </div>
             )}
+            <PaletteText key={paletteKey(selection.palette)} current={selection.palette} min={limits.minContrast} save={save} />
 
             <h3>폰트 짝 (제목 + 본문)</h3>
             {visual.candidates.fontPairs.length === 0 && (

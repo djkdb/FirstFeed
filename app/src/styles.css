@@ -7,6 +7,7 @@
   /* 밝은 판 — 무채색(zinc 계열). 흐린 글자도 모든 면 위에서 4.5:1 이상 */
   /* 바탕 층(토스 TDS 비교 2026-11-17 반영): 회색 바탕(--ground) 위에 흰 판(--surface), 판 안의 묶음은 옅은 면(--surface-2) */
   --ground: #f2f2f4;
+  --rail: #f2f2f4; /* 화면 틀 v6 — 왼쪽 메뉴와 본문 판 둘레의 회색 */
   --panel: #ffffff;
   --ink: #18181b;
   --muted-strong: #3f3f46;
@@ -84,7 +85,7 @@
 /* 어두운 판 — 컴퓨터 설정이 어두움이고 사용자가 밝게를 고르지 않았을 때, 또는 어둡게를 골랐을 때 */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --ground: #0e0e11; --panel: #16161a; --ink: #f4f4f5; --muted-strong: #d4d4d8; --muted: #a1a1aa;
+    --ground: #0e0e11; --rail: #0e0e11; --panel: #16161a; --ink: #f4f4f5; --muted-strong: #d4d4d8; --muted: #a1a1aa;
     --accent: #a5b4fc; --accent-fill: #818cf8; --on-fill: #0e0e1a; --accent-fill-hover: #a5b4fc; --accent-soft: rgba(129, 140, 248, 0.14); --accent-ink: #c7d2fe; --accent-line: rgba(129, 140, 248, 0.4);
     --line: #2a2a31; --line-strong: #3d3d46; --surface: #18181d; --surface-2: #222228; --surface-3: #2d2d35;
     --focus: rgba(129, 140, 248, 0.35); --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35); --scrim: rgba(0, 0, 0, 0.55);
@@ -95,7 +96,7 @@
   }
 }
 :root[data-theme='dark'] {
-  --ground: #0e0e11; --panel: #16161a; --ink: #f4f4f5; --muted-strong: #d4d4d8; --muted: #a1a1aa;
+  --ground: #0e0e11; --rail: #0e0e11; --panel: #16161a; --ink: #f4f4f5; --muted-strong: #d4d4d8; --muted: #a1a1aa;
   --accent: #a5b4fc; --accent-fill: #818cf8; --on-fill: #0e0e1a; --accent-fill-hover: #a5b4fc; --accent-soft: rgba(129, 140, 248, 0.14); --accent-ink: #c7d2fe; --accent-line: rgba(129, 140, 248, 0.4);
   --line: #2a2a31; --line-strong: #3d3d46; --surface: #18181d; --surface-2: #222228; --surface-3: #2d2d35;
   --focus: rgba(129, 140, 248, 0.35); --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35); --scrim: rgba(0, 0, 0, 0.55);
@@ -1530,3 +1531,46 @@ body { background: var(--panel); }
 /* 릴스(넓은 화면)에서 위 메뉴의 「작업 기록」이 설정 아이콘 위에 겹쳤다 — 옛 「떠 있는 단추」 규칙(fixed · 오른쪽 아래)이 걸리는데,
    위 메뉴의 backdrop-filter 가 fixed 의 기준을 메뉴 줄로 바꿔 64px 줄 안 오른쪽 아래에 떴다. 위 메뉴 안에서는 늘 제자리 */
 .layout.wide .topbar .console-fab.side-console { position: static; box-shadow: none; }
+
+/* ── 화면 틀 v6(2026-12-10, 사용자 「PC 화면이 너무 광활」 → 레퍼런스 24곳(작업 도구는 모두 왼쪽 메뉴) → 「B로 가자」) ──
+   861px 이상: 왼쪽 세로 메뉴(232) + 회색 둘레 위 흰 본문 판 하나, 판 안 내용은 최대 1120 가운데. 860px 이하는 위 v5 위쪽 한 줄 그대로.
+   v4(2026-12-09 버림)와 다른 점: 칸마다 흰 상자가 아니라 판은 하나 · 큰 제목 유지 · 메뉴에 무리 이름과 아이콘 */
+/* .topbar 를 붙여 .top-nav a(inline-flex)보다 앞서게 — 처음엔 760 위 메뉴에 펼친 세 줄이 같이 나왔다 */
+.topbar .nav-sec, .topbar .nav-only-side, .topbar .nav-ico { display: none; }
+.nav-brand { display: contents; }
+@media (min-width: 861px) {
+  body { background: var(--rail); }
+  .layout, .layout.wide { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; background: var(--rail); }
+  .nav-only-top { display: none; }
+  .topbar span.nav-only-side { display: inline; }
+  .topbar a.nav-only-side { display: inline-flex; align-items: center; }
+  .topbar .nav-ico { display: block; flex: none; color: var(--muted); }
+  .topbar .nav-sec { display: block; margin: 0 10px 4px; font-size: 11.5px; font-weight: 700; color: var(--muted); letter-spacing: 0.02em; }
+  .nav-brand { display: flex; flex-direction: column; gap: 1px; margin-top: 14px; }
+  .topbar { box-sizing: border-box; position: sticky; top: 0; height: 100vh; overflow-y: auto; flex-direction: column; align-items: stretch; gap: 2px; padding: 14px 12px; border: 0; background: transparent; backdrop-filter: none; }
+  .topbar .account { padding: 8px 10px 14px; }
+  .account-name { max-width: 150px; font-size: 14.5px; }
+  .top-nav { flex-direction: column; align-items: stretch; height: auto; overflow: visible; }
+  .top-group { flex-direction: column; align-items: stretch; height: auto; gap: 1px; }
+  .top-group + .top-group { margin: 14px 0 0; padding: 0; border: 0; height: auto; }
+  .top-nav a, .top-group + .top-group a { height: 36px; padding: 0 10px; gap: 10px; border-radius: 8px; font-size: 14.5px; color: var(--muted-strong); }
+  .top-nav a:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); color: var(--ink); }
+  .top-nav a.on { background: var(--panel); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(0 0 0 / 5%); }
+  .top-nav a.on::after { content: none; }
+  .top-nav a.on .nav-ico { color: var(--ink); }
+  .top-nav .top-done { margin-left: auto; }
+  .top-right { margin: auto 0 0; flex-direction: column; align-items: stretch; gap: 1px; padding-top: 14px; }
+  .top-progress { flex-direction: column; align-items: stretch; gap: 6px; margin: 0 0 10px; padding: 12px; border-radius: 10px; background: var(--panel); box-shadow: 0 0 0 1px var(--line); }
+  .top-progress .bar { width: 100%; }
+  .topbar .console-fab.side-console, .top-icon { width: auto; height: 36px; min-height: 36px; border-radius: 8px; justify-content: flex-start; gap: 10px; padding: 0 10px; font-size: 14.5px; font-weight: 600; color: var(--muted-strong); text-decoration: none; }
+  .top-icon:hover, .top-icon.on, .topbar .console-fab.side-console:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 5%, transparent); color: var(--ink); }
+  .shell { box-sizing: border-box; max-width: none; margin: 8px 8px 8px 0; min-height: calc(100vh - 16px); padding: 52px 56px 120px; background: var(--panel); border-radius: 14px; box-shadow: 0 0 0 1px var(--line), 0 1px 3px rgb(0 0 0 / 4%); }
+  /* .layout 을 붙여 .shell > :is(.job, .note, .status) 의 margin 줄임말보다 앞서게 */
+  .layout .shell > * { max-width: 1120px; margin-left: auto; margin-right: auto; }
+  .layout.wide .shell { padding: 20px 24px; }
+  .layout.wide .shell > * { max-width: none; }
+  /* 위 메뉴 64px 를 비켜 두던 고정 높이 — 이제 위에 줄이 없다 */
+  .work-side, .preview-layout > .iphone { top: 24px; }
+  /* 판 안쪽(1088~1120)에 9칸이 한 줄로 — 118 이면 8칸에서 꺾였다 */
+  .home-cells { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 12px; }
+}

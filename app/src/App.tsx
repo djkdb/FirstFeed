@@ -36,6 +36,9 @@ const BRAND_MENU: Array<{ tab: 'identity' | 'brand' | 'template'; label: string;
   { tab: 'brand', label: '브랜드', hint: '이름 · 바이오 · 색 · 글꼴' },
   { tab: 'template', label: '템플릿', hint: '카드뉴스 틀 고정' },
 ];
+// 화면 틀 v6(2026-12-10, 사용자 「PC 화면이 너무 광활」 → 레퍼런스 24곳 → 「B로 가자」): 넓은 창은 왼쪽 세로 메뉴, 860px 이하는 위 v5 의 위쪽 한 줄 그대로.
+// 무리 이름(내 브랜드 · 만들기 · 돌아보기)과 아이콘은 세로 메뉴에서만 보이고, 「내 브랜드 ▾」는 세로 메뉴에선 세 줄로 펼친다(자리가 있으니 묶을 까닭이 없다)
+const NAV_SECTIONS = [null, '만들기', '돌아보기'] as const;
 const NAV: Array<Array<{ tab: Tab; label: string; step?: boolean } | 'brand-menu'>> = [
   [{ tab: 'home', label: '오늘' }, 'brand-menu'],
   [
@@ -119,10 +122,28 @@ export function App() {
         <nav className="top-nav" aria-label="화면">
           {NAV.map((g, gi) => (
             <div key={gi} className="top-group">
+              {NAV_SECTIONS[gi] && <span className="nav-sec">{NAV_SECTIONS[gi]}</span>}
               {g.map((it) => it === 'brand-menu' ? (
-                <BrandMenu key="brand-menu" tab={tab} progress={progress} />
+                <span key="brand-menu" className="nav-brand">
+                  <span className="nav-only-top">
+                    <BrandMenu tab={tab} progress={progress} />
+                  </span>
+                  <span className="nav-sec nav-only-side">내 브랜드</span>
+                  {BRAND_MENU.map((m) => (
+                    <a key={m.tab} href={`#/${m.tab}`} className={`nav-only-side${tab === m.tab ? ' on' : ''}`} aria-current={tab === m.tab ? 'page' : undefined} title={m.hint}>
+                      <Icon name={TAB_ICON[m.tab]} size={18} className="nav-ico" />
+                      {m.label}
+                      {progress?.[m.tab] && (
+                        <span className="top-done" aria-label="끝냄">
+                          <Icon name="check" size={10} />
+                        </span>
+                      )}
+                    </a>
+                  ))}
+                </span>
               ) : (
                 <a key={it.tab} href={`#/${it.tab}`} className={tab === it.tab ? 'on' : ''} aria-current={tab === it.tab ? 'page' : undefined}>
+                  <Icon name={TAB_ICON[it.tab]} size={18} className="nav-ico" />
                   {it.label}
                   {it.step && progress?.[it.tab as keyof Feed['progress']] && (
                     <span className="top-done" aria-label="끝냄">
@@ -149,9 +170,11 @@ export function App() {
           <ConsoleFab running={running} onOpen={() => setConsoleOpen(true)} inSidebar />
           <a href="#/settings" className={`top-icon${tab === 'settings' ? ' on' : ''}`} aria-label="설정" title="설정">
             <Icon name={TAB_ICON.settings} size={18} />
+            <span className="nav-only-side">설정</span>
           </a>
           <a href="#/check" className={`top-icon${tab === 'check' ? ' on' : ''}`} aria-label="점검" title="점검">
             <Icon name={TAB_ICON.check} size={18} />
+            <span className="nav-only-side">점검</span>
           </a>
         </div>
       </header>

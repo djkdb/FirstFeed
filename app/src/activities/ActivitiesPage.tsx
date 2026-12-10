@@ -160,7 +160,7 @@ export function ActivitiesPage() {
         </details>
         {jobId && (
           <div className="actions">
-            <StageLine stage={job?.stage} />
+            <StageLine stage={job?.stage} startedAt={job?.startedAt} />
             <button type="button" onClick={() => void cancel()}>
               취소
             </button>

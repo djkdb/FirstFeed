@@ -15,7 +15,7 @@ import { FontPicker } from './FontPicker.tsx';
 import { LitlyPanel } from '../blog/LitlyPanel.tsx';
 import { PremadeBadge } from '../premade.tsx';
 import { countNote } from './countNote.ts';
-import { StageLine } from '../StageLine.tsx';
+import { JobProgress } from '../ui/JobProgress.tsx';
 import { CharacterBuilder } from './CharacterBuilder.tsx';
 import { notifyChanged } from '../changed.ts';
 import { NextStep } from '../NextStep.tsx';
@@ -28,7 +28,6 @@ type BrandState = InferResponseType<typeof api.api.brand.$get>;
 type Kind = 'words' | 'visual';
 type Patch = Parameters<typeof api.api.brand.selection.$put>[0]['json'];
 
-const RUN_LABEL: Record<string, string> = { generate: '생성', json_retry: 'JSON 재요청', rewrite: '재작성', review: '자기 평가' };
 // 시간은 측정값(tests/results/2026-10-14-brand-v1-v1.md, 3명 × 2회 평균: 글 58~82초, 시각 37~44초)
 const COST: Record<Kind, { time: string; hint: string }> = {
   words: { time: '1~1.5분', hint: 'AI 2번(규칙에 걸리면 더)' },
@@ -93,24 +92,7 @@ function KitJob({ kind, label, onDone }: { kind: Kind; label: string; onDone: ()
           <TimeTag time={COST[kind].time} hint={COST[kind].hint} />
         </div>
       ) : (
-        <div className="job">
-          <p>
-            만드는 중… {kind === 'words' ? '(생성 → 규칙 → 자기 평가)' : '(생성 → 명암비·폰트·프롬프트 규칙)'}
-            <button type="button" onClick={() => void cancel()}>
-              취소
-            </button>
-          </p>
-          <StageLine stage={job?.stage} />
-          {job && job.runs.length > 0 && (
-            <ol className="runs muted small">
-              {job.runs.map((r) => (
-                <li key={r.attempt}>
-                  {RUN_LABEL[r.kind] ?? r.kind} · {r.model} · {r.status === 'ok' ? '통과' : r.status} · {((r.duration_ms ?? 0) / 1000).toFixed(1)}초
-                </li>
-              ))}
-            </ol>
-          )}
-        </div>
+        <JobProgress job={job ?? null} onCancel={() => void cancel()} title={kind === 'words' ? '아이디 · 이름 · 바이오 후보 만드는 중' : '색 · 글꼴 · 그림 프롬프트 고르는 중'} />
       )}
       {error && <p className="status error">{error}</p>}
     </div>

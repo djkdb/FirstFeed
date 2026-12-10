@@ -303,7 +303,7 @@ export function PreviewPage() {
               <input type="checkbox" checked={showHidden} onChange={(e) => setShowHidden(e.target.checked)} /> 격자에서 가려지는 곳 보기
             </label>
           </div>
-          {jobId && <StageLine stage={job?.stage} />}
+          {jobId && <StageLine stage={job?.stage} startedAt={job?.startedAt} />}
           {view.counts.plan === 0 && view.cells.some((c) => c.kind === 'empty') && (
             <p className="muted small">
               <Icon name="plus" size={14} /> 빈칸 {view.cells.filter((c) => c.kind === 'empty').length}개는 「첫 9개 게시물 계획 만들기」로 채워요

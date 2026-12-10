@@ -175,7 +175,7 @@ export function ChatPanel({ setId, cardCount, pngOf, onChanged }: { setId: numbe
         ))}
         {jobId && (
           <div className="chat-ai">
-            <StageLine stage={job?.stage} />
+            <StageLine stage={job?.stage} startedAt={job?.startedAt} />
             <span className="small muted">고치는 중…</span> <TimeTag time="30초~1분" />
             <button type="button" className="small" onClick={() => void cancel()}>
               취소

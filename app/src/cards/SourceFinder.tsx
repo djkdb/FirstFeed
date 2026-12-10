@@ -103,7 +103,7 @@ function TopicResearch({ disabled, onCompose, onError }: { disabled: boolean; on
         )}
         <TimeTag time="1~2분" hint="AI 가 웹 검색 결과만 보고 사실을 모아요(페이지는 열지 않아요). 사실 문장의 숫자 · 영문 이름이 검색 요약에 없으면 코드가 다시 쓰게 해요" />
       </div>
-      {jobId && <StageLine stage={job?.stage} />}
+      {jobId && <StageLine stage={job?.stage} startedAt={job?.startedAt} />}
       {info && <p className="muted small">{info}</p>}
       {found && found.facts.length > 0 && (
         <>

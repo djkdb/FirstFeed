@@ -25,7 +25,7 @@ export function SuggestionsSection({ view, s, jobId, setJobId, job, cancel, setE
         )}
       </div>
       <p className="muted small">AI 가 위 표 중 결론을 낼 수 있는 값만 보고 최대 3개를 제안해요. 인용한 숫자가 표와 같은지는 코드가 대조해요. 「프로필에 반영」을 눌러야 프로필이 바뀌고, {s.acceptDays}일이 지나면 제목 · 카드 생성에서 저절로 빠져요.</p>
-      {jobId && <StageLine stage={job?.stage} />}
+      {jobId && <StageLine stage={job?.stage} startedAt={job?.startedAt} />}
       {!view.hasProfile && <p className="note small">「정체성」에서 프로필을 먼저 확정하세요.</p>}
       {view.suggestions.length > 0 && (
         <ul className="ins-sugs">

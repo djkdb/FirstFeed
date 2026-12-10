@@ -206,7 +206,7 @@ export function CharacterBuilder({ palette: brandPalette, hasProfile, brandStyle
       </div>
       {jobId && (
         <div className="row">
-          <StageLine stage={job?.stage} />
+          <StageLine stage={job?.stage} startedAt={job?.startedAt} />
           <button type="button" className="small" onClick={() => void cancel()}>취소</button>
         </div>
       )}

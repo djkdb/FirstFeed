@@ -10,7 +10,7 @@ import { api } from '../api.ts';
 import { useJob } from '../useJob.ts';
 import { KEY, load, save } from './jobStorage.ts';
 import type { BodyResult, CoversResult, Overflow } from './makeTypes.ts';
-import { Progress } from './Progress.tsx';
+import { JobProgress } from '../ui/JobProgress.tsx';
 import { CoverPicker } from './CoverPicker.tsx';
 import { OverflowEditor } from './OverflowEditor.tsx';
 import { SetView } from './SetView.tsx';
@@ -338,11 +338,11 @@ export function MakePage() {
         </div>
       </section>
 
-      {coverRunning && <Progress job={coverJob.job} onCancel={() => void coverJob.cancel()} label="표지 제목 후보를 만드는 중… (생성 → 규칙 → 고정 틀로 그려 넘침 재기 → 자기 평가)" />}
+      {coverRunning && <JobProgress job={coverJob.job} onCancel={() => void coverJob.cancel()} title="표지 제목 후보 만드는 중" />}
 
       {covers && <CoverPicker covers={covers} bodyRunning={bodyRunning} onChoose={(i) => void choose(i)} />}
 
-      {bodyRunning && <Progress job={bodyJob.job} onCancel={() => void bodyJob.cancel()} label="본문 카드를 만드는 중… (생성 → 근거 대조 → 모든 카드를 그려 넘침 재기 → 자기 평가)" />}
+      {bodyRunning && <JobProgress job={bodyJob.job} onCancel={() => void bodyJob.cancel()} title="본문 카드 만드는 중" />}
 
       {bodyResult?.status === 'failed' && (
         <section className="card">

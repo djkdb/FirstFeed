@@ -1,6 +1,6 @@
 // 정체성 찾기: 설문 → 인터뷰 → 프로필 초안 → 확정. 진행 상태는 서버(DB)에 있어 새로고침해도 이어서 한다.
 import { Icon } from '../ui/Icon.tsx';
-import { PageHead, TimeTag } from '../ui/kit.tsx';
+import { PageHead } from '../ui/kit.tsx';
 import { loadError } from '../loadError.ts';
 import { useEffect, useState } from 'react';
 import { notifyChanged } from '../changed.ts';
@@ -13,10 +13,9 @@ import { ProfileHistory } from './ProfileHistory.tsx';
 import { Alternatives } from './Alternatives.tsx';
 import { clearSurveyDraft, SurveyForm } from './SurveyForm.tsx';
 import type { Current, SurveyAnswers } from './types.ts';
-import { StageLine } from '../StageLine.tsx';
+import { JobProgress } from '../ui/JobProgress.tsx';
 
 type JobKind = 'next' | 'profile';
-const RUN_LABEL: Record<string, string> = { generate: '생성', json_retry: 'JSON 재요청', rewrite: '재작성', review: '자기 평가' };
 
 async function fetchCurrent(): Promise<Current> {
   const r = await api.api.identity.current.$get();
@@ -160,27 +159,7 @@ export function IdentityPage() {
         <Interview state={state} minTurns={current.minTurns} maxTurns={current.maxTurns} busy={busy || running} onAnswer={(n, a, u, p, sc) => void answer(n, a, u, p, sc)} />
       )}
 
-      {running && job && (
-        <div className="job">
-          <p>
-            {jobKind === 'profile' ? '프로필 초안을 만드는 중…' : '다음 질문을 만드는 중…'} {jobKind === 'profile' && <TimeTag time="30초~1분" hint="생성 → 근거 대조 → 자기 평가" />}
-            <button type="button" onClick={() => void cancel()}>
-              취소
-            </button>
-          </p>
-          <StageLine stage={job.stage} />
-          {job.runs.length > 0 && (
-            <ol className="runs muted small">
-              {job.runs.map((r) => (
-                <li key={r.attempt}>
-                  {RUN_LABEL[r.kind] ?? r.kind} · {r.model} · {r.status === 'ok' ? '통과' : r.status} · {((r.duration_ms ?? 0) / 1000).toFixed(1)}초
-                </li>
-              ))}
-            </ol>
-          )}
-        </div>
-      )}
-      {running && !job && <p className="muted">작업을 시작하는 중…</p>}
+      {running && <JobProgress job={job} onCancel={() => void cancel()} title={jobKind === 'profile' ? '프로필 초안 만드는 중' : '다음 질문 고르는 중'} />}
 
       {error && <p className="status error">{error}</p>}
       {notice && <p className="note">{notice}</p>}

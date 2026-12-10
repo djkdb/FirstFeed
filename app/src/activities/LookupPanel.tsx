@@ -101,7 +101,7 @@ export function LookupPanel({ name, org, onDraft }: { name: string; org: string;
           </button>
         )}
       </div>
-      {jobId && <StageLine stage={job?.stage} />}
+      {jobId && <StageLine stage={job?.stage} startedAt={job?.startedAt} />}
       {!name.trim() && !candidates && <p className="muted small">활동 이름을 넣으면 웹 검색으로 공고를 찾아요. AI 는 검색 결과만 보고 공고 페이지를 열지 않아요.</p>}
       {error && <p className="status error small">{error}</p>}
       {info && <p className="status ok small">{info}</p>}

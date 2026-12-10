@@ -69,6 +69,14 @@
   --r-lg: 14px;
   --r-pill: 999px;
   --tap: 40px;
+  /* 움직임 — 길이 4개 · 곡선 3개(Carbon motion · Emil Kowalski, 2026-12-10 UI 조사). 대부분 300ms 미만 · transform 과 opacity 만 */
+  --dur-1: 110ms; /* 올림 · 누름 */
+  --dur-2: 150ms; /* 칩 · 고른 카드 접기 */
+  --dur-3: 240ms; /* 패널 · 알림 */
+  --dur-4: 400ms; /* 화면 전환 · 큰 미리보기 */
+  --ease-in: cubic-bezier(0, 0, 0.38, 0.9);
+  --ease-out: cubic-bezier(0.2, 0, 1, 0.9);
+  --ease: cubic-bezier(0.2, 0, 0.38, 0.9);
   font-family: var(--font);
   color: var(--ink);
   background: var(--ground);
@@ -472,9 +480,32 @@ button.ig-cell:hover:not(:disabled) { border-color: inherit; }
 /* AI 대기 단계 (결정 2026-10-24) — 서버가 알려 준 지금 단계 한 줄 */
 .stage { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; margin: 6px 0; font-size: 14px; }
 .stage-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: 0.6; flex: none; align-self: center; animation: stage-pulse 1.2s ease-in-out infinite; }
+.stage-time { margin-left: auto; font-size: 12.5px; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .stage-reasons { flex-basis: 100%; margin: 2px 0 0; padding-left: 22px; font-size: 13px; color: var(--muted); }
 @keyframes stage-pulse { 50% { opacity: 0.15; } }
 @media (prefers-reduced-motion: reduce) { .stage-dot { animation: none; } }
+
+/* 긴 AI 작업 대기 (ui/JobProgress.tsx) — 끝난 단계 · 지금 단계 · 지난 시간 · 멈추기. 남은 시간은 짐작하지 않는다 */
+.jobp { margin-top: var(--s-4); padding: 14px 18px; border: 1px solid var(--accent-line); border-radius: var(--r-lg); background: var(--accent-soft); color: var(--ink); }
+.jobp-head { display: flex; align-items: center; gap: 10px; }
+.jobp-head b { font-size: 15px; font-weight: 650; color: var(--accent-ink); }
+.jobp-time { margin-left: auto; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.jobp-head button { flex: none; }
+.jobp-head b + button { margin-left: auto; }
+.jobp-spin { width: 16px; height: 16px; flex: none; border-radius: 50%; border: 2px solid var(--accent-line); border-top-color: var(--accent); animation: jobp-spin 0.9s linear infinite; }
+.jobp-steps { list-style: none; margin: 10px 0 0; padding: 0 0 0 26px; display: grid; gap: 2px; font-size: 14px; }
+.jobp-steps > li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 28px; color: var(--muted); animation: jobp-in var(--dur-3) var(--ease-in) both; }
+.jobp-steps > li.done .icon { color: var(--ok); }
+.jobp-steps > li.redo .icon { color: var(--warn-line); }
+.jobp-steps > li.now { color: var(--ink); font-weight: 600; }
+.jobp-t { margin-left: auto; font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 400; }
+.jobp-why { font-size: 12.5px; font-weight: 400; }
+.jobp-dot { width: 14px; height: 14px; flex: none; display: inline-flex; align-items: center; justify-content: center; }
+.jobp-dot::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: stage-pulse 1.2s ease-in-out infinite; }
+.jobp-reasons { flex-basis: 100%; margin: 2px 0 4px; padding-left: 22px; font-size: 13px; font-weight: 400; color: var(--muted); }
+@keyframes jobp-spin { to { transform: rotate(360deg); } }
+@keyframes jobp-in { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .jobp-spin, .jobp-dot::before { animation: none; } .jobp-steps > li { animation: none; } }
 
 /* 오늘 올릴 것 (FR-HM-1~3) */
 .home-today { margin: var(--s-4) 0 var(--s-5); padding: var(--s-5); border-radius: 16px; background: var(--surface-2); overflow: hidden; }

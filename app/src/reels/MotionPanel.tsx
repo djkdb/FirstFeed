@@ -74,7 +74,7 @@ export function MotionPanel({ onClose }: { onClose: () => void }) {
       )}
       {jobId && (
         <div className="motion-wait">
-          <StageLine stage={job?.stage} />
+          <StageLine stage={job?.stage} startedAt={job?.startedAt} />
           <button className="small" onClick={() => void cancel()}>취소</button>
         </div>
       )}

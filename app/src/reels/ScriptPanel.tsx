@@ -159,7 +159,7 @@ export function ScriptPanel({ onClose }: { onClose: () => void }) {
           {jobId && <button onClick={() => void cancel()}>취소</button>}
           <span className="chip" title="훅 보통 20초 · 대본 1~2분 · AI 1번 + 2번(규칙에 걸리면 더)">⏱ 1~2분</span>
         </div>
-        {jobId && <StageLine stage={job?.stage} />}
+        {jobId && <StageLine stage={job?.stage} startedAt={job?.startedAt} />}
         {error && <p className="note error small">{error}</p>}
       </div>
       {hooks && (

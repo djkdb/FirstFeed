@@ -102,7 +102,7 @@ export function PublishPanel({ setId, cardUnchecked, onChanged }: { setId: numbe
                 취소
               </button>
             </p>
-            <StageLine stage={job.job?.stage} />
+            <StageLine stage={job.job?.stage} startedAt={job.job?.startedAt} />
           </>
         ) : !cap ? (
           <p>

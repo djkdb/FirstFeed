@@ -13,7 +13,7 @@ import { useJob } from '../useJob.ts';
 import { loadBrandFonts } from '../brand/loadFonts.ts';
 import { PremadeBadge } from '../premade.tsx';
 import { badgeFor, cellBox, FLIP_DURATION_S, flipDelay } from './grid.ts';
-import { StageLine } from '../StageLine.tsx';
+import { JobProgress } from '../ui/JobProgress.tsx';
 
 type View = Extract<InferResponseType<typeof api.api.preview.$get>, { cells: unknown }>;
 type Cell = View['cells'][number];
@@ -112,7 +112,7 @@ export function PreviewPage() {
     (j) => {
       setJobId(null);
       if (j.phase === 'failed') setError(`${j.error?.message ?? '실패했어요.'} ${j.error?.hint ?? ''}`);
-      if (j.phase === 'cancelled') setError('취소했어요. 다시 하려면 버튼을 누르세요.');
+      if (j.phase === 'cancelled') setError('멈췄어요. 다시 하려면 버튼을 누르세요.');
       void load(j.phase === 'done');
     },
     () => setJobId(null),
@@ -259,7 +259,8 @@ export function PreviewPage() {
           {covers === null ? (
             <p className="phone-muted small phone-wait">계획 칸 표지를 그리는 중… (처음엔 칸마다 1초 안팎)</p>
           ) : (
-            <div className="ig-grid ig-anim" key={`g${play}`}>
+            // 계획을 만드는 동안 채워질 빈칸만 천천히 밝기가 오르내린다 — 무엇이 채워질지 보이게(진행 정도는 짐작하지 않음)
+            <div className={`ig-grid ig-anim${jobId ? ' is-planning' : ''}`} key={`g${play}`}>
               {view.cells.map((c, i) => (
                 <GridCell key={i} i={i} c={c} cover={c.kind === 'plan' ? (covers[c.slot] ?? null) : null} view={view} showHidden={showHidden} selected={c.kind === 'plan' && c.slot === selected} onSelect={setSelected} coverRev={coverRev} />
               ))}
@@ -271,17 +272,10 @@ export function PreviewPage() {
         <div className="preview-controls">
           <StatusSummary view={view} />
           <div className="actions">
-            {!jobId ? (
+            {!jobId && (
               <button type="button" className="primary" disabled={!view.ready.template} onClick={() => void plan()} title="AI 1번(규칙에 걸리면 다시 써요) · 숫자 · 영문 이름은 프로필 · 답에 있는 것만">
                 {view.plan ? '계획 다시 만들기(고정한 칸은 그대로)' : '첫 9개 게시물 계획 만들기'}
               </button>
-            ) : (
-              <span>
-                계획 만드는 중… {job?.runs.length ? `(${job.runs.length}번째 호출)` : ''}{' '}
-                <button type="button" onClick={() => void cancel()}>
-                  취소
-                </button>
-              </span>
             )}
             <button type="button" onClick={() => setPlay((n) => n + 1)}>
               다시 보기
@@ -303,7 +297,7 @@ export function PreviewPage() {
               <input type="checkbox" checked={showHidden} onChange={(e) => setShowHidden(e.target.checked)} /> 격자에서 가려지는 곳 보기
             </label>
           </div>
-          {jobId && <StageLine stage={job?.stage} startedAt={job?.startedAt} />}
+          {jobId && <JobProgress job={job} title="첫 9개 게시물 계획 만드는 중" onCancel={() => void cancel()} />}
           {view.counts.plan === 0 && view.cells.some((c) => c.kind === 'empty') && (
             <p className="muted small">
               <Icon name="plus" size={14} /> 빈칸 {view.cells.filter((c) => c.kind === 'empty').length}개는 「첫 9개 게시물 계획 만들기」로 채워요

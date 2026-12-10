@@ -477,6 +477,11 @@ button.ig-cell:hover:not(:disabled) { border-color: inherit; }
 .ig-plan-title { font-size: 15px; line-height: 1.25; word-break: keep-all; }
 .ig-empty-cell { background: var(--phone-cell); display: grid; place-items: center; }
 .ig-empty-cell span { font-size: 28px; font-weight: 300; color: var(--phone-muted, #8a8f98); opacity: .5; }
+.is-planning .ig-empty-cell { animation: skeleton 1.6s var(--ease) infinite; }
+.is-planning .ig-empty-cell span { visibility: hidden; }
+.is-planning .ig-empty-cell:nth-child(3n + 2) { animation-delay: 0.2s; }
+.is-planning .ig-empty-cell:nth-child(3n) { animation-delay: 0.4s; }
+@media (prefers-reduced-motion: reduce) { .is-planning .ig-empty-cell { animation: none; } }
 .ig-cell .premade { position: absolute; left: 4px; bottom: 4px; font-size: 10px; }
 .ig-hidden { position: absolute; top: 0; bottom: 0; background: rgb(220 40 40 / 35%); }
 .preview .actions label { display: inline-flex; gap: 4px; align-items: center; white-space: nowrap; flex: none; }

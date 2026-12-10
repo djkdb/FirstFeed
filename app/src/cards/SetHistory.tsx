@@ -21,7 +21,8 @@ export function SetHistory({ sets, onView }: { sets: Sets; onView: (id: number) 
               <img src={`/api/cards/sets/${s.id}/png/01-cover.png`} alt="" loading="lazy" />
               <span className="set-tile-title">{s.cover.replace(/\*\*/g, '').replace(/\n/g, ' ')}</span>
               <span className="tags">
-                <Tag icon="file-text">{s.bodyCount}장</Tag>
+                {/* 「3장」만 쓰면 표지 · 마무리를 더한 올릴 장수(5장)와 헷갈려서 본문이라고 밝힌다 */}
+                <Tag icon="file-text" hint="표지 · 마무리는 빼고 센 본문 카드 수">본문 {s.bodyCount}장</Tag>
                 <Tag icon="clock" hint={localTime(s.createdAt)}>
                   {localTime(s.createdAt).slice(5, 10).replace('-', '.')}
                 </Tag>

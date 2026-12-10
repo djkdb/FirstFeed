@@ -160,6 +160,14 @@
   .feed-wrap{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:112px;align-items:start}
   .feed-side{position:sticky;top:160px}
   .feed-side .note{margin-top:28px;max-width:26em;font-size:13px;line-height:1.7;color:var(--dim)}
+  /* 피드 왼쪽 목차 — 내려가는 동안 지금 보는 게시물을 밝힌다(넓은 화면에서 왼쪽이 비어 보였다, 2026-12-10) */
+  .feed-toc{list-style:none;margin:40px 0 0;padding:0;display:grid;gap:2px;max-width:22em;counter-reset:none}
+  .feed-toc a{display:flex;align-items:baseline;gap:14px;padding:9px 0;color:var(--dim);text-decoration:none;font-size:15px;border-left:2px solid var(--line);padding-left:16px;transition:color .2s,border-color .2s}
+  .feed-toc a b{font-weight:600;font-size:12px;font-variant-numeric:tabular-nums;color:inherit;min-width:1.6em}
+  .feed-toc a:hover{color:#e4e4e7}
+  .feed-toc a.on{color:#fafafa;border-left-color:var(--blue1)}
+  .feed-also{margin-top:22px;max-width:24em;font-size:13px;line-height:1.7;color:var(--dim)}
+  .feed-also b{color:#d4d4d8;font-weight:600}
   .stories{display:flex;gap:18px;overflow-x:auto;padding:4px 2px 40px;scroll-snap-type:x mandatory;scrollbar-width:none}
   .stories::-webkit-scrollbar{display:none}
   .story{flex:none;width:70px;background:none;border:0;padding:0;cursor:pointer;text-align:center;scroll-snap-align:start;font-size:11.5px;color:#d4d4d8}
@@ -211,7 +219,7 @@
   .post .carousel + .acts{padding-top:22px}
   .reel-badge{position:absolute;right:10px;top:10px;padding:3px 8px;border-radius:8px;background:rgba(0,0,0,.65);font-size:12px;display:flex;align-items:center;gap:5px}
   .feed-wrap > *{min-width:0}
-  @media (max-width:960px){.feed-wrap{grid-template-columns:minmax(0,1fr);gap:48px}.feed-side{position:static}.feed{max-width:470px;margin:0 auto;width:100%}}
+  @media (max-width:960px){.feed-wrap{grid-template-columns:minmax(0,1fr);gap:48px}.feed-side{position:static}.feed-toc{display:none}.feed{max-width:470px;margin:0 auto;width:100%}}
 
   /* ③ 신뢰 */
   .vs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px;max-width:760px;margin-top:80px}
@@ -358,7 +366,9 @@
         <span class="kicker">둘러보기</span>
         <h2 class="h2" id="feed-h">피드처럼 내리며 보는<br><span class="g">FirstFeed.</span></h2>
         <p class="sub">게시물마다 실제 앱 화면이에요. 사진을 두 번 누르면 좋아요, 카드뉴스는 옆으로 넘겨 보세요.</p>
-        <p class="note">운영자 계정 데이터로 지금 코드의 앱을 띄워 찍었어요. 좋아요 수는 만들지 않았어요.</p>
+        <ol class="feed-toc" id="feed-toc" aria-label="게시물 목차"></ol>
+        <p class="feed-also"><b>그 밖에</b> — 성과 분석(Metricool 연결) · 티스토리 글 발행 · 리틀리 채우기까지 같은 브랜드로 이어져요.</p>
+        <p class="note">운영자 계정 데이터로 지금 코드의 앱을 띄워 찍었어요(2026-12-10 화면). 좋아요 수는 만들지 않았어요.</p>
       </div>
       <div class="feed">
         <div class="stories" role="list" aria-label="기능 바로 가기" id="stories"></div>
@@ -509,7 +519,8 @@ const POSTS = [
   { id: 'p-cards', story: '카드뉴스', icon: '🗂', where: '02 · 계획 칸 표지', carousel: true, cap: '옆으로 넘겨 보세요 — 운영자 계정의 다음 9개 계획 표지예요.', more: ' 프로필 · 브랜딩 키트에서 시리즈 계획 9개를 짜고, 고정한 템플릿으로 표지를 그려요. 이미 만든 게시물과 같은 소재 · 표현은 다시 쓰지 않게 해요. 그림은 이미지 AI로 따로 만들었어요.', tags: ['#시리즈계획', '#템플릿'] },
   { id: 'p-chat', story: '고치기', icon: '✎', where: '03 · 채팅으로 고치기', img: 'img/app-chat.jpg', alt: '실제 FirstFeed 화면 「채팅으로 고치기」 — AI가 고친 곳을 취소선과 밑줄로 보여 준다', cap: '말로 부탁하면 카드를 고치고, 고친 곳을 보여 줘요.', more: ' 어디를 왜 바꿨는지 사람 말로 적고, 지운 부분은 취소선, 더한 부분은 밑줄로 남겨요. 자료에 없는 설명은 「맞는지 확인했어요」를 누르기 전에는 업로드 폴더를 만들 수 없어요.', tags: ['#AI가고친곳'] },
   { id: 'p-reels', story: '릴스', icon: '▶', where: '04 · 릴스 만들기', img: 'img/app-reels.jpg', alt: '실제 FirstFeed 화면 「릴스 만들기」 — 편집 화면 · 완성 미리보기 · 4줄 타임라인', reel: true, cap: '대본부터 목소리 · 자막 · 영상까지 한 화면에서.', more: ' 훅 후보를 고르면 대본을 쓰고, 기본 목소리(이 컴퓨터에서 도는 오픈소스 10가지) 또는 내 Fish Audio · ElevenLabs 키로 문장마다 읽어 자막 시간을 실제 소리 길이에 맞춰요. 모션 제안을 받아 720 · 1080 · 4K로 뽑아요.', tags: ['#릴스대본', '#목소리'] },
-  { id: 'p-today', story: '오늘', icon: '☀', where: '05 · 오늘 올릴 것', img: 'img/app-home.jpg', alt: '실제 FirstFeed 화면 「오늘 올릴 것」 — 오늘 올릴 게시물과 30일 계획', cap: '앱을 열면 오늘 올릴 것 하나부터.', more: ' 30일 계획에서 오늘 올릴 게시물을 맨 위에 두고, 업로드 순서대로 정리한 폴더와 캡션(마지막 줄은 댓글을 부르는 질문)을 만들어요. 폰으로 받기도 돼요.', tags: ['#업로드폴더', '#캡션'] },
+  { id: 'p-today', story: '오늘', icon: '☀', where: '05 · 오늘 올릴 것', img: 'img/app-home.jpg', alt: '실제 FirstFeed 화면 「오늘 올릴 것」 — 오늘 할 칸과 9칸 진도', cap: '앱을 열면 오늘 올릴 것 하나부터.', more: ' 30일 계획에서 오늘 올릴 게시물을 맨 위에 두고, 업로드 순서대로 정리한 폴더와 캡션(마지막 줄은 댓글을 부르는 질문)을 만들어요. 폰으로 받기도 돼요.', tags: ['#업로드폴더', '#캡션'] },
+  { id: 'p-activities', story: '대외활동', icon: '📌', where: '06 · 대외활동', img: 'img/app-activities.jpg', alt: '실제 FirstFeed 화면 「대외활동」 — 붙여 넣은 공고에서 뽑은 할 일 · 마감과 원문 인용(공고는 지어낸 예시)', cap: '공고를 붙여 넣으면 할 일과 마감이 정리돼요.', more: ' 서포터즈 · 기자단 공고 글을 한 번 붙여 넣으면 활동 이름 · 기간 · 필수 해시태그를 채우고, 미션마다 마감 · 제출물을 원문 인용과 함께 뽑아요. 사람이 확인하기 전에는 「확인 전」으로 두고, 할 일에서 바로 내 브랜드 카드를 만들어요. 그림 속 공고는 지어낸 예시예요.', tags: ['#서포터즈', '#마감'] },
 ];
 const ICON = {
   heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7-4.4-9.2-8.6C1.2 8.2 3 5 6.2 5c2 0 3.3 1.1 3.8 2 .5-.9 1.8-2 3.8-2C17 5 18.8 8.2 17.2 11.4 15 15.6 12 20 12 20z" transform="translate(1.9 0)"/></svg>',
@@ -539,6 +550,22 @@ function setLike(post, on) {
 function wireFeed() {
   $('stories').innerHTML = POSTS.map((p) => `<button class="story" type="button" role="listitem" data-go="${p.id}"><i><span aria-hidden="true">${p.icon}</span></i>${esc(p.story)}</button>`).join('');
   $('posts-list').innerHTML = POSTS.map(postHtml).join('');
+  const toc = $('feed-toc');
+  toc.innerHTML = POSTS.map((p) => { const [no, name] = p.where.split(' · '); return `<li><a href="#${p.id}" data-toc="${p.id}"><b>${esc(no)}</b>${esc(name)}</a></li>`; }).join('');
+  toc.addEventListener('click', (e) => {
+    const a = e.target.closest('a[data-toc]');
+    if (!a) return;
+    e.preventDefault();
+    $(a.dataset.toc).scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  });
+  // 화면 가운데 띠에 걸린 게시물을 목차에서 밝힌다
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((ents) => ents.forEach((en) => {
+      if (!en.isIntersecting) return;
+      toc.querySelectorAll('a').forEach((a) => a.classList.toggle('on', a.dataset.toc === en.target.id));
+    }), { rootMargin: '-45% 0px -50% 0px' });
+    document.querySelectorAll('.post').forEach((el) => io.observe(el));
+  }
   $('stories').addEventListener('click', (e) => {
     const b = e.target.closest('.story');
     if (!b) return;

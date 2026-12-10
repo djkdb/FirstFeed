@@ -155,7 +155,7 @@ export function InsightsPage() {
             </div>
           </div>
         ) : (
-          <Summary posts={view.posts} />
+          <Summary posts={view.posts} minSamples={s.minSamples} />
         )}
         <details className="small muted">
           <summary>숫자는 어떻게 다루나요?</summary>
@@ -234,30 +234,43 @@ export function InsightsPage() {
 
 /**
  * 요약 숫자 — 분석에 쓰는(게시 뒤 48시간이 지나 받은) 게시물만, 값이 있는 것끼리의 평균. 비율은 게시물마다 낸 비율의 평균(묶음 표와 같은 식).
- * 값이 하나도 없으면 「—」(0 으로 보이지 않는다)
+ * 값이 하나도 없으면 「—」(0 으로 보이지 않는다). 평균마다 몇 개로 낸 값인지 밝히고, 묶음 표의 기준(minSamples)보다 적으면
+ * 「표본 적음」을 붙인다 — 게시물 1~2개의 평균이 확정된 숫자처럼 읽히지 않게(조사 2026-12-10 · 11번)
  */
-function Summary({ posts }: { posts: Post[] }) {
+function Summary({ posts, minSamples }: { posts: Post[]; minSamples: number }) {
   const m = posts.filter((p) => p.mature);
-  const avg = (xs: Array<number | null>) => {
+  const stat = (xs: Array<number | null>) => {
     const v = xs.filter((x): x is number => x !== null);
-    return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+    return { n: v.length, avg: v.length ? v.reduce((a, b) => a + b, 0) / v.length : null };
   };
-  const reach = avg(m.map((p) => p.reach));
-  const tiles: Array<[string, string, string]> = [
-    ['게시물', String(posts.length), `분석에 쓰는 것 ${m.length}개`],
-    ['평균 도달', reach === null ? '—' : Math.round(reach).toLocaleString('ko-KR'), '분석에 쓰는 게시물'],
-    ['평균 저장률', pct(avg(m.map((p) => p.saveRate))) ?? '—', '저장 ÷ 도달'],
-    ['평균 공유율', pct(avg(m.map((p) => p.shareRate))) ?? '—', '공유 ÷ 도달'],
+  const reach = stat(m.map((p) => p.reach));
+  const save = stat(m.map((p) => p.saveRate));
+  const share = stat(m.map((p) => p.shareRate));
+  const tiles: Array<{ k: string; v: string; sub: string; n: number | null }> = [
+    { k: '게시물', v: String(posts.length), sub: `분석에 쓰는 것 ${m.length}개`, n: null },
+    { k: '평균 도달', v: reach.avg === null ? '—' : Math.round(reach.avg).toLocaleString('ko-KR'), sub: `${reach.n}개 평균`, n: reach.n },
+    { k: '평균 저장률', v: pct(save.avg) ?? '—', sub: `저장 ÷ 도달 · ${save.n}개 평균`, n: save.n },
+    { k: '평균 공유율', v: pct(share.avg) ?? '—', sub: `공유 ÷ 도달 · ${share.n}개 평균`, n: share.n },
   ];
   return (
     <div className="ins-tiles">
-      {tiles.map(([k, v, sub]) => (
-        <div key={k} className="ins-tile">
-          <span className="ins-tile-k">{k}</span>
-          <b className="ins-tile-v">{v}</b>
-          <span className="ins-tile-sub">{sub}</span>
-        </div>
-      ))}
+      {tiles.map((t) => {
+        const thin = t.n !== null && t.n > 0 && t.n < minSamples;
+        return (
+          <div key={t.k} className={`ins-tile${thin ? ' thin' : ''}`}>
+            <span className="ins-tile-k">
+              {t.k}
+              {thin && (
+                <span className="ins-thin" title={`값이 있는 게시물이 ${minSamples}개보다 적어 우연일 수 있어요 — 묶음 표에서는 결론을 내지 않는 수예요`}>
+                  표본 적음
+                </span>
+              )}
+            </span>
+            <b className="ins-tile-v">{t.v}</b>
+            <span className="ins-tile-sub">{t.n === 0 ? '아직 값 없음' : t.sub}</span>
+          </div>
+        );
+      })}
     </div>
   );
 }

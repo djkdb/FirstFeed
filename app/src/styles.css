@@ -881,6 +881,9 @@ a.button.small { min-height: 32px; padding: 0 var(--s-3); font-size: 13px; borde
 .ins-tile-k { font-size: 12.5px; color: var(--muted); }
 .ins-tile-v { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .ins-tile-sub { font-size: 11.5px; color: var(--muted); }
+.ins-tile-k { display: flex; align-items: center; gap: 6px; }
+.ins-thin { font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 999px; background: var(--warn-soft); color: var(--warn-ink); }
+.ins-tile.thin .ins-tile-v { color: var(--muted-strong); }
 .ins-posts-table td { vertical-align: middle; padding: 8px; }
 .ins-row { cursor: pointer; }
 .ins-row:hover td { background: var(--surface-2); }

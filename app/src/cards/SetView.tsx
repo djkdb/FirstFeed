@@ -90,7 +90,8 @@ function RewriteLine({ setId, createdAt }: { setId: number; createdAt: string })
   return (
     <details className="small rewrites">
       {/* 다시 쓴 횟수와 고친 곳 수가 달라 「고친 곳 1개」 아래 세 줄이 보였다(사용자 시뮬레이션 2026-11-09) — 횟수로 센다 */}
-      <summary>
+      <summary className={`rewrite-summary${steps.length > 0 ? ' has' : ''}`}>
+        <Icon name={steps.length > 0 ? 'rotate-ccw' : 'circle-check'} size={15} />
         {/* 처음 쓰는 사람에게 「기록 기능 전에 만든 세트」 같은 개발 사정을 보이지 않는다(시뮬레이션 2026-11-30) */}
         {steps.length === 0 ? (createdAt.slice(0, 10) < REWRITE_LOG_SINCE ? 'AI 가 다시 쓴 기록 없음 (기록을 남기기 전에 만든 세트)' : 'AI 가 다시 쓴 것 없음 — 한 번에 규칙을 통과했어요') : `AI 가 규칙에 걸려 다시 쓴 것 ${steps.length}번 · 고친 곳 ${steps.reduce((n, st) => n + reasonLines(st.issues, st.part).length, 0)}곳`}
       </summary>
@@ -98,17 +99,37 @@ function RewriteLine({ setId, createdAt }: { setId: number; createdAt: string })
         {steps.map((st, i) => (
           <li key={i}>
             <b>{st.part === 'cover' ? '표지 후보' : '본문'}</b>
-            <ul className="rewrite-reasons">
-              {reasonLines(st.issues, st.part).map((l) => (
-                <li key={`${l.place}${l.reason}`}>
-                  <b>{l.place}</b> · {l.reason}
-                </li>
-              ))}
-            </ul>
+            {/* 이유는 고친 칸 바로 옆에(조사 2026-12-10 · Caveat: 경고는 해당 출력 옆에). 칸이 없는 이유만 위 목록에 남긴다 */}
+            {(() => {
+              const lines = reasonLines(st.issues, st.part);
+              const places = new Set(st.changes.map((ch) => fieldOf(ch.path, st.part).split(' · ')[0]));
+              const loose = lines.filter((l) => !places.has(l.place));
+              return (
+                loose.length > 0 && (
+                  <ul className="rewrite-reasons">
+                    {loose.map((l) => (
+                      <li key={`${l.place}${l.reason}`}>
+                        <b>{l.place}</b> · {l.reason}
+                      </li>
+                    ))}
+                  </ul>
+                )
+              );
+            })()}
             <ul className="rewrite-changes">
-              {st.changes.map((ch) => (
+              {st.changes.map((ch, ci) => (
                 <li key={ch.path}>
-                  <span className="muted">{fieldOf(ch.path, st.part)}</span>
+                  <span className="rewrite-where">
+                    <span className="muted">{fieldOf(ch.path, st.part)}</span>
+                    {/* 이유는 카드 단위라 그 카드의 첫 칸에만 — 제목 · 글에 같은 칩이 두 번 붙었다 */}
+                    {reasonLines(st.issues, st.part)
+                      .filter((l) => l.place === fieldOf(ch.path, st.part).split(' · ')[0] && st.changes.findIndex((x) => fieldOf(x.path, st.part).split(' · ')[0] === l.place) === ci)
+                      .map((l) => (
+                        <span key={l.reason} className="rewrite-chip">
+                          {l.reason}
+                        </span>
+                      ))}
+                  </span>
                   <span className="rewrite-diff">
                     {wordDiff(ch.before, ch.after).map((sg, k) =>
                       sg.kind === 'del' ? <del key={k}>{sg.text}</del> : sg.kind === 'add' ? <ins key={k}>{sg.text}</ins> : <span key={k}>{sg.text}</span>,
@@ -219,26 +240,6 @@ export function SetView({ setId }: { setId: number }) {
   return (
     <>
       <PremadeBadge createdAt={set.createdAt} />
-      <RewriteLine setId={setId} createdAt={set.createdAt} />
-      {photoCover && (
-        <div className="actions small">
-          <label className="file-button" title="그림 프롬프트로 만든 PNG · JPG">
-            <Icon name="upload" size={14} /> {set.coverImage ? '표지 그림 바꾸기' : '표지 그림 올리기'}
-            <input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={(e) => e.target.files?.[0] && void uploadCover(e.target.files[0])} />
-          </label>
-          <span className="muted">{set.coverImage ? '그림 바탕 표지예요. 다른 그림을 올리면 바꿔요.' : '아직 그림이 없어 단색 표지예요.'}</span>
-        </div>
-      )}
-      {draftId === 'F' && (
-        <div className="actions small">
-          <label className="file-button">
-            <Icon name="upload" size={14} /> {set.closingImage ? '마무리 그림 바꾸기' : '마무리 그림 올리기'}
-            <input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={(e) => (e.target.files?.[0] && void uploadCover(e.target.files[0], 'closing'), (e.target.value = ''))} />
-          </label>
-          <span className="muted">{set.closingImage ? '그림 바탕 마무리예요.' : '마무리는 글만 있는 카드예요.'}</span>
-        </div>
-      )}
-      <CtaForm key={`${set.cta?.keyword ?? ''}:${set.cta?.offer ?? ''}`} cta={set.cta ?? null} busy={busy} onApply={(c) => void applyCta(c)} />
       {msg && <p className={`status ${msg.ok ? 'ok' : 'error'} small`}>{msg.text}</p>}
       {withEvidence.length > 0 && sourceTexts.length > 0 && (
         <p className={`evidence-summary small${grounded < withEvidence.length ? ' warn' : ''}`}>
@@ -248,6 +249,8 @@ export function SetView({ setId }: { setId: number }) {
           · 숫자 · 이름은 원문에 있는 것만{grounded < withEvidence.length && ' · 못 찾은 카드는 아래 「확인 필요」'}
         </p>
       )}
+      {/* 검증 두 줄을 카드 바로 위에 나란히 — 「원문 근거」와 「규칙이 되돌린 것」이 이 앱의 차별점이라 접힌 글자 한 줄로 두지 않는다(2026-12-10) */}
+      <RewriteLine setId={setId} createdAt={set.createdAt} />
       {glossCount > 0 && (
         <p className="gloss-summary small">
           소재에 없는 설명 {glossCount}곳 — 맞는지 코드로 확인할 수 없어 표시했어요. 아래 카드에서 <mark>강조한 문장</mark>을 올리기 전에 확인하세요.
@@ -314,6 +317,27 @@ export function SetView({ setId }: { setId: number }) {
       </div>
       {/* 어느 브라우저로 그렸는지는 기준 브라우저가 아닐 때만 — 평소엔 만드는 사람 말이라 화면에 두지 않는다(2026-12-10) */}
       {set.cards[0] && !set.cards[0].render.reference && <p className="muted small">기준 브라우저가 아닌 곳에서 그렸어요 — 글자 자리가 조금 다를 수 있어요({set.cards[0].render.browser})</p>}
+      <div className="set-extras">
+      {photoCover && (
+        <div className="actions small">
+          <label className="file-button" title="그림 프롬프트로 만든 PNG · JPG">
+            <Icon name="upload" size={14} /> {set.coverImage ? '표지 그림 바꾸기' : '표지 그림 올리기'}
+            <input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={(e) => e.target.files?.[0] && void uploadCover(e.target.files[0])} />
+          </label>
+          <span className="muted">{set.coverImage ? '그림 바탕 표지예요. 다른 그림을 올리면 바꿔요.' : '아직 그림이 없어 단색 표지예요.'}</span>
+        </div>
+      )}
+      {draftId === 'F' && (
+        <div className="actions small">
+          <label className="file-button">
+            <Icon name="upload" size={14} /> {set.closingImage ? '마무리 그림 바꾸기' : '마무리 그림 올리기'}
+            <input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={(e) => (e.target.files?.[0] && void uploadCover(e.target.files[0], 'closing'), (e.target.value = ''))} />
+          </label>
+          <span className="muted">{set.closingImage ? '그림 바탕 마무리예요.' : '마무리는 글만 있는 카드예요.'}</span>
+        </div>
+      )}
+      <CtaForm key={`${set.cta?.keyword ?? ''}:${set.cta?.offer ?? ''}`} cta={set.cta ?? null} busy={busy} onApply={(c) => void applyCta(c)} />
+      </div>
       <ChatPanel setId={setId} cardCount={set.cards.length} pngOf={(i) => `/api/cards/sets/${setId}/png/${set.cards[i]?.pngFile}?v=${rev}`} onChanged={() => (void load(), notifyChanged())} />
       <PublishPanel setId={setId} cardUnchecked={set.cards.reduce((n, c) => n + (c.glosses?.filter((g) => !g.checkedAt).length ?? 0), 0)} onChanged={() => void load()} />
       <TistoryPanel setId={setId} unchecked={set.cards.reduce((n, c) => n + (c.glosses?.filter((g) => !g.checkedAt).length ?? 0), 0)} />

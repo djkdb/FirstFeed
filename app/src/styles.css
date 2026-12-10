@@ -569,6 +569,18 @@ button.ig-cell:hover:not(:disabled) { border-color: inherit; }
 
 /* 「AI 가 고친 곳」 (결정 2026-10-25) — 카드 번호 · 이유 한 줄, 바뀐 낱말만 지움(취소선) · 더함(밑줄) */
 .rewrite-reasons { margin: 4px 0; padding-left: 18px; }
+/* 검증 띠 — 「원문 근거」 띠 바로 아래, 같은 모양. 펼치면 고친 칸마다 이유 칩(2026-12-10) */
+details.rewrites { margin: 0 0 10px; }
+.rewrite-summary { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--r-sm); background: var(--surface-2); color: var(--muted-strong); cursor: pointer; list-style: none; }
+.rewrite-summary::-webkit-details-marker { display: none; }
+.rewrite-summary::after { content: '고친 곳 보기'; margin-left: auto; font-size: 12.5px; color: var(--accent-ink); }
+details[open] > .rewrite-summary::after { content: '접기'; }
+.rewrite-summary:not(.has)::after { content: none; }
+.rewrite-summary.has { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+details.rewrites > ul { margin: 10px 0 0; padding-left: 4px; list-style: none; }
+.rewrite-where { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.rewrite-chip { display: inline-flex; align-items: center; padding: 1px 8px; border: 1px solid var(--line-strong); border-radius: var(--r-pill); font-size: 12px; color: var(--muted-strong); background: var(--surface); }
+.set-extras { display: grid; gap: 8px; margin: 14px 0 4px; }
 .rewrite-changes { list-style: none; margin: 6px 0 10px; padding: 0; display: grid; gap: 6px; }
 .rewrite-changes li { display: grid; gap: 2px; padding: 8px 10px; background: var(--surface-2); border-radius: var(--r-sm); }
 .rewrite-diff { line-height: 1.7; }

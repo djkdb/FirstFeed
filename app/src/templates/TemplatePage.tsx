@@ -141,7 +141,14 @@ export function TemplatePage() {
                   const cover = Array.isArray(f) ? f.find((x) => x.kind === 'cover')?.png : null;
                   return (
                     <a key={d.id} href={`#draft-${d.id}`} className={`draft-chip${shown === d.id ? ' on' : ''}${state.fixed?.draftId === d.id ? ' fixed' : ''}`} aria-pressed={shown === d.id} title={d.description} onClick={(e) => { e.preventDefault(); setPick(d.id); }}>
-                      {cover ? <img src={cover} alt="" /> : <span className="draft-chip-empty">{f === 'loading' || !f ? '그리는 중' : '못 그림'}</span>}
+                      {cover ? (
+                        <img src={cover} alt="" />
+                      ) : f === 'loading' || !f ? (
+                        // 그리는 동안은 글자 대신 자리만 — 같은 「그리는 중」 17개가 늘어서면 멈춘 것처럼 보였다(2026-12-10)
+                        <span className="draft-chip-empty is-loading" role="img" aria-label="표지 그리는 중" />
+                      ) : (
+                        <span className="draft-chip-empty">못 그림</span>
+                      )}
                       <span className="small">
                         {d.id} · {d.name}
                         {state.fixed?.draftId === d.id && ' · 쓰는 중'}

@@ -45,7 +45,7 @@ export function InsightsPage() {
       setJobId(null);
       const r = j.result as { status?: string; message?: string; errors?: string[]; count?: number } | null;
       if (j.phase === 'failed') setError(`${j.error?.message ?? '실패했어요.'} ${j.error?.hint ?? ''}`);
-      else if (j.phase === 'cancelled') setError('취소했어요. 다시 하려면 버튼을 누르세요.');
+      else if (j.phase === 'cancelled') setError('멈췄어요. 다시 하려면 버튼을 누르세요.');
       else if (r?.status === 'not_enough') setInfo(r.message ?? null);
       else if (r?.status === 'failed') setError(`재작성 한도 안에 규칙을 통과한 제안이 나오지 않아 저장하지 않았어요. ${r.errors?.slice(0, 2).join(' / ') ?? ''}`);
       else if (r?.status === 'saved') setInfo(r.count ? `제안 ${r.count}개를 받았어요.` : '표에서 뚜렷한 차이를 찾지 못해 제안이 없어요.');

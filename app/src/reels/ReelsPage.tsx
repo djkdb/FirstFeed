@@ -81,7 +81,7 @@ function RenderButton({ reelId, browser }: { reelId: number; browser: boolean })
       {running ? (
         <>
           <span className="small">{job.phase === 'bundling' ? '준비 중…' : job.phase === 'loudness' ? '음량 맞추는 중…' : `뽑는 중 ${Math.round(job.progress * 100)}%`}</span>
-          <button className="small" onClick={() => void reelApi.cancel(job.id)}>취소</button>
+          <button className="small" onClick={() => void reelApi.cancel(job.id)}>멈추기</button>
         </>
       ) : (
         <button

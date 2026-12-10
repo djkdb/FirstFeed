@@ -150,7 +150,7 @@ export function ProfileEditor({ profile, onDone }: { profile: Profile; onDone: (
           {busy ? '저장하는 중…' : '저장 (새 판으로 바로 적용)'}
         </button>
         <button type="button" disabled={busy} onClick={cancel}>
-          취소
+          닫기
         </button>
       </div>
     </div>

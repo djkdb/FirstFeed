@@ -20,7 +20,7 @@ export function SuggestionsSection({ view, s, jobId, setJobId, job, cancel, setE
           </button>
         ) : (
           <button type="button" onClick={() => void cancel()}>
-            취소
+            멈추기
           </button>
         )}
       </div>

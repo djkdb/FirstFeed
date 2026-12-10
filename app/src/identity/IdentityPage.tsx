@@ -56,7 +56,7 @@ export function IdentityPage() {
     setJobKind(null);
     const fresh = await fetchCurrent();
     setCurrent(fresh);
-    if (job.phase === 'cancelled') return setError('취소했습니다. 다시 하려면 버튼을 누르세요.');
+    if (job.phase === 'cancelled') return setError('멈췄어요. 다시 하려면 버튼을 누르세요.');
     if (job.phase === 'failed') return setError(`${job.error?.message ?? '실패했습니다.'} ${job.error?.hint ?? ''}`);
     const result = job.result as { kind?: string; outcome?: string } | null;
     if (kind === 'next' && result?.kind === 'failed') setError('질문을 만들지 못했습니다(규칙을 통과하지 못함). [다음 질문 다시 받기]를 눌러 주세요.');

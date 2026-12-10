@@ -116,7 +116,7 @@ export function CharacterBuilder({ palette: brandPalette, hasProfile, brandStyle
     (j) => {
       setJobId(null);
       if (j.phase === 'done') setSuggestions((j.result as unknown as { candidates: Suggestion[] }).candidates);
-      else if (j.phase === 'cancelled') setError('추천을 취소했어요.');
+      else if (j.phase === 'cancelled') setError('추천을 멈췄어요.');
       else setError(`${j.error?.message ?? '추천하지 못했어요.'} ${j.error?.hint ?? ''}`);
     },
     () => setJobId(null),
@@ -207,7 +207,7 @@ export function CharacterBuilder({ palette: brandPalette, hasProfile, brandStyle
       {jobId && (
         <div className="row">
           <StageLine stage={job?.stage} startedAt={job?.startedAt} />
-          <button type="button" className="small" onClick={() => void cancel()}>취소</button>
+          <button type="button" className="small" onClick={() => void cancel()}>멈추기</button>
         </div>
       )}
       {suggestions && (

@@ -53,7 +53,7 @@ export function ActivitiesPage() {
       setJobId(null);
       const r = j.result as { status?: string; count?: number; dropped?: number; errors?: string[]; empty?: boolean } | null;
       if (j.phase === 'failed') setError(`${j.error?.message ?? '실패했어요.'} ${j.error?.hint ?? ''}`);
-      else if (j.phase === 'cancelled') setError('취소했어요. 공지는 남아 있어요 — 다시 하려면 「다시 뽑기」를 누르세요.');
+      else if (j.phase === 'cancelled') setError('멈췄어요. 공지는 남아 있어요 — 다시 하려면 「다시 뽑기」를 누르세요.');
       else if (r?.status === 'failed' && j.task === 'notice_read') setError(`캡처를 읽지 못해 올린 그림을 지웠어요. 공지 글을 붙여넣어 주세요. ${r.errors?.slice(0, 1).join('') ?? ''}`);
       else if (r?.status === 'read') setInfo(r.empty ? '캡처에서 글을 찾지 못했어요. 아래에서 직접 옮겨 적거나 캡처를 지우세요.' : '캡처를 읽었어요. 아래에서 캡처와 대조해 고친 뒤 「맞아요」를 누르세요.');
       else if (r?.status === 'failed') setError(`재작성 한도 안에 규칙을 통과한 할 일이 나오지 않아 저장하지 않았어요. ${r.errors?.slice(0, 2).join(' / ') ?? ''}`);
@@ -162,7 +162,7 @@ export function ActivitiesPage() {
           <div className="actions">
             <StageLine stage={job?.stage} startedAt={job?.startedAt} />
             <button type="button" onClick={() => void cancel()}>
-              취소
+              멈추기
             </button>
           </div>
         )}

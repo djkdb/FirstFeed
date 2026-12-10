@@ -65,7 +65,7 @@ export function ChatPanel({ setId, cardCount, pngOf, onChanged }: { setId: numbe
     (j) => {
       setJobId(null);
       if (j.phase === 'failed') setErr(`${j.error?.message ?? '고치지 못했어요.'} ${j.error?.hint ?? ''}`);
-      if (j.phase === 'cancelled') setErr('취소했어요.');
+      if (j.phase === 'cancelled') setErr('멈췄어요.');
       void load();
     },
     () => setJobId(null),
@@ -178,7 +178,7 @@ export function ChatPanel({ setId, cardCount, pngOf, onChanged }: { setId: numbe
             <StageLine stage={job?.stage} startedAt={job?.startedAt} />
             <span className="small muted">고치는 중…</span> <TimeTag time="30초~1분" />
             <button type="button" className="small" onClick={() => void cancel()}>
-              취소
+              멈추기
             </button>
           </div>
         )}

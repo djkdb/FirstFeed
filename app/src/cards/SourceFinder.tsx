@@ -69,7 +69,7 @@ function TopicResearch({ disabled, onCompose, onError }: { disabled: boolean; on
       setJobId(null);
       const r = j.result as { status?: string; topic?: string; facts?: Fact[]; errors?: string[] } | null;
       if (j.phase === 'failed') return onError(`${j.error?.message ?? '실패했어요.'} ${j.error?.hint ?? ''}`);
-      if (j.phase === 'cancelled') return onError('취소했어요.');
+      if (j.phase === 'cancelled') return onError('멈췄어요.');
       if (r?.status === 'failed') return onError('검색 결과로 확인되는 사실만 남기지 못했어요. 주제를 조금 더 구체적으로 바꿔 다시 찾아 보세요.');
       if (r?.facts) {
         setFound({ topic: r.topic ?? topic, facts: r.facts });
@@ -94,7 +94,7 @@ function TopicResearch({ disabled, onCompose, onError }: { disabled: boolean; on
         <input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="예) Claude Code 처음 쓰는 법" aria-label="찾을 주제" disabled={disabled || jobId !== null} onKeyDown={(e) => e.key === 'Enter' && topic.trim().length >= 2 && !jobId && void start()} />
         {jobId ? (
           <button type="button" onClick={() => void cancel()}>
-            취소
+            멈추기
           </button>
         ) : (
           <button type="button" className="primary" disabled={disabled || topic.trim().length < 2} onClick={() => void start()}>

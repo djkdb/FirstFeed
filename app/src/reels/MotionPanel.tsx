@@ -34,7 +34,7 @@ export function MotionPanel({ onClose }: { onClose: () => void }) {
     (j) => {
       setJobId(null);
       if (j.phase === 'done') setProposal(j.result as unknown as Proposal);
-      else if (j.phase === 'cancelled') setError('취소했어요. 다시 하려면 「모션 제안」을 누르세요.');
+      else if (j.phase === 'cancelled') setError('멈췄어요. 다시 하려면 「모션 제안」을 누르세요.');
       else setError(`${j.error?.message ?? '제안하지 못했어요.'} ${j.error?.hint ?? ''}`);
     },
     () => setJobId(null),
@@ -75,7 +75,7 @@ export function MotionPanel({ onClose }: { onClose: () => void }) {
       {jobId && (
         <div className="motion-wait">
           <StageLine stage={job?.stage} startedAt={job?.startedAt} />
-          <button className="small" onClick={() => void cancel()}>취소</button>
+          <button className="small" onClick={() => void cancel()}>멈추기</button>
         </div>
       )}
       {error && <p className="status error small">{error}</p>}

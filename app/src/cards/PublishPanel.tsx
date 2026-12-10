@@ -63,7 +63,7 @@ export function PublishPanel({ setId, cardUnchecked, onChanged }: { setId: numbe
     (j) => {
       setJobId(null);
       const r = j.result as { status?: string; errors?: string[]; cutHashtags?: string[] } | null;
-      if (j.phase !== 'done') setMsg({ ok: false, text: j.phase === 'cancelled' ? '취소했습니다.' : `${j.error?.message ?? '실패했습니다.'} ${j.error?.hint ?? ''}` });
+      if (j.phase !== 'done') setMsg({ ok: false, text: j.phase === 'cancelled' ? '멈췄어요.' : `${j.error?.message ?? '실패했습니다.'} ${j.error?.hint ?? ''}` });
       else if (r?.status !== 'saved') setMsg({ ok: false, text: `캡션이 규칙을 통과하지 못했습니다. 다시 만들어 보세요. ${(r?.errors ?? []).slice(0, 2).join(' / ')}` });
       else setMsg({ ok: true, text: `캡션을 만들었어요${r.cutHashtags?.length ? ` (해시태그 상한을 넘은 ${r.cutHashtags.join(' ')} 는 뺐어요)` : ''}.` });
       void load();
@@ -99,7 +99,7 @@ export function PublishPanel({ setId, cardUnchecked, onChanged }: { setId: numbe
             <p className="small">
               캡션을 만드는 중… {job.job?.runs.length ? `(${job.job.runs.length}번째 호출)` : ''}{' '}
               <button type="button" onClick={() => void job.cancel()}>
-                취소
+                멈추기
               </button>
             </p>
             <StageLine stage={job.job?.stage} startedAt={job.job?.startedAt} />

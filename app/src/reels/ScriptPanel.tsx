@@ -68,7 +68,7 @@ export function ScriptPanel({ onClose }: { onClose: () => void }) {
     (j) => {
       setJobId(null);
       const r = j.result as { status?: string; hooks?: Hook[]; script?: Script; seconds?: number; warnings?: string[]; errors?: string[] } | null;
-      if (j.phase !== 'done') return setError(j.phase === 'cancelled' ? '취소했어요.' : `${j.error?.message ?? '실패했어요.'} ${j.error?.hint ?? ''}`);
+      if (j.phase !== 'done') return setError(j.phase === 'cancelled' ? '멈췄어요.' : `${j.error?.message ?? '실패했어요.'} ${j.error?.hint ?? ''}`);
       if (r?.status === 'failed') return setError(`규칙을 통과한 결과가 나오지 않았어요. 다시 해 보세요. ${r.errors?.slice(0, 2).join(' / ') ?? ''}`);
       if (r?.hooks) setHooks(r.hooks);
       if (r?.script) setScript({ script: r.script, seconds: r.seconds ?? 0, warnings: r.warnings ?? [] });
@@ -119,7 +119,7 @@ export function ScriptPanel({ onClose }: { onClose: () => void }) {
     narrJob,
     (j) => {
       setNarrJob(null);
-      if (j.phase !== 'done') return setError(j.phase === 'cancelled' ? '취소했어요.' : `${j.error?.message ?? '읽지 못했어요.'} ${j.error?.hint ?? ''}`);
+      if (j.phase !== 'done') return setError(j.phase === 'cancelled' ? '멈췄어요.' : `${j.error?.message ?? '읽지 못했어요.'} ${j.error?.hint ?? ''}`);
       insert(j.result as unknown as Narrated);
     },
     () => setNarrJob(null),
@@ -156,7 +156,7 @@ export function ScriptPanel({ onClose }: { onClose: () => void }) {
           <button className="primary" disabled={jobId !== null || (!setId && source.trim().length < 20)} onClick={askHooks}>
             {hooks ? '훅 후보 다시 만들기' : '훅 후보 만들기'}
           </button>
-          {jobId && <button onClick={() => void cancel()}>취소</button>}
+          {jobId && <button onClick={() => void cancel()}>멈추기</button>}
           <span className="chip" title="훅 보통 20초 · 대본 1~2분 · AI 1번 + 2번(규칙에 걸리면 더)">⏱ 1~2분</span>
         </div>
         {jobId && <StageLine stage={job?.stage} startedAt={job?.startedAt} />}
@@ -228,7 +228,7 @@ export function ScriptPanel({ onClose }: { onClose: () => void }) {
             <button disabled={unchecked > 0 || inserted !== null || narrJob !== null} onClick={() => insert()} title={unchecked ? '소재에 없는 설명을 먼저 확인하세요' : undefined}>
               글만 넣기
             </button>
-            {narrJob && <button className="small ghost" onClick={() => void narr.cancel()}>취소</button>}
+            {narrJob && <button className="small ghost" onClick={() => void narr.cancel()}>멈추기</button>}
           </div>
           <p className="chips small">
             {voice?.ok ? (

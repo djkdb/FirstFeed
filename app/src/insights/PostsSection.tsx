@@ -83,7 +83,7 @@ export function PostsSection({ view, draft, setDraft, editing, setEditing, saveD
             {editing ? '고친 것 저장' : '넣기'}
           </button>
           <button type="button" className="small ghost" onClick={() => (setDraft(null), setEditing(null))}>
-            취소
+            닫기
           </button>
         </div>
       </form>

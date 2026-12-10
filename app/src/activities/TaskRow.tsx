@@ -84,7 +84,7 @@ export function TaskForm({ task, onSave, onCancel }: { task: DashTask | null; on
           저장
         </button>
         <button type="button" className="ghost" onClick={onCancel}>
-          취소
+          닫기
         </button>
       </div>
     </form>

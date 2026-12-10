@@ -69,7 +69,7 @@ function KitJob({ kind, label, onDone }: { kind: Kind; label: string; onDone: ()
     writeJob(kind, null);
     setJobId(null);
     if (j.phase === 'failed') setError(`${j.error?.message ?? '실패했습니다.'} ${j.error?.hint ?? ''}`);
-    if (j.phase === 'cancelled') setError('취소했습니다. 다시 하려면 버튼을 누르세요.');
+    if (j.phase === 'cancelled') setError('멈췄어요. 다시 하려면 버튼을 누르세요.');
     onDone();
   }, () => {
     writeJob(kind, null);

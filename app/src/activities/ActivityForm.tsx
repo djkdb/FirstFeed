@@ -142,7 +142,7 @@ export function ActivityForm({ initial, colors, onSave, onCancel }: { initial: A
           저장
         </button>
         <button type="button" className="ghost" onClick={onCancel}>
-          취소
+          닫기
         </button>
       </div>
     </form>

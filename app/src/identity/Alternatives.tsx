@@ -42,7 +42,7 @@ export function Alternatives({ baseId, onChosen }: { baseId: number; onChosen: (
   const [busy, setBusy] = useState(false);
   const { job, cancel } = useJob(jobId, (j) => {
     if (j.phase === 'failed') setError(`${j.error?.message ?? '실패했습니다.'} ${j.error?.hint ?? ''}`);
-    if (j.phase === 'cancelled') setError('취소했습니다.');
+    if (j.phase === 'cancelled') setError('멈췄어요.');
   }, () => {
     writeKey(null);
     setJobId(null);

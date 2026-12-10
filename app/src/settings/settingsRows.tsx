@@ -66,7 +66,7 @@ export function SecretRow({ item, hint, placeholder, onSaved, extra }: { item: S
               </button>
               {item.saved && (
                 <button type="button" className="small ghost" onClick={() => (setEditing(false), setValue(''))}>
-                  취소
+                  닫기
                 </button>
               )}
             </div>

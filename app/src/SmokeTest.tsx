@@ -17,7 +17,7 @@ const STATUS_LABEL: Record<string, string> = {
   rule_error: '규칙 위반',
   failed: '실패',
   timeout: '시간 초과',
-  cancelled: '취소됨',
+  cancelled: '멈춤',
   blocked: '막음(구독 아님)',
 };
 
@@ -76,7 +76,7 @@ export function SmokeTest() {
         <h2>AI 시험 호출</h2>
         {running ? (
           <button type="button" onClick={() => void cancel()}>
-            취소
+            멈추기
           </button>
         ) : (
           <button type="button" onClick={() => void start()}>
@@ -120,7 +120,7 @@ export function SmokeTest() {
             </tbody>
           </table>
 
-          {job.phase === 'cancelled' && <p className="status error">취소했습니다. 결과는 저장하지 않습니다.</p>}
+          {job.phase === 'cancelled' && <p className="status error">멈췄어요. 결과는 저장하지 않아요.</p>}
           {job.phase === 'failed' && job.error && (
             <p className="status error">
               {job.error.message} {job.error.hint}

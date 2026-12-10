@@ -20,7 +20,7 @@ const ICON: Record<Item['status'], string> = {
   blocked: '!',
   needs_edit: '✎',
 };
-const STATUS: Record<Item['status'], string> = { done: '완료', failed: '실패', cancelled: '취소함', blocked: '막음', needs_edit: '직접 고칠 것 있음' };
+const STATUS: Record<Item['status'], string> = { done: '완료', failed: '실패', cancelled: '멈춤', blocked: '막음', needs_edit: '직접 고칠 것 있음' };
 const isProblem = (s: Item['status']) => s === 'failed' || s === 'blocked' || s === 'needs_edit';
 const KIND: Record<Item['kind'], string> = {
   ai: 'AI',
@@ -69,7 +69,7 @@ function Running({ r, now, onCancel }: { r: Feed['running'][number]; now: number
         </ul>
       ) : null}
       <button type="button" className="small" onClick={() => onCancel(r.jobId)}>
-        취소
+        멈추기
       </button>
     </li>
   );

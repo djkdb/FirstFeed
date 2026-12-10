@@ -43,7 +43,7 @@ export function LookupPanel({ name, org, onDraft }: { name: string; org: string;
       setJobId(null);
       const r = j.result as { status?: string; candidates?: Candidate[]; draft?: FillDraft; errors?: string[] } | null;
       if (j.phase === 'failed') return setError(`${j.error?.message ?? '실패했어요.'} ${j.error?.hint ?? ''}`);
-      if (j.phase === 'cancelled') return setError('취소했어요.');
+      if (j.phase === 'cancelled') return setError('멈췄어요.');
       if (r?.status === 'failed') return setError(`규칙을 통과한 결과가 나오지 않았어요. 공고 글을 직접 붙여넣어 보세요. ${r.errors?.slice(0, 1).join('') ?? ''}`);
       if (r?.candidates) {
         setCandidates(r.candidates);
@@ -97,7 +97,7 @@ export function LookupPanel({ name, org, onDraft }: { name: string; org: string;
         </button>
         {jobId && (
           <button type="button" className="small" onClick={() => void cancel()}>
-            취소
+            멈추기
           </button>
         )}
       </div>

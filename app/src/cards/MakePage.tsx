@@ -106,7 +106,7 @@ export function MakePage() {
 
   const coverJob = useJob(coverJobId, (j) => {
     if (j.phase === 'done') setCovers(j.result as unknown as CoversResult);
-    else setError(j.phase === 'cancelled' ? '취소했습니다.' : `${j.error?.message ?? '실패했습니다.'} ${j.error?.hint ?? ''}`);
+    else setError(j.phase === 'cancelled' ? '멈췄어요.' : `${j.error?.message ?? '실패했습니다.'} ${j.error?.hint ?? ''}`);
     if (j.phase !== 'done') {
       save(KEY.cover, null);
       setCoverJobId(null);
@@ -126,7 +126,7 @@ export function MakePage() {
         void refresh();
       }
     } else {
-      setError(j.phase === 'cancelled' ? '취소했습니다.' : `${j.error?.message ?? '실패했습니다.'} ${j.error?.hint ?? ''}`);
+      setError(j.phase === 'cancelled' ? '멈췄어요.' : `${j.error?.message ?? '실패했습니다.'} ${j.error?.hint ?? ''}`);
       save(KEY.body, null);
       setBodyJobId(null);
     }

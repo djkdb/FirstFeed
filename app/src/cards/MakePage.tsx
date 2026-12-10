@@ -69,6 +69,9 @@ export function MakePage() {
   }, []);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // 표지를 만든 뒤에는 입력 칸을 한 줄로 접는다 — 결과가 화면 아래로 밀려 보이지 않았다(2026-12-10 실제 생성 확인). 고른 표지 번호는 후보를 접는 데 쓴다
+  const [editSrc, setEditSrc] = useState(false);
+  const [chosen, setChosen] = useState<number | null>(() => (load(KEY.chosen) === null ? null : Number(load(KEY.chosen))));
 
   const refresh = useCallback(() => api.api.cards.$get().then((r) => r.json()).then(setState), []);
   useEffect(() => {
@@ -134,6 +137,9 @@ export function MakePage() {
 
   const startCovers = async () => {
     setError(null);
+    setEditSrc(false);
+    setChosen(null);
+    save(KEY.chosen, null);
     setCovers(null);
     setBodyResult(null);
     setViewSet(null);
@@ -152,6 +158,8 @@ export function MakePage() {
   const choose = async (index: number) => {
     if (!coverJobId) return;
     setError(null);
+    setChosen(index);
+    save(KEY.chosen, String(index));
     setBodyResult(null);
     const r = await api.api.cards.body.$post({ json: { coverJobId, index } });
     const b = await r.json();
@@ -189,6 +197,7 @@ export function MakePage() {
   const bodyRunning = bodyJobId !== null && !bodyResult && (bodyJob.job === null || bodyJob.job.phase === 'running');
   // 지금 어느 단계인가 — 실제 상태(작업 · 결과 · 연 세트)에서만 정한다(가짜 진행 표시 금지, 결정 2026-10-24)
   const step = bodyRunning || bodyResult?.status === 'needs_edit' ? 2 : coverRunning || (covers && !bodyResult) ? 1 : viewSet !== null ? 3 : 0;
+  const srcCollapsed = step >= 1 && !editSrc && !notReady;
 
   return (
     <>
@@ -203,6 +212,18 @@ export function MakePage() {
           ))}
         </ol>
         {notReady && <p className="note">{notReady}</p>}
+        {slotNotice && <p className="status ok small">{slotNotice}</p>}
+        {task.notice && <p className="status ok small">{task.notice}</p>}
+        {srcCollapsed ? (
+          <div className="src-summary">
+            <Icon name="file-text" size={18} />
+            <span className="src-summary-text">{body.trim() ? <>「{[...body.trim().split('\n')[0]!].slice(0, 60).join('')}{[...body.trim()].length > 60 ? '…' : ''}」 <span className="muted">· {[...body.trim()].length.toLocaleString('ko-KR')}자</span></> : <span className="muted">다른 글로 새 카드뉴스를 만들 수 있어요</span>}</span>
+            <button type="button" className="small ghost" disabled={coverRunning || bodyRunning} onClick={() => setEditSrc(true)}>
+              {body.trim() ? '글 고치기' : '새로 만들기'}
+            </button>
+          </div>
+        ) : (
+        <>
         {/* 두 칸(화면 틀 v5): 왼쪽 입력, 오른쪽 「이렇게 나와요」 — 쓰는 동안 결과 모양을 계속 보게(Typefully 미리보기 기본 열기 참고) */}
         <div className="work-grid">
         <div className="work-main">
@@ -221,7 +242,6 @@ export function MakePage() {
             </button>
           </p>
         )}
-        {slotNotice && <p className="status ok small">{slotNotice}</p>}
         {task.info && (
           <div className="note small">
             <p style={{ margin: 0 }}>
@@ -240,7 +260,6 @@ export function MakePage() {
             )}
           </div>
         )}
-        {task.notice && <p className="status ok small">{task.notice}</p>}
         <h3 className="work-h">어디서 시작할까요?</h3>
         <div className="src-tiles" role="tablist" aria-label="글 가져오기">
           {(
@@ -336,11 +355,13 @@ export function MakePage() {
           </div>
         </aside>
         </div>
+        </>
+        )}
       </section>
 
       {coverRunning && <JobProgress job={coverJob.job} onCancel={() => void coverJob.cancel()} title="표지 제목 후보 만드는 중" />}
 
-      {covers && <CoverPicker covers={covers} bodyRunning={bodyRunning} onChoose={(i) => void choose(i)} />}
+      {covers && <CoverPicker covers={covers} bodyRunning={bodyRunning} chosen={chosen} onChoose={(i) => void choose(i)} />}
 
       {bodyRunning && <JobProgress job={bodyJob.job} onCancel={() => void bodyJob.cancel()} title="본문 카드 만드는 중" />}
 
@@ -359,7 +380,8 @@ export function MakePage() {
 
       {viewSet !== null && (
         <section className="card" id="set-view">
-          <h2>카드 세트 #{viewSet}</h2>
+          {/* 「#번호」 대신 표지 제목 — 번호는 만드는 사람 말(2026-12-10) */}
+          <h2>{state.sets.find((x) => x.id === viewSet)?.cover.replace(/\*\*/g, '').replace(/\n/g, ' ') ?? '카드 세트'}</h2>
           <SetView setId={viewSet} />
         </section>
       )}

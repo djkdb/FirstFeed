@@ -5,6 +5,7 @@ import { api } from '../api.ts';
 import { notifyChanged } from '../changed.ts';
 import { cardBackgroundName, cardImageName, withCharacter } from '../../../server/src/cards/imageName.ts';
 import { PremadeBadge } from '../premade.tsx';
+import { Icon } from '../ui/Icon.tsx';
 import { TistoryPanel } from '../blog/TistoryPanel.tsx';
 import { PublishPanel } from './PublishPanel.tsx';
 import { ChatPanel } from './ChatPanel.tsx';
@@ -221,8 +222,8 @@ export function SetView({ setId }: { setId: number }) {
       <RewriteLine setId={setId} createdAt={set.createdAt} />
       {photoCover && (
         <div className="actions small">
-          <label>
-            표지 그림 올리기 (그림 프롬프트로 만든 PNG·JPG){' '}
+          <label className="file-button" title="그림 프롬프트로 만든 PNG · JPG">
+            <Icon name="upload" size={14} /> {set.coverImage ? '표지 그림 바꾸기' : '표지 그림 올리기'}
             <input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={(e) => e.target.files?.[0] && void uploadCover(e.target.files[0])} />
           </label>
           <span className="muted">{set.coverImage ? '그림 바탕 표지예요. 다른 그림을 올리면 바꿔요.' : '아직 그림이 없어 단색 표지예요.'}</span>
@@ -230,8 +231,8 @@ export function SetView({ setId }: { setId: number }) {
       )}
       {draftId === 'F' && (
         <div className="actions small">
-          <label>
-            마무리 그림 올리기{' '}
+          <label className="file-button">
+            <Icon name="upload" size={14} /> {set.closingImage ? '마무리 그림 바꾸기' : '마무리 그림 올리기'}
             <input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={(e) => (e.target.files?.[0] && void uploadCover(e.target.files[0], 'closing'), (e.target.value = ''))} />
           </label>
           <span className="muted">{set.closingImage ? '그림 바탕 마무리예요.' : '마무리는 글만 있는 카드예요.'}</span>
@@ -311,7 +312,8 @@ export function SetView({ setId }: { setId: number }) {
           </figure>
         ))}
       </div>
-      <p className="muted small">찍은 브라우저: {set.cards[0]?.render.browser}{set.cards[0] && !set.cards[0].render.reference && ' · 기준 브라우저 아님'}</p>
+      {/* 어느 브라우저로 그렸는지는 기준 브라우저가 아닐 때만 — 평소엔 만드는 사람 말이라 화면에 두지 않는다(2026-12-10) */}
+      {set.cards[0] && !set.cards[0].render.reference && <p className="muted small">기준 브라우저가 아닌 곳에서 그렸어요 — 글자 자리가 조금 다를 수 있어요({set.cards[0].render.browser})</p>}
       <ChatPanel setId={setId} cardCount={set.cards.length} pngOf={(i) => `/api/cards/sets/${setId}/png/${set.cards[i]?.pngFile}?v=${rev}`} onChanged={() => (void load(), notifyChanged())} />
       <PublishPanel setId={setId} cardUnchecked={set.cards.reduce((n, c) => n + (c.glosses?.filter((g) => !g.checkedAt).length ?? 0), 0)} onChanged={() => void load()} />
       <TistoryPanel setId={setId} unchecked={set.cards.reduce((n, c) => n + (c.glosses?.filter((g) => !g.checkedAt).length ?? 0), 0)} />

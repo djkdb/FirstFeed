@@ -9,6 +9,9 @@ import { Icon } from './Icon.tsx';
 /** 끝난 호출 한 줄의 이름 — 사람 말로 */
 const RUN_NAME: Record<string, string> = { generate: '초안 쓰기', rewrite: '고쳐 쓰기', json_retry: '답을 다시 받기', review: '다른 눈으로 다시 읽기' };
 
+/** 통과하지 못한 호출 — 왜 한 번 더 했는지(server/src/ai/loop.ts RunStatus) */
+const NOT_OK: Record<string, string> = { rule_error: '규칙에 걸려 고쳐 써요', invalid_json: '답 모양이 맞지 않아 다시', schema_error: '답 모양이 맞지 않아 다시', timeout: '너무 오래 걸려 멈춤', failed: '실패', blocked: '막힘' };
+
 /** 「38초째」 · 「1분 12초째」 — 1초마다 다시 센다 */
 export function elapsedText(fromIso: string | null | undefined, now: number): string | null {
   if (!fromIso) return null;
@@ -58,7 +61,7 @@ export function JobProgress({ job, title, onCancel }: { job: JobView | null; tit
             <li key={r.attempt} className={r.status === 'ok' ? 'done' : 'redo'}>
               <Icon name={r.status === 'ok' ? 'check' : 'rotate-ccw'} size={14} />
               <span>{RUN_NAME[r.kind] ?? '한 번 더 부르기'}</span>
-              {r.status !== 'ok' && <span className="jobp-why">답 모양이 맞지 않아 다시</span>}
+              {r.status !== 'ok' && <span className="jobp-why">{NOT_OK[r.status] ?? '한 번 더'}</span>}
               <span className="jobp-t">{secs(r.duration_ms)}</span>
             </li>
           ))}

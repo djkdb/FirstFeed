@@ -119,6 +119,7 @@ export function ActivitiesPage() {
   const byId = new Map(view.activities.map((a) => [a.id, a]));
   const tasks = view.tasks.filter((t) => filter === null || t.activityId === filter);
   const unchecked = view.tasks.filter((t) => t.checkedAt === null && t.doneAt === null).length;
+  const empty = view.activities.length === 0 && view.tasks.length === 0 && form === null;
 
   return (
     <div className="activities">
@@ -128,7 +129,9 @@ export function ActivitiesPage() {
           title="대외활동"
           sub="서포터즈 · 기자단 마감과 미션"
           actions={
-            form === null && (
+            // 비어 있을 땐 같은 단추가 아래 안내 안에 있다 — 주 단추를 두 번 보이지 않게
+            form === null &&
+            !empty && (
               <button type="button" className="primary" onClick={() => setForm('new')}>
                 <Icon name="plus" size={16} /> 활동 추가
               </button>
@@ -139,17 +142,17 @@ export function ActivitiesPage() {
         <p className="muted act-sub">서포터즈 · 기자단 · 협찬 미션도 내 계정 게시물로.</p>
         <ol className="act-steps" aria-label="대외활동 흐름">
           <li>
-            <span className="act-step-ico" aria-hidden="true">📋</span>
+            <img className="act-step-ico" src="/emoji/clipboard_flat.svg" alt="" width="28" height="28" />
             <b>공지 붙여넣기</b>
             <span>할 일 · 마감 정리</span>
           </li>
           <li>
-            <span className="act-step-ico" aria-hidden="true">🗂️</span>
+            <img className="act-step-ico" src="/emoji/card_index_dividers_flat.svg" alt="" width="28" height="28" />
             <b>카드 만들기</b>
             <span>내 브랜드 틀로</span>
           </li>
           <li>
-            <span className="act-step-ico" aria-hidden="true">✅</span>
+            <img className="act-step-ico" src="/emoji/check_mark_button_flat.svg" alt="" width="28" height="28" />
             <b>표기 확인 · 올리기</b>
             <span>필수 해시태그 · 협찬 표시</span>
           </li>
@@ -170,9 +173,17 @@ export function ActivitiesPage() {
         {info && <p className="status ok small">{info}</p>}
         {form === 'new' && <ActivityForm initial={emptyActivity()} colors={colors} onCancel={() => setForm(null)} onSave={(d) => void act('POST', '/api/activities', activityBody(d), '활동을 넣었어요.').then((ok) => ok && setForm(null))} />}
 
-        {view.activities.length === 0 && form === null ? (
-          <p className="muted small">아직 활동이 없어요 — 「활동 추가」로 시작해요.</p>
-        ) : (
+        {empty ? (
+          // 빈 상태 — 무엇을 넣으면 되는지 + 할 일 하나(성과 화면과 같은 틀, 조사 2026-12-10 NN/g 빈 상태)
+          <div className="act-empty">
+            <p>
+              <b>활동 이름만 넣으면 시작할 수 있어요.</b> 기관 · 기간 · 연락처는 나중에 채워도 돼요. 넣은 뒤 그 활동에 공지를 붙여 넣거나 캡처를 올리면 할 일과 마감이 정리돼요.
+            </p>
+            <button type="button" className="primary" onClick={() => setForm('new')}>
+              <Icon name="plus" size={16} /> 첫 활동 넣기
+            </button>
+          </div>
+        ) : view.activities.length === 0 ? null : (
           <ul className="act-list">
             {view.activities.map((a) =>
               form === a.id ? (
@@ -291,48 +302,51 @@ export function ActivitiesPage() {
         )}
       </section>
 
-      <section className="card">
-        <div className="card-head">
-          <h2>마감순 할 일</h2>
-          {unchecked > 0 && <span className="badge badge-warn">확인 전 {unchecked}개</span>}
-        </div>
-        {view.crowdedWeeks.map((w) => (
-          <p key={w.weekStart} className="note small">
-            {day(w.weekStart)}부터 한 주에 마감이 {w.count}개 몰려 있어요. 미리 할 것을 앞당겨 두세요.
-          </p>
-        ))}
-        {view.activities.length > 1 && (
-          <div className="ins-chips act-filter" role="group" aria-label="활동 거르기">
-            <button type="button" className={`chip${filter === null ? ' on' : ''}`} onClick={() => setFilter(null)}>
-              전체
-            </button>
-            {view.activities.map((a) => (
-              <button key={a.id} type="button" className={`chip${filter === a.id ? ' on' : ''}`} onClick={() => setFilter(a.id)}>
-                <Dot role={a.color} colors={colors} /> {a.name}
-              </button>
-            ))}
+      {/* 활동이 없으면 할 일도 없다 — 빈 제목 · 「아직 없어요」 칸을 늘어놓지 않는다 */}
+      {!empty && (
+        <section className="card">
+          <div className="card-head">
+            <h2>마감순 할 일</h2>
+            {unchecked > 0 && <span className="badge badge-warn">확인 전 {unchecked}개</span>}
           </div>
-        )}
-        {tasks.length === 0 ? (
-          <p className="muted">아직 할 일이 없어요.</p>
-        ) : (
-          BUCKET_ORDER.filter((b) => tasks.some((t) => t.bucket === b)).map((b) => (
-            <div key={b} className={`act-bucket ${b}`}>
-              <h3>
-                {BUCKET_LABEL[b]} <span className="muted small">{tasks.filter((t) => t.bucket === b).length}</span>
-              </h3>
-              <ul className="act-tasks">
-                {tasks
-                  .filter((t) => t.bucket === b)
-                  .map((t) => (
-                    <TaskRow key={t.id} t={t} activity={byId.get(t.activityId)} colors={colors} act={act} />
-                  ))}
-              </ul>
+          {view.crowdedWeeks.map((w) => (
+            <p key={w.weekStart} className="note small">
+              {day(w.weekStart)}부터 한 주에 마감이 {w.count}개 몰려 있어요. 미리 할 것을 앞당겨 두세요.
+            </p>
+          ))}
+          {view.activities.length > 1 && (
+            <div className="ins-chips act-filter" role="group" aria-label="활동 거르기">
+              <button type="button" className={`chip${filter === null ? ' on' : ''}`} onClick={() => setFilter(null)}>
+                전체
+              </button>
+              {view.activities.map((a) => (
+                <button key={a.id} type="button" className={`chip${filter === a.id ? ' on' : ''}`} onClick={() => setFilter(a.id)}>
+                  <Dot role={a.color} colors={colors} /> {a.name}
+                </button>
+              ))}
             </div>
-          ))
-        )}
-        <p className="muted small">D-{view.dueSoonDays} 안의 마감은 강조하고 홈 「오늘 올릴 것」 위에도 보여요. 한 주에 마감이 {view.crowdedWeek}개 이상이면 알려요.</p>
-      </section>
+          )}
+          {tasks.length === 0 ? (
+            <p className="muted">아직 할 일이 없어요.</p>
+          ) : (
+            BUCKET_ORDER.filter((b) => tasks.some((t) => t.bucket === b)).map((b) => (
+              <div key={b} className={`act-bucket ${b}`}>
+                <h3>
+                  {BUCKET_LABEL[b]} <span className="muted small">{tasks.filter((t) => t.bucket === b).length}</span>
+                </h3>
+                <ul className="act-tasks">
+                  {tasks
+                    .filter((t) => t.bucket === b)
+                    .map((t) => (
+                      <TaskRow key={t.id} t={t} activity={byId.get(t.activityId)} colors={colors} act={act} />
+                    ))}
+                </ul>
+              </div>
+            ))
+          )}
+          <p className="muted small">D-{view.dueSoonDays} 안의 마감은 강조하고 홈 「오늘 올릴 것」 위에도 보여요. 한 주에 마감이 {view.crowdedWeek}개 이상이면 알려요.</p>
+        </section>
+      )}
     </div>
   );
 }

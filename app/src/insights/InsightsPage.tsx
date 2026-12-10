@@ -8,7 +8,7 @@ import { blogCall } from '../blog/useBlogJob.tsx';
 import { loadError } from '../loadError.ts';
 import { isoLocal } from '../time.ts';
 import { useJob } from '../useJob.ts';
-import { clip, DIMS, formatName, NUMS, pct, type Conn, type Dim, type Draft, type Post, type View } from './insightsShared.tsx';
+import { clip, DIMS, emptyDraft, formatName, NUMS, pct, type Conn, type Dim, type Draft, type Post, type View } from './insightsShared.tsx';
 import { PostsSection } from './PostsSection.tsx';
 import { GroupsSection } from './GroupsSection.tsx';
 import { SuggestionsSection } from './SuggestionsSection.tsx';
@@ -94,6 +94,12 @@ export function InsightsPage() {
   const postOf = (id: number) => view.posts.find((p) => p.id === id);
   const groups = view.groups.filter((g) => g.dim === dim);
   const pending = view.suggestions.filter((x) => x.status === 'pending');
+  const empty = view.posts.length === 0 && view.candidates.length === 0;
+  const startManual = () => {
+    setEditing(null);
+    setDraft(emptyDraft());
+    setTimeout(() => document.getElementById('ins-posts')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
+  };
   const groupLabel = (key: string) => {
     const g = view.groups.find((x) => x.key === key);
     return g ? `${DIMS.find((d) => d.id === g.dim)?.label} 「${g.label}」` : key;
@@ -107,16 +113,56 @@ export function InsightsPage() {
           title="성과"
           sub="반응으로 다음에 더 할 것 · 줄일 것"
           actions={
-            <button type="button" className="primary" disabled={!conn?.connected || fetching} onClick={() => void fetchNow()}>
-              <Icon name="refresh-cw" size={16} /> {fetching ? '불러오는 중…' : 'Metricool 에서 불러오기'}
-            </button>
+            !empty && (
+              <button type="button" className="primary" disabled={!conn?.connected || fetching} onClick={() => void fetchNow()}>
+                <Icon name="refresh-cw" size={16} /> {fetching ? '불러오는 중…' : 'Metricool 에서 불러오기'}
+              </button>
+            )
           }
         />
-        <Summary posts={view.posts} />
+        {empty ? (
+          // 게시물이 하나도 없을 때 「—」 타일 4개와 빈 칸 셋을 늘어놓지 않고, 무엇이 채워지는지와 할 일 하나만(NN/g 빈 상태 · 2026-12-10)
+          <div className="ins-empty">
+            <img src="/emoji/chart_increasing_flat.svg" alt="" width={56} height={56} />
+            <div>
+              <h2>아직 불러온 게시물이 없어요</h2>
+              <p>올린 게시물의 도달 · 저장 · 공유를 불러오면, 표를 보고 다음에 더 할 것 · 줄일 것을 골라 드려요.</p>
+              <ul className="ins-empty-list">
+                <li>
+                  <Icon name="list-checks" size={16} /> 축 · 형식 · 제목 유형별 평균
+                </li>
+                <li>
+                  <Icon name="lightbulb" size={16} /> 다음에 할 것 최대 3개 — 인용한 숫자는 코드가 표와 대조
+                </li>
+                <li>
+                  <Icon name="refresh-cw" size={16} /> 받아들이면 프로필에 반영, 21일 뒤 저절로 빠짐
+                </li>
+              </ul>
+              <div className="actions">
+                {conn?.connected && !conn.needsReconnect ? (
+                  <button type="button" className="primary" disabled={fetching} onClick={() => void fetchNow()}>
+                    <Icon name="refresh-cw" size={16} /> {fetching ? '불러오는 중…' : 'Metricool 에서 불러오기'}
+                  </button>
+                ) : (
+                  <a className="button primary" href="#/settings">
+                    Metricool 연결하기
+                  </a>
+                )}
+                <button type="button" className="ghost" onClick={startManual}>
+                  직접 입력하기
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <Summary posts={view.posts} />
+        )}
         <details className="small muted">
           <summary>숫자는 어떻게 다루나요?</summary>
           숫자는 Metricool 에서 이 앱이 직접 받아 와요 — AI 는 숫자를 만지지 않아요. 게시 뒤 {s.matureHours}시간이 지난 게시물만 분석에 쓰고, 한 묶음에 값이 있는 게시물이 {s.minSamples}개보다 적으면 결론을 내지 않아요.
         </details>
+        {/* 비었을 때는 위 안내의 단추가 같은 말을 하니 숨긴다 */}
+        {!empty && (
         <div className="ins-conn">
           {conn?.connected ? (
             <span className={`badge ${conn.needsReconnect ? 'badge-warn' : 'badge-ok'}`}>{conn.needsReconnect ? 'Metricool 다시 연결 필요' : 'Metricool 연결됨 · 읽기만'}</span>
@@ -130,6 +176,7 @@ export function InsightsPage() {
             </a>
           )}
         </div>
+        )}
         {error && <p className="status error">{error}</p>}
         {info && <p className="status ok small">{info}</p>}
       </section>
@@ -173,11 +220,14 @@ export function InsightsPage() {
       )}
 
       {/* 할 일(제안)이 먼저, 근거 표 · 게시물 목록은 그 아래 */}
-      <SuggestionsSection view={view} s={s} jobId={jobId} setJobId={setJobId} job={job} cancel={cancel} setError={setError} setInfo={setInfo} groupLabel={groupLabel} pending={pending} act={act} />
+      {!empty && (
+        <>
+          <SuggestionsSection view={view} s={s} jobId={jobId} setJobId={setJobId} job={job} cancel={cancel} setError={setError} setInfo={setInfo} groupLabel={groupLabel} pending={pending} act={act} />
+          <GroupsSection groups={groups} dim={dim} setDim={setDim} s={s} />
+        </>
+      )}
 
-      <GroupsSection groups={groups} dim={dim} setDim={setDim} s={s} />
-
-      <PostsSection view={view} draft={draft} setDraft={setDraft} editing={editing} setEditing={setEditing} saveDraft={saveDraft} setTitle={setTitle} act={act} />
+      {(!empty || draft) && <PostsSection view={view} draft={draft} setDraft={setDraft} editing={editing} setEditing={setEditing} saveDraft={saveDraft} setTitle={setTitle} act={act} />}
     </div>
   );
 }

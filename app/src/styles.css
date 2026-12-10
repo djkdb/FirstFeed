@@ -343,6 +343,15 @@ h4 { margin: 18px 0 8px; font-size: 14px; }
 .prompt-head button { margin-left: auto; }
 .prompts pre { margin: 8px 0 0; }
 /* 빈 상태 — 제목만 남지 않게 할 일 한 줄 */
+/* 성과 — 게시물이 하나도 없을 때 한 덩어리 안내(타일 · 빈 칸 대신) */
+.ins-empty { display: flex; gap: 20px; align-items: flex-start; margin-top: var(--s-5); padding: 28px; border: 1px solid var(--line); border-radius: var(--r-lg); }
+.ins-empty img { flex: none; }
+.ins-empty h2 { margin: 2px 0 6px; font-size: 22px; letter-spacing: -0.015em; }
+.ins-empty p { margin: 0; color: var(--muted-strong); }
+.ins-empty-list { list-style: none; margin: 14px 0 18px; padding: 0; display: grid; gap: 8px; font-size: 14px; color: var(--muted-strong); }
+.ins-empty-list li { display: flex; align-items: center; gap: 8px; }
+.ins-empty-list .icon { color: var(--muted); }
+@media (max-width: 760px) { .ins-empty { flex-direction: column; padding: 20px; } }
 .empty-state { margin: 4px 0 0; padding: 14px 16px; border: 1px dashed var(--line-strong); border-radius: var(--r-md); color: var(--muted); font-size: 14px; }
 .prompts pre { white-space: pre-wrap; font-family: var(--mono); font-size: 12.5px; background: var(--surface); padding: 10px 12px; border-radius: var(--r-md); }
 .profile-image { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }

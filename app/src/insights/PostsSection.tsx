@@ -12,7 +12,7 @@ export function PostsSection({ view, draft, setDraft, editing, setEditing, saveD
   const [shown, setShown] = useState(FIRST);
   const [open, setOpen] = useState<number | null>(null);
   return (
-  <section className="card">
+  <section className="card" id="ins-posts">
     <div className="card-head">
       <h2>
         게시물 <span className="muted small">{view.posts.length}개</span>

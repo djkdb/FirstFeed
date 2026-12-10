@@ -111,9 +111,10 @@ export function App() {
     // 릴스 편집 화면은 넓게 — 작업 콘솔은 단추로 여는 덮개로 접는다(좁은 화면과 같은 모양)
     <div className={`layout${tab === 'reels' ? ' wide' : ''}`}>
       <header className="topbar">
-        <a href="#/home" className="account" title={account?.handle ? `@${account.handle}` : '아직 브랜드 없음'}>
-          {account?.image ? <img className="account-avatar" src={`/api/brand/assets/${account.image}`} alt="" /> : <span className="account-avatar empty">{(account?.name ?? '퍼').slice(0, 1)}</span>}
-          <b className="account-name">{account?.name ?? '퍼스트피드'}</b>
+        {/* 왼쪽 위는 인스타 아이디(@…)로 — 이름은 길어 잘리고(「ZUN | 써 본 AI 도구…」), 인스타에서 나를 찾는 값은 아이디다(사용자 2026-12-10). 아이디를 아직 안 골랐으면 이름 */}
+        <a href="#/home" className="account" title={account?.name ?? (account?.handle ? `@${account.handle}` : '아직 브랜드 없음')}>
+          {account?.image ? <img className="account-avatar" src={`/api/brand/assets/${account.image}`} alt="" /> : <span className="account-avatar empty">{(account?.name ?? account?.handle ?? '퍼').slice(0, 1)}</span>}
+          <b className="account-name">{account?.handle ? `@${account.handle}` : (account?.name ?? '퍼스트피드')}</b>
         </a>
         <nav className="top-nav" aria-label="화면">
           {NAV.map((g, gi) => (

@@ -426,9 +426,32 @@ pre.caption{white-space:pre-wrap;background:var(--surface-2);padding:10px;border
 .preview-controls { flex: 1 1 220px; min-width: 0; }
 .preview-controls .actions { margin-top: 0; }
 /* 폰 틀(소개 페이지 .phone) — 안쪽은 인스타 프로필처럼, 조작은 바깥 */
-.phone { width: 390px; max-width: 100%; flex: none; background: var(--phone); color: var(--phone-ink); border-radius: 40px; border: 8px solid var(--phone-edge); box-shadow: 0 30px 70px rgb(21 22 26 / 28%); overflow: hidden; }
-.phone-ribbon { padding: 7px 12px; text-align: center; font-size: 12px; font-weight: 600; background: var(--warn-soft); color: var(--warn-ink); }
-.phone-top { display: flex; align-items: center; justify-content: space-between; padding: 22px 18px 10px; }
+/* 아이폰 틀(발표 자료의 CSS 아이폰을 옮김) — 티타늄 테 · 옆 단추 · 다이내믹 아일랜드 · 상태 줄 · 아래 탭 · 홈 막대.
+   화면 높이는 실제 비율(390×844)을 넘지 않게 두고, 프로필이 길면 폰 안에서 스크롤한다(실제 폰처럼) */
+.iphone { position: relative; width: 412px; max-width: 100%; height: min(870px, calc(100dvh - 120px)); min-height: 640px; flex: none; filter: drop-shadow(0 34px 50px rgb(21 22 26 / 26%)); }
+.iphone-btn { position: absolute; width: 5px; border-radius: 3px; background: linear-gradient(90deg, #3d4352, #c3cad8 50%, #4a5162); }
+.iphone-btn.act { left: -3px; top: 128px; height: 32px; }
+.iphone-btn.vu { left: -3px; top: 188px; height: 60px; }
+.iphone-btn.vd { left: -3px; top: 260px; height: 60px; }
+.iphone-btn.pw { right: -3px; top: 214px; height: 98px; }
+.iphone-frame { position: absolute; inset: 0; border-radius: 64px; padding: 4px; background: linear-gradient(140deg, #d3d8e2 0%, #6a7283 14%, #2a2f3b 34%, #8a92a4 56%, #2b303b 78%, #b8bfcd 100%); }
+.iphone-scr { position: relative; height: 100%; border-radius: 60px; border: 10px solid #030304; overflow: hidden; background: var(--phone); display: flex; flex-direction: column; isolation: isolate; }
+.iphone-island { position: absolute; top: 10px; left: 50%; width: 112px; height: 33px; margin-left: -56px; border-radius: 20px; background: #000; z-index: 5; }
+.iphone-sb { flex: none; height: 52px; display: flex; align-items: center; justify-content: space-between; padding: 4px 26px 0 36px; background: var(--phone); color: var(--phone-ink); font-weight: 600; font-size: 16px; font-variant-numeric: tabular-nums; z-index: 4; }
+.iphone-sb span { display: flex; gap: 6px; align-items: center; }
+.iphone-sb svg { height: 12px; width: auto; fill: currentColor; }
+.iphone-nav { position: relative; flex: none; height: 74px; display: flex; justify-content: space-around; align-items: flex-start; padding: 12px 10px 0; background: var(--phone); border-top: 1px solid var(--phone-line); color: var(--phone-ink); z-index: 4; }
+.iphone-nav svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.iphone-nav-me { width: 27px; height: 27px; border-radius: 50%; border: 1.5px solid var(--phone-ink); overflow: hidden; display: block; box-sizing: border-box; }
+.iphone-nav-me .ig-avatar { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
+.iphone-home { position: absolute; left: 50%; bottom: 8px; width: 128px; height: 5px; margin-left: -64px; border-radius: 3px; background: var(--phone-ink); }
+/* 유리 반사 — 누르기 · 스크롤을 막지 않게 */
+.iphone-glare { position: absolute; inset: 0; z-index: 6; pointer-events: none; background: linear-gradient(118deg, rgb(255 255 255 / 10%) 0%, rgb(255 255 255 / 0%) 30%, rgb(255 255 255 / 0%) 74%, rgb(255 255 255 / 4%) 100%); }
+.phone { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; background: var(--phone); color: var(--phone-ink); }
+.phone::-webkit-scrollbar { display: none; }
+/* 「미리보기 · 실제 계정이 아니에요」는 스크롤해도 화면 위에 남긴다(외부 평가 2026-12-09 — 실제 계정과의 경계) */
+.phone-ribbon { position: sticky; top: 0; z-index: 3; padding: 7px 12px; text-align: center; font-size: 12px; font-weight: 600; background: var(--warn-soft); color: var(--warn-ink); }
+.phone-top { display: flex; align-items: center; justify-content: space-between; padding: 10px 18px 10px; }
 .phone-handle { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 19px; }
 .phone-missing { padding: 0 18px; font-size: 12px; color: var(--phone-muted); }
 .phone-muted { color: var(--phone-muted); }
@@ -1380,8 +1403,8 @@ body { background: var(--panel); }
 }
 
 /* 30일 뒤 — 왼쪽 상태 판, 오른쪽 폰(Later Visual Planner 처럼 설명 왼쪽 · 폰 오른쪽) */
-.preview-layout { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 56px; align-items: start; flex-wrap: nowrap; }
-.preview-layout > .phone { order: 2; position: sticky; top: 96px; }
+.preview-layout { display: grid; grid-template-columns: minmax(0, 1fr) 412px; gap: 56px; align-items: start; flex-wrap: nowrap; }
+.preview-layout > .iphone { order: 2; position: sticky; top: 96px; }
 .preview-controls { order: 1; display: flex; flex-direction: column; gap: 20px; }
 .pv-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .pv-sum { border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; gap: 2px; background: var(--surface-2); }
@@ -1410,8 +1433,9 @@ body { background: var(--panel); }
 /* 빈칸은 「+」 대신 옅은 색 칸(Planoly 의 색칠된 자리 표시) */
 .ig-empty-cell { background: color-mix(in srgb, var(--accent-fill) 14%, var(--phone-cell)); }
 @media (max-width: 1100px) {
-  .preview-layout { grid-template-columns: 1fr; }
-  .preview-layout > .phone { order: 0; position: static; margin: 0 auto; }
+  .preview-layout { grid-template-columns: minmax(0, 1fr); }
+  /* 좁은 화면에선 폰 틀이 칸보다 넓어 가로 스크롤이 생겼다 — 칸 너비까지 줄인다 */
+  .preview-layout > .iphone { order: 0; position: static; margin: 0 auto; width: 100%; max-width: 412px; }
   .pv-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 

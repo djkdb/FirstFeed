@@ -167,105 +167,120 @@ export function PreviewPage() {
       />
 
       <div className="preview-layout">
-        {/* 소개 페이지(site/)의 폰 프로필 모양 — 인스타 로고 · 인증 배지 · 무지개 테두리 · 고유 아이콘 없음, 팔로워 · 팔로잉은 「–」 */}
-        <div className="phone" key={`p${play}`}>
-          {/* 실제 계정 화면으로 읽히지 않게(외부 평가 2026-12-09: 「실제 성장 결과와 계획상 시뮬레이션의 경계가 불명확」) — 공유 이미지는 서버가 따로 그려 이 띠가 없다 */}
-          <div className="phone-ribbon">미리보기 · 실제 계정이 아니에요{view.counts.plan ? ` · 계획 ${view.counts.plan}칸은 아직 만들지 않은 것` : ''}</div>
-          <div className="phone-top" aria-hidden="true">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
-            <span className="phone-handle">
-              {p.handle ?? '(아이디 미정)'}
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
-            </span>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
-          </div>
-          {!p.handle && <div className="phone-missing">(아이디 미정 — 「브랜드」에서 고르세요)</div>}
-          <div className="ig-head">
-            <span className="phone-ring">
-              <Avatar image={p.profileImage} swatch={view.swatches?.avatar ?? null} />
-            </span>
-            <div className="phone-who">
-              <div className="ig-name">{p.displayName ?? <span className="phone-muted">(이름 — 「브랜드」에서 골라요)</span>}</div>
-              <div className="phone-stats">
-                <div>
-                  <b>{view.counts.madeShown + view.counts.plan}</b>
-                  <span>게시물</span>
-                </div>
-                <div>
-                  <b>–</b>
-                  <span>팔로워</span>
-                </div>
-                <div>
-                  <b>–</b>
-                  <span>팔로잉</span>
-                </div>
-              </div>
-              <div className="ig-counts phone-muted small">
-                (만든 카드 {view.counts.madeShown} · 계획 {view.counts.plan}
-                {view.counts.posted ? ` · 올림 ${view.counts.posted}` : ''})
-              </div>
-            </div>
-          </div>
-          <div className="ig-bio">
-            {p.bio
-              ? bioLines.map((line, i) => (
-                  <span
-                    key={i}
-                    className="ig-type"
-                    style={{ ['--n' as string]: Math.max(1, [...line].length), ['--d' as string]: `${bioLines.slice(0, i).reduce((s, l) => s + [...l].length, 0) * 0.02}s` }}
-                  >
-                    {line || ' '}
+        {/* 아이폰 틀(테 · 옆 단추 · 다이내믹 아일랜드 · 상태 줄 · 아래 탭) 안에 프로필 — 「30일 뒤 내 폰에서 이렇게 보인다」가 한눈에 읽히게.
+            안쪽은 소개 페이지(site/)의 폰 프로필 모양 그대로: 인스타 로고 · 인증 배지 · 무지개 테두리 · 고유 아이콘 없음, 팔로워 · 팔로잉은 「–」 */}
+        <div className="iphone" key={`p${play}`}>
+          <i className="iphone-btn act" aria-hidden="true" />
+          <i className="iphone-btn vu" aria-hidden="true" />
+          <i className="iphone-btn vd" aria-hidden="true" />
+          <i className="iphone-btn pw" aria-hidden="true" />
+          <div className="iphone-frame">
+            <div className="iphone-scr">
+              <div className="iphone-island" aria-hidden="true" />
+              <StatusBar />
+              <div className="phone">
+                {/* 실제 계정 화면으로 읽히지 않게(외부 평가 2026-12-09: 「실제 성장 결과와 계획상 시뮬레이션의 경계가 불명확」) — 공유 이미지는 서버가 따로 그려 이 띠가 없다 */}
+                <div className="phone-ribbon">미리보기 · 실제 계정이 아니에요{view.counts.plan ? ` · 계획 ${view.counts.plan}칸은 아직 만들지 않은 것` : ''}</div>
+                <div className="phone-top" aria-hidden="true">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+                  <span className="phone-handle">
+                    {p.handle ?? '(아이디 미정)'}
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
                   </span>
-                ))
-              : <span className="phone-muted">(계정 소개 — 「브랜드」에서 골라요)</span>}
-          </div>
-          <div className="phone-btns" aria-hidden="true">
-            <span>프로필 편집</span>
-            <span>프로필 공유</span>
-          </div>
-          {view.highlights.length > 0 && (
-            <div className="ig-highlights">
-              {view.highlights.map((h, i) => {
-                // 축 색 원 + 축 이름 첫 글자(소개 페이지와 같은 방식) — 하이라이트 커버 그림을 올리기 전 자리
-                const sw = view.swatches?.highlights[i];
-                // 올린 커버 그림이 있으면 그 그림(브랜드 화면에서 올림), 없으면 축 색 원
-                const img = view.profile.highlightImages?.[h];
-                return (
-                  <div key={h} className="ig-hl">
-                    {img ? (
-                      <img className="ig-hl-circle" src={`/api/brand/assets/${img}`} alt="" />
-                    ) : (
-                      <span className={sw ? 'ig-hl-circle ig-hl-mark' : 'ig-hl-circle'} style={sw ? { background: sw.bg, color: sw.fg } : undefined} title="하이라이트 커버 그림은 브랜드 화면에서 올릴 수 있어요">
-                        {sw?.mark}
-                      </span>
-                    )}
-                    <span className="small">{h}</span>
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+                </div>
+                {!p.handle && <div className="phone-missing">(아이디 미정 — 「브랜드」에서 고르세요)</div>}
+                <div className="ig-head">
+                  <span className="phone-ring">
+                    <Avatar image={p.profileImage} swatch={view.swatches?.avatar ?? null} />
+                  </span>
+                  <div className="phone-who">
+                    <div className="ig-name">{p.displayName ?? <span className="phone-muted">(이름 — 「브랜드」에서 골라요)</span>}</div>
+                    <div className="phone-stats">
+                      <div>
+                        <b>{view.counts.madeShown + view.counts.plan}</b>
+                        <span>게시물</span>
+                      </div>
+                      <div>
+                        <b>–</b>
+                        <span>팔로워</span>
+                      </div>
+                      <div>
+                        <b>–</b>
+                        <span>팔로잉</span>
+                      </div>
+                    </div>
+                    <div className="ig-counts phone-muted small">
+                      (만든 카드 {view.counts.madeShown} · 계획 {view.counts.plan}
+                      {view.counts.posted ? ` · 올림 ${view.counts.posted}` : ''})
+                    </div>
                   </div>
-                );
-              })}
+                </div>
+                <div className="ig-bio">
+                  {p.bio
+                    ? bioLines.map((line, i) => (
+                        <span
+                          key={i}
+                          className="ig-type"
+                          style={{ ['--n' as string]: Math.max(1, [...line].length), ['--d' as string]: `${bioLines.slice(0, i).reduce((s, l) => s + [...l].length, 0) * 0.02}s` }}
+                        >
+                          {line || ' '}
+                        </span>
+                      ))
+                    : <span className="phone-muted">(계정 소개 — 「브랜드」에서 골라요)</span>}
+                </div>
+                <div className="phone-btns" aria-hidden="true">
+                  <span>프로필 편집</span>
+                  <span>프로필 공유</span>
+                </div>
+                {view.highlights.length > 0 && (
+                  <div className="ig-highlights">
+                    {view.highlights.map((h, i) => {
+                      // 축 색 원 + 축 이름 첫 글자(소개 페이지와 같은 방식) — 하이라이트 커버 그림을 올리기 전 자리
+                      const sw = view.swatches?.highlights[i];
+                      // 올린 커버 그림이 있으면 그 그림(브랜드 화면에서 올림), 없으면 축 색 원
+                      const img = view.profile.highlightImages?.[h];
+                      return (
+                        <div key={h} className="ig-hl">
+                          {img ? (
+                            <img className="ig-hl-circle" src={`/api/brand/assets/${img}`} alt="" />
+                          ) : (
+                            <span className={sw ? 'ig-hl-circle ig-hl-mark' : 'ig-hl-circle'} style={sw ? { background: sw.bg, color: sw.fg } : undefined} title="하이라이트 커버 그림은 브랜드 화면에서 올릴 수 있어요">
+                              {sw?.mark}
+                            </span>
+                          )}
+                          <span className="small">{h}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+                <div className="phone-tabs" aria-hidden="true">
+                  <span className="on">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="5" height="5" rx="1" /><rect x="9.5" y="3" width="5" height="5" rx="1" /><rect x="16" y="3" width="5" height="5" rx="1" /><rect x="3" y="9.5" width="5" height="5" rx="1" /><rect x="9.5" y="9.5" width="5" height="5" rx="1" /><rect x="16" y="9.5" width="5" height="5" rx="1" /><rect x="3" y="16" width="5" height="5" rx="1" /><rect x="9.5" y="16" width="5" height="5" rx="1" /><rect x="16" y="16" width="5" height="5" rx="1" /></svg>
+                  </span>
+                  <span>
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="5" /><path d="M10 8.5l5 3.5-5 3.5z" /></svg>
+                  </span>
+                  <span>
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><rect x="3" y="4" width="18" height="16" rx="4" /><circle cx="12" cy="10.5" r="3" /><path d="M7 18c1.2-2.2 3-3 5-3s3.8.8 5 3" /></svg>
+                  </span>
+                </div>
+                {covers === null ? (
+                  <p className="phone-muted small phone-wait">계획 칸 표지를 그리는 중… (처음엔 칸마다 1초 안팎)</p>
+                ) : (
+                  // 계획을 만드는 동안 채워질 빈칸만 천천히 밝기가 오르내린다 — 무엇이 채워질지 보이게(진행 정도는 짐작하지 않음)
+                  <div className={`ig-grid ig-anim${jobId ? ' is-planning' : ''}`} key={`g${play}`}>
+                    {view.cells.map((c, i) => (
+                      <GridCell key={i} i={i} c={c} cover={c.kind === 'plan' ? (covers[c.slot] ?? null) : null} view={view} showHidden={showHidden} selected={c.kind === 'plan' && c.slot === selected} onSelect={setSelected} coverRev={coverRev} />
+                    ))}
+                  </div>
+                )}
+              </div>
+              <PhoneNav profileImage={p.profileImage} swatch={view.swatches?.avatar ?? null} />
+              <div className="iphone-glare" aria-hidden="true" />
             </div>
-          )}
-          <div className="phone-tabs" aria-hidden="true">
-            <span className="on">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="5" height="5" rx="1" /><rect x="9.5" y="3" width="5" height="5" rx="1" /><rect x="16" y="3" width="5" height="5" rx="1" /><rect x="3" y="9.5" width="5" height="5" rx="1" /><rect x="9.5" y="9.5" width="5" height="5" rx="1" /><rect x="16" y="9.5" width="5" height="5" rx="1" /><rect x="3" y="16" width="5" height="5" rx="1" /><rect x="9.5" y="16" width="5" height="5" rx="1" /><rect x="16" y="16" width="5" height="5" rx="1" /></svg>
-            </span>
-            <span>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="5" /><path d="M10 8.5l5 3.5-5 3.5z" /></svg>
-            </span>
-            <span>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><rect x="3" y="4" width="18" height="16" rx="4" /><circle cx="12" cy="10.5" r="3" /><path d="M7 18c1.2-2.2 3-3 5-3s3.8.8 5 3" /></svg>
-            </span>
           </div>
-          {covers === null ? (
-            <p className="phone-muted small phone-wait">계획 칸 표지를 그리는 중… (처음엔 칸마다 1초 안팎)</p>
-          ) : (
-            // 계획을 만드는 동안 채워질 빈칸만 천천히 밝기가 오르내린다 — 무엇이 채워질지 보이게(진행 정도는 짐작하지 않음)
-            <div className={`ig-grid ig-anim${jobId ? ' is-planning' : ''}`} key={`g${play}`}>
-              {view.cells.map((c, i) => (
-                <GridCell key={i} i={i} c={c} cover={c.kind === 'plan' ? (covers[c.slot] ?? null) : null} view={view} showHidden={showHidden} selected={c.kind === 'plan' && c.slot === selected} onSelect={setSelected} coverRev={coverRev} />
-              ))}
-            </div>
-          )}
         </div>
 
         {/* 조작은 폰 틀 밖에 — 폰 안은 인스타 화면처럼 보이게 */}
@@ -552,5 +567,35 @@ function Hidden({ box }: { box: ReturnType<typeof cellBox> }) {
       <span className="ig-hidden" style={{ left: 0, width: `${box.hiddenPct}%` }} />
       <span className="ig-hidden" style={{ right: 0, width: `${box.hiddenPct}%` }} />
     </>
+  );
+}
+
+/** 아이폰 상태 줄 — 시각은 Apple 제품 사진의 관례(9:41)로 고정. 실제 시각 · 배터리처럼 보이지 않게 */
+function StatusBar() {
+  return (
+    <div className="iphone-sb" aria-hidden="true">
+      <b>9:41</b>
+      <span>
+        <svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" /><rect x="5" y="5.5" width="3" height="6.5" rx="1" /><rect x="10" y="3" width="3" height="9" rx="1" /><rect x="15" y="0" width="3" height="12" rx="1" /></svg>
+        <svg viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0zM3.4 6.8a6.6 6.6 0 0 1 9.2 0l-1.4 1.4a4.6 4.6 0 0 0-6.4 0zM1 4.4a10 10 0 0 1 14 0l-1.4 1.4a8 8 0 0 0-11.2 0z" /></svg>
+        <svg viewBox="0 0 27 12"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="currentColor" opacity=".5" /><rect x="2" y="2" width="19" height="8" rx="1.8" /><rect x="24" y="4" width="2" height="4" rx="1" opacity=".5" /></svg>
+      </span>
+    </div>
+  );
+}
+
+/** 아래 탭 줄(홈 · 검색 · 만들기 · 릴스 · 내 프로필) — 선 아이콘만, 인스타 고유 아이콘 · 로고는 쓰지 않는다 */
+function PhoneNav({ profileImage, swatch }: { profileImage: string | null; swatch: { bg: string; fg: string; mark: string } | null }) {
+  return (
+    <div className="iphone-nav" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg>
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" /><path d="M12 8v8M8 12h8" /></svg>
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" /><path d="M10 8.5l5 3.5-5 3.5z" /></svg>
+      <span className="iphone-nav-me">
+        <Avatar image={profileImage} swatch={swatch} />
+      </span>
+      <i className="iphone-home" />
+    </div>
   );
 }

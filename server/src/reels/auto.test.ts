@@ -64,24 +64,54 @@ describe('얼굴 없는 정보 릴스 틀', () => {
     expect(emphasisWord('Claude Code 켜기')).toBe('Claude');
     expect(emphasisWord('아직 채팅만?')).toBeNull();
   });
-  it('문장마다 장면 · 출처 화면 장면은 사진 + 확대 + 출처 글자, 나머지는 어두운 바탕 · 진행 막대 · 모션 규칙 통과', () => {
+  it('문장마다 소품 · 긴 문장은 컷 2개(두 번째는 출처 화면 또는 확 당기기) · 큰 제목 없음 · 진행 막대 · 모션 규칙 통과', () => {
     const r = facelessTimeline(newReelDoc('자동'), script, { totalSeconds: 20, shots: [{ sentence: 3, src: '/api/reels/1/media/a.png', host: 'docs.example.com' }] });
-    expect(r.doc.scenes).toHaveLength(5);
-    expect(r.doc.scenes[3]).toMatchObject({ media: { src: '/api/reels/1/media/a.png', kind: 'image' }, camera: 'zoom-in' });
+    // 20초 · 5문장 → 문장마다 4초 안팎이라 모두 컷 2개
+    expect(r.doc.scenes).toHaveLength(10);
+    const props = r.doc.scenes.map((s) => s.prop?.kind ?? (s.media ? 'shot' : null));
+    expect(props).toEqual(['card', 'card', 'card', 'card', 'card', 'card', 'stat', 'shot', 'card', 'card']);
+    expect(r.doc.scenes[0]!.prop).toMatchObject({ kind: 'card', text: '아직 채팅만?', tone: 'hook' });
+    expect(r.doc.scenes[6]!.prop).toMatchObject({ kind: 'stat', value: '10개', label: '동시에 10개' });
+    expect(r.doc.scenes[7]).toMatchObject({ media: { src: '/api/reels/1/media/a.png', kind: 'image' }, camera: 'punch', bg: null });
+    // 두 번째 컷은 같은 소품의 다 된 모습을 확 당긴다
+    expect(r.doc.scenes[1]).toMatchObject({ camera: 'punch', prop: { kind: 'card', settled: true } });
     expect(r.doc.scenes.filter((s) => s.media === null).every((s) => s.bg?.kind === 'themed')).toBe(true);
+    // 컷이 빈틈없이 이어진다
+    for (let k = 1; k < r.doc.scenes.length; k++) expect(r.doc.scenes[k]!.start).toBe(r.doc.scenes[k - 1]!.start + r.doc.scenes[k - 1]!.duration);
     expect(r.doc.progress).toBe('accent');
     expect(r.doc.layout).toBe('full');
+    expect(r.doc.texts.some((t) => t.style.preset === 'title')).toBe(false);
     const credit = r.doc.texts.find((t) => t.text === '출처 · docs.example.com')!;
-    expect([credit.start, credit.duration]).toEqual([r.doc.scenes[3]!.start, r.doc.scenes[3]!.duration]);
-    // 숫자가 든 제목은 그 숫자를 강조 — 출처 화면(사진) 위라 색 대신 형광펜(모션 규칙 emphasis_unknown_bg)
-    expect(r.doc.texts.find((t) => t.text === '동시에 10개')!.motion?.emphasis).toEqual([{ word: '10개', style: 'highlight' }]);
+    expect([credit.start, credit.duration]).toEqual([r.doc.scenes[7]!.start, r.doc.scenes[7]!.duration]);
+    // 자막의 숫자는 강조 — 출처 화면(사진)에 걸친 자막은 색 대신 형광펜(모션 규칙 emphasis_unknown_bg)
+    const sub = (d: typeof r.doc) => d.texts.find((t) => t.subtitle && t.text.includes('10개'))!;
+    expect(sub(r.doc).motion?.emphasis).toEqual([{ word: '10개', style: 'highlight' }]);
     const plain = facelessTimeline(newReelDoc('자동'), script, { totalSeconds: 20, shots: [] });
-    expect(plain.doc.texts.find((t) => t.text === '동시에 10개')!.motion?.emphasis).toEqual([{ word: '10개', style: 'color' }]);
+    expect(sub(plain.doc).motion?.emphasis).toEqual([{ word: '10개', style: 'color' }]);
+    expect(checkMotion(r.doc, palette, guide, getSetting(null, 'reels.motion')).filter((x) => x.level === 'error')).toEqual([]);
+  });
+  it('명령은 입력창, 쉼표 목록은 항목마다 컷, 짧은 문장은 컷 하나', () => {
+    const s: ScriptSentence[] = [
+      { say: '한도, 누가 먹었을까요?', on_screen: '내 한도 누가 먹었나', beat: 'hook' },
+      { say: '/usage를 치면 나눠서 보여 줘요.', on_screen: '/usage', beat: 'point' },
+      { say: '병렬 세션, 서브에이전트, 캐시 미스, 긴 컨텍스트, 네 가지예요.', on_screen: '4가지 요소', beat: 'point' },
+      { say: '오늘 해 보세요.', on_screen: null, beat: 'action' },
+    ];
+    const r = facelessTimeline(newReelDoc('자동'), s, { totalSeconds: 10, shots: [] });
+    const kinds = r.doc.scenes.map((x) => x.prop?.kind);
+    expect(kinds).toContain('type');
+    expect(r.doc.scenes.find((x) => x.prop?.kind === 'type')!.prop).toMatchObject({ text: '/usage', label: 'Terminal' });
+    const list = r.doc.scenes.filter((x) => x.prop?.kind === 'list');
+    expect(list.length).toBeGreaterThanOrEqual(2);
+    expect(list[0]!.prop).toMatchObject({ items: ['병렬 세션', '서브에이전트', '캐시 미스', '긴 컨텍스트'] });
+    // 마지막 목록 컷은 끝 항목까지 켜진다
+    expect(list.at(-1)!.prop).toMatchObject({ active: 3 });
     expect(checkMotion(r.doc, palette, guide, getSetting(null, 'reels.motion')).filter((x) => x.level === 'error')).toEqual([]);
   });
   it('장면 지시가 없는 대본(v1)도 문장마다 장면을 깐다', () => {
     const v1 = script.map(({ say, on_screen }) => ({ say, on_screen }));
     const r = facelessTimeline(newReelDoc('자동'), v1, { totalSeconds: 20, shots: [] });
-    expect(r.doc.scenes).toHaveLength(5);
+    expect(r.doc.scenes.length).toBeGreaterThanOrEqual(5);
+    expect(r.doc.scenes.every((x) => x.prop)).toBe(true);
   });
 });

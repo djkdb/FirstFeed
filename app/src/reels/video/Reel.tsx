@@ -8,6 +8,7 @@ import { fontFamily, fontIdOf, H, totalFrames, W, type Bg, type Box, type Overla
 import { inkOnAccent, onPanel, textColor, titlePanel, toneBehind } from '../../../../server/src/reels/textColor.ts';
 import { layoutOf, sceneMarks, SPLIT_BOTTOM, SPLIT_TOP } from '../../../../server/src/reels/layouts.ts';
 import { resolveBg } from '../../../../server/src/reels/themed.ts';
+import { PropView } from './Props.tsx';
 
 export interface ReelProps {
   doc: ReelDoc;
@@ -143,6 +144,12 @@ function SceneView({ s, doc, base, brand }: { s: Scene; doc: ReelDoc; base: stri
       }}
     >
       {body}
+      {/* 소품은 장면 카메라와 같이 움직인다(확 당기기 = 소품까지 커짐) */}
+      {s.prop && (
+        <AbsoluteFill style={{ transform: cam.scale !== 1 ? `scale(${cam.scale})` : undefined }}>
+          <PropView prop={s.prop} f={f} brand={brand} />
+        </AbsoluteFill>
+      )}
       {mark && mark.kind !== 'split' && layout.mark && <MarkChip text={mark.text} at={layout.mark} kind={mark.kind} brand={brand} />}
     </AbsoluteFill>
   );

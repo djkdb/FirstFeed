@@ -50,7 +50,7 @@ export type Emphasis = 'highlight' | 'underline' | 'color';
 export type Accent = 'none' | 'bar' | 'ring' | 'sweep';
 export type LoopMotion = 'none' | 'float' | 'pulse';
 export type Transition = 'cut' | 'fade' | 'slide-up' | 'zoom' | 'wipe';
-export type Camera = 'none' | 'zoom-in' | 'zoom-out' | 'pan-up' | 'pan-down';
+export type Camera = 'none' | 'zoom-in' | 'zoom-out' | 'pan-up' | 'pan-down' | 'punch';
 
 export interface TextMotion {
   enter: Enter;
@@ -65,6 +65,21 @@ export interface TextMotion {
   loop: LoopMotion;
 }
 
+/**
+ * 장면 소품(2026-12-11, 얼굴 없는 정보 릴스) — 배경 위에 그리는 「물건」. 글자만 바뀌는 슬라이드가 「정말 별로」(사용자)여서,
+ * 운영자가 재 둔 AI 정보 릴스의 문법(말 한 줄마다 다른 물건에 낱말 · 장면 평균 1.4~1.8초)을 엔진이 그릴 수 있게 했다.
+ * 움직임은 props.ts 의 순수 함수(화면 = 영상). settled 면 처음부터 다 된 모습(같은 소품을 이어 받는 두 번째 컷)
+ */
+export type Prop =
+  /** 입력창 · 터미널에 글자가 쳐진다 */
+  | { kind: 'type'; text: string; label: string; settled?: boolean }
+  /** 큰 숫자(숫자면 0부터 올라감) + 작은 설명 */
+  | { kind: 'stat'; value: string; label: string; settled?: boolean }
+  /** 낱말 카드 — 메모지처럼 기울어 튀어나온다. tone: 비트마다 다른 판 */
+  | { kind: 'card'; text: string; tone: 'hook' | 'ask' | 'plain' | 'win' | 'do'; settled?: boolean }
+  /** 항목이 하나씩 켜지는 목록 — active 까지 켜지고 active 가 강조 */
+  | { kind: 'list'; items: string[]; active: number; settled?: boolean };
+
 export interface Scene {
   id: string;
   name: string;
@@ -78,6 +93,8 @@ export interface Scene {
   transitionFrames?: number;
   /** 장면 안의 느린 확대 · 이동(없으면 멈춤) */
   camera?: Camera;
+  /** 배경 위 소품(없으면 없음) */
+  prop?: Prop;
 }
 
 export type Preset = 'plain' | 'glow' | 'softbox' | 'stroke' | 'blackbox' | 'title';

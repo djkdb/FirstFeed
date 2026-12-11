@@ -44,7 +44,8 @@ export const MotionPlanSchema = z.object({
         id: z.string(),
         transition: z.enum(TRANSITIONS as [Transition, ...Transition[]]),
         transition_frames: z.number().int().min(0).max(120),
-        camera: z.enum(CAMERAS as [Camera, ...Camera[]]),
+        // punch 는 자동 릴스 틀 전용(2026-12-11) — 모션 제안 프롬프트(reel_motion)가 아는 이름만 AI 에 준다
+        camera: z.enum(CAMERAS.filter((c) => c !== 'punch') as [Camera, ...Camera[]]),
       }),
     )
     .max(200),

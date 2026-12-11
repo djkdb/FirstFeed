@@ -24,12 +24,15 @@ export const MOTION = {
   /** 장면이 들어올 때 zoom 이 시작하는 크기 · 장면 안 카메라가 움직이는 크기 */
   zoomFrom: 1.15,
   camera: 0.08,
+  /** punch — 첫 6프레임에 이만큼 확 당긴 뒤 천천히(얼굴 없는 정보 릴스의 「증거 화면으로 줌」, 2026-12-11). 0.22 는 훅 글자가 화면 밖으로 나갔다 */
+  punch: 0.12,
+  punchFrames: 6,
 } as const;
 
 export const ENTERS: Enter[] = ['none', 'fade', 'rise', 'drop', 'pop', 'slide-left', 'slide-right', 'wipe', 'typewriter', 'blur'];
 export const EXITS: Exit[] = ['none', 'fade', 'sink', 'shrink', 'slide-left', 'slide-right'];
 export const TRANSITIONS: Transition[] = ['cut', 'fade', 'slide-up', 'zoom', 'wipe'];
-export const CAMERAS: Camera[] = ['none', 'zoom-in', 'zoom-out', 'pan-up', 'pan-down'];
+export const CAMERAS: Camera[] = ['none', 'zoom-in', 'zoom-out', 'pan-up', 'pan-down', 'punch'];
 
 export const ENTER_LABEL: Record<Enter, string> = {
   none: '없음',
@@ -45,7 +48,7 @@ export const ENTER_LABEL: Record<Enter, string> = {
 };
 export const EXIT_LABEL: Record<Exit, string> = { none: '없음', fade: '서서히', sink: '가라앉기', shrink: '작아지기', 'slide-left': '왼쪽으로', 'slide-right': '오른쪽으로' };
 export const TRANSITION_LABEL: Record<Transition, string> = { cut: '컷', fade: '겹쳐 바뀌기', 'slide-up': '아래에서 밀어 올리기', zoom: '확대하며', wipe: '닦아 내기' };
-export const CAMERA_LABEL: Record<Camera, string> = { none: '멈춤', 'zoom-in': '천천히 확대', 'zoom-out': '천천히 축소', 'pan-up': '위로 흐르기', 'pan-down': '아래로 흐르기' };
+export const CAMERA_LABEL: Record<Camera, string> = { none: '멈춤', 'zoom-in': '천천히 확대', 'zoom-out': '천천히 축소', 'pan-up': '위로 흐르기', 'pan-down': '아래로 흐르기', punch: '확 당기기' };
 
 export const noMotion = (): TextMotion => ({ enter: 'none', enterFrames: 0, exit: 'none', exitFrames: 0, emphasis: [], accent: 'none', accentColor: 'accent', loop: 'none' });
 
@@ -272,6 +275,10 @@ export function cameraAt(f: number, duration: number, camera: Camera | undefined
       return { scale: 1 + k, ty: (k / 2) * (1 - 2 * p) };
     case 'pan-down':
       return { scale: 1 + k, ty: (k / 2) * (2 * p - 1) };
+    case 'punch': {
+      const q = clamp01(f / MOTION.punchFrames);
+      return { scale: 1 + MOTION.punch * (1 - (1 - q) ** 3) + k * 0.5 * p, ty: 0 };
+    }
     default:
       return { scale: 1, ty: 0 };
   }

@@ -324,6 +324,17 @@ export const DEFAULTS = {
   'voice.cloud': { fishModel: 's2.1-pro-free', elevenModel: 'eleven_multilingual_v2', fishSpeed: 1 },
   /** 릴스에 넣을 때 문장 사이 쉼(초) */
   'voice.reelGapSeconds': 0.2,
+  /**
+   * 주제로 자동 릴스(2026-12-11, 사용자 「주제 리서치 → 대본 → 자동 릴스, 얼굴 없는 AI 정보 크리에이터처럼」 · 「주제만 넣고 끝까지」).
+   * - maxShots: 출처 화면을 찍을 사실 수(장면이 너무 같은 꼴로 반복되지 않게 · 찍는 시간이 길어지지 않게) — 감으로 정한 첫 값
+   * - shotTimeoutMs: 출처 페이지 한 곳을 여는 데 기다리는 최대 시간
+   * - shotViewport: 폰 크기로 열어 세로(9:16) 화면 그대로 찍는다 — 2배로 찍어 1080×1920
+   * - minMatch: 문장과 사실이 이만큼(숫자 · 영문 · 두 글자 이상 낱말) 겹쳐야 그 문장 장면에 그 사실의 출처 화면을 쓴다
+   * - shotTokenRatio: 요약이 원문을 풀어 쓴 경우 요약 낱말의 이 비율 이상이 한 문단에 함께 있어야 그 문단을 칠한다
+   *   (2026-12-11 code.claude.com 세 건으로 잼 — 맞는 두 문단은 7/8 · 11/12, 다른 기능을 설명한 한국어 요약은 0.6 을 넘는 문단이 없어 버림.
+   *   세 건뿐이라 기준값으로는 약하다 — 측정을 늘리면 다시 잰다)
+   */
+  'reels.auto': { maxShots: 3, shotTimeoutMs: 15_000, shotViewport: { w: 540, h: 960 }, minMatch: 2, shotTokenRatio: 0.6 },
   'reels.script': { minSentences: 4, maxSentences: 10, minSeconds: 15, maxSeconds: 30, charsPerSec: 6.5, sayMax: 60, hookSayMax: 40, screenMax: 16, coverMax: 24, ...REEL_STRUCTURE },
   /**
    * 릴스 모션 규칙(결정 2026-11-08). 단위는 프레임(30fps).

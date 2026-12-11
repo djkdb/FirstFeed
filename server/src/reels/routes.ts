@@ -17,6 +17,7 @@ import { proposeMotion } from './motionPlan.ts';
 import { createReel, deleteReel, getReel, listReels, reelBrand, saveReel } from './store.ts';
 import { hasWhisper, transcribe } from './transcribe.ts';
 import { generateHooks, generateScript, HOOK_TYPES, scriptContext } from './script.ts';
+import { autoReel } from './auto.ts';
 import { listSets } from '../cards/store.ts';
 import { FlowError } from '../identity/flow.ts';
 import type { VoiceService } from '../voice/service.ts';
@@ -109,6 +110,20 @@ export function reelRoutes(ai: AiService, jobs: JobStore, dataDir = env.dataDir,
       (c) => {
         const b = c.req.valid('json');
         return startScriptJob(c, b, 'reel_script', (job) => generateScript(ai, BRAND_ID, b, job));
+      },
+    )
+    // ---------- 주제로 자동 릴스 — 조사 → 훅 → 대본 → (켜면) 출처 화면. 목소리 · 넣기는 화면이 이어서(auto.ts) ----------
+    .post(
+      '/:id/auto',
+      validator('json', (v, c) => {
+        const b = z.object({ topic: z.string().trim().min(2).max(120), sourceShots: z.boolean() }).safeParse(v);
+        return b.success ? b.data : c.json(bad('주제를 2~120자로 적어 주세요.', '예: 「Claude Code 새 기능」 · 「노션 AI 회의록」'), 400);
+      }),
+      (c) => {
+        const r = getReel(db, BRAND_ID, id(c));
+        if (!r) return c.json(bad('릴스를 찾지 못했어요.'), 404);
+        const b = c.req.valid('json');
+        return c.json({ jobId: jobs.start('reel_auto', (job) => autoReel(ai, BRAND_ID, { topic: b.topic, reelId: r.id, dataDir, sourceShots: b.sourceShots }, job)) });
       },
     )
     .get('/', async (c) =>

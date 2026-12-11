@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   // site/deck/vendor 는 가져온 three.js · 글꼴(우리 코드 아님)
-  { ignores: ['**/node_modules/**', '**/dist/**', 'data/**', 'exports/**', 'tests/fixtures/**', 'site/deck/vendor/**'] },
+  { ignores: ['**/node_modules/**', '**/dist/**', 'data/**', 'exports/**', 'tests/fixtures/**', 'site/deck/vendor/**', '.claude/skills/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

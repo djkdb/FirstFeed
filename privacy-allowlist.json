@@ -19,6 +19,10 @@
     {
       "path": "server/src/ai/providers/claude-code.test.ts",
       "reason": "가짜 claude 실행 파일 코드의 삼항식(인증 방식 이름 비교)이 이름 붙은 비밀 값 규칙과 모양이 겹치는 오탐, 실제 값 없음"
+    },
+    {
+      "path": ".claude/skills/remotion-best-practices/remotion-docs/REFERENCE.md",
+      "reason": "Remotion 공식 스킬 문서에 실린 Algolia 공개 검색 전용 키(remotion.dev 문서 검색용으로 원래 공개된 값) — 받은 그대로 둔다"
     }
   ]
 }

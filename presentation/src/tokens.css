@@ -1,0 +1,10 @@
+:root {
+  /* 최종 색상은 실제 FirstFeed UI 캡처와 대조해 확정합니다. */
+  --canvas: #e8ebef;
+  --paper: #f7f8fa;
+  --ink: #101828;
+  --muted: #667085;
+  --line: #d9dee6;
+  --accent: #315efb;
+  --accent-soft: #e8edff;
+}

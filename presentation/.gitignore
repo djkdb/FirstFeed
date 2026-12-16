@@ -1,0 +1,10 @@
+node_modules/
+dist/
+private-assets/
+recordings/
+exports/
+*.mp4
+*.mov
+*.webm
+*.pdf
+.DS_Store
